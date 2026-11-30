@@ -16,6 +16,7 @@ interface EnterpriseModelsHost {
   labels(): Promise<Record<string, string> | null>
 }
 
+export const ENTERPRISE_ERROR_TOAST = "enterprise-error"
 export function createEnterpriseModels(host: EnterpriseModelsHost) {
   const bindings = new Map<number, { account: Account; generation: number }>()
   const labelsByAccount = new Map<string, Record<string, string>>()
@@ -60,7 +61,9 @@ export function createEnterpriseModels(host: EnterpriseModelsHost) {
     await providers.refresh(user)
   }
   const failed = (): void => {
-    toast.error(i18n.t("enterprise.error"))
+    // One id for every source of this message: a single failed background refresh used to raise it
+    // twice (the sign-in refresh and the event handler), and every later failure stacked another toast.
+    toast.error(i18n.t("enterprise.error"), { id: ENTERPRISE_ERROR_TOAST })
   }
   const handleEvent = createEnterpriseEventHandler({
     account: () => host.account(),
