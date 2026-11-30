@@ -126,11 +126,13 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
     if (busyRef.current) return
     busyRef.current = true
     retryReplace.current = replace
+    const previousId = useBrowserQuickChat.getState().sessionId
     setBusy(true)
     setError(null)
     try {
       await prepareBrowserChat(replace)
     } catch (failure) {
+      if (useBrowserQuickChat.getState().sessionId !== previousId) retryReplace.current = false
       setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
       busyRef.current = false

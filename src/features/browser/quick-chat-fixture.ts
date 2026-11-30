@@ -22,10 +22,13 @@ export function installQuickChatFixture({
     chatDirectory: cwd,
     projects: []
   })
-  client.newSession = async () => {
+  client.createQuickChat = async () => {
     const id = `browser-fixture-${crypto.randomUUID()}`
     const session = { ...createSession(id, cwd), attached: true }
-    client.store.setState((state) => ({ sessions: { ...state.sessions, [id]: session } }))
+    client.store.setState((state) => ({
+      sessions: { ...state.sessions, [id]: session },
+      drafts: { ...state.drafts, [id]: true }
+    }))
     return id
   }
   client.open = async (id) => {
@@ -46,6 +49,13 @@ export function installQuickChatFixture({
   })
   client.installedApps = async () => ({ apps: [] })
   client.loadHistoryNavigation = async () => {}
+  client.close = async (id) => {
+    client.store.setState(({ sessions, drafts }) => {
+      const { [id]: _session, ...remainingSessions } = sessions
+      const { [id]: _draft, ...remainingDrafts } = drafts
+      return { sessions: remainingSessions, drafts: remainingDrafts }
+    })
+  }
   client.stopSession = async (id) => {
     client.store.setState((state) => {
       const session = state.sessions[id]
@@ -71,9 +81,10 @@ export function installQuickChatFixture({
         echo: null
       }
     ]
-    client.store.setState((state) => ({
-      sessions: { ...state.sessions, [id]: { ...session, items: [...session.items, ...messages] } }
-    }))
+    client.store.setState((state) => {
+      const { [id]: _draft, ...drafts } = state.drafts
+      return { drafts, sessions: { ...state.sessions, [id]: { ...session, items: [...session.items, ...messages] } } }
+    })
     return crypto.randomUUID()
   }
 }

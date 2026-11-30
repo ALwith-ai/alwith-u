@@ -13,9 +13,10 @@ vi.mock("@/lib/client", () => ({
   client: {
     connect: vi.fn(async () => {}),
     stopSession: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
+    isDraft: vi.fn(() => false),
     open: vi.fn(async () => {}),
-    refreshProjectContext: vi.fn(async () => ({ chatDirectory: "/quick-chats" })),
-    newSession: vi.fn(async () => "new"),
+    createQuickChat: vi.fn(async () => "new"),
     session: vi.fn(() => ({ cwd: "/quick-chats" }))
   }
 }))
@@ -29,7 +30,7 @@ test("restoration uses the explicit browser conversation without taking main's d
   useBrowserQuickChat.setState({ sessionId: "browser", cwd: "/quick-chats" })
   await prepareBrowserChat()
   expect(mockOf(client, "open")).toHaveBeenCalledExactlyOnceWith("browser", "/quick-chats", {})
-  expect(mockOf(client, "newSession")).not.toHaveBeenCalled()
+  expect(mockOf(client, "createQuickChat")).not.toHaveBeenCalled()
   expect(invoke).toHaveBeenLastCalledWith("cef_browser_quick_chat", { sessionId: "browser" })
 })
 test("new chat waits for the old Runtime session to stop before replacing and granting access", async () => {
@@ -43,13 +44,14 @@ test("new chat waits for the old Runtime session to stop before replacing and gr
   )
   const operation = prepareBrowserChat(true)
   await vi.waitFor(() => expect(mockOf(client, "stopSession")).toHaveBeenCalledWith("old"))
-  expect(mockOf(client, "newSession")).not.toHaveBeenCalled()
+  expect(mockOf(client, "createQuickChat")).not.toHaveBeenCalled()
   expect(useBrowserQuickChat.getState().sessionId).toBe("old")
   expect(prepareBrowserChat(true)).toBe(operation)
   finish()
   await operation
-  expect(mockOf(client, "newSession")).toHaveBeenCalledExactlyOnceWith("/quick-chats", {
-    meta: { alwith: { inputMode: "chat" } }
+  expect(mockOf(client, "createQuickChat")).toHaveBeenCalledExactlyOnceWith({
+    draft: true,
+    meta: { alwith: { inputMode: "chat", draft: true } }
   })
   expect(useBrowserQuickChat.getState().sessionId).toBe("new")
   expect(vi.mocked(invoke).mock.calls).toEqual([
@@ -57,11 +59,26 @@ test("new chat waits for the old Runtime session to stop before replacing and gr
     ["cef_browser_quick_chat", { sessionId: "new" }]
   ])
 })
+
+test("replacing an empty draft closes it and retries a failed native unlink without closing twice", async () => {
+  useBrowserQuickChat.setState({ sessionId: "old-draft", cwd: "/quick-chats" })
+  mockOf(client, "isDraft").mockReturnValueOnce(true)
+  vi.mocked(invoke).mockRejectedValueOnce(Error("Unlink failed"))
+  await expect(prepareBrowserChat(true)).rejects.toThrow("Unlink failed")
+  expect(mockOf(client, "close")).toHaveBeenCalledExactlyOnceWith("old-draft")
+  expect(mockOf(client, "stopSession")).not.toHaveBeenCalled()
+  expect(mockOf(client, "createQuickChat")).not.toHaveBeenCalled()
+
+  await prepareBrowserChat(true)
+  expect(mockOf(client, "close")).toHaveBeenCalledTimes(1)
+  expect(mockOf(client, "stopSession")).not.toHaveBeenCalled()
+  expect(useBrowserQuickChat.getState().sessionId).toBe("new")
+})
 test("a failed stop leaves the old association and never creates a replacement", async () => {
   useBrowserQuickChat.setState({ sessionId: "old", cwd: "/quick-chats" })
   mockOf(client, "stopSession").mockRejectedValueOnce(Error("Stop failed"))
   await expect(prepareBrowserChat(true)).rejects.toThrow("Stop failed")
   expect(useBrowserQuickChat.getState().sessionId).toBe("old")
-  expect(mockOf(client, "newSession")).not.toHaveBeenCalled()
+  expect(mockOf(client, "createQuickChat")).not.toHaveBeenCalled()
   expect(invoke).not.toHaveBeenCalled()
 })
