@@ -411,7 +411,7 @@ dependencies = [
 
 [[package]]
 name = "alwith-u"
-version = "26.11.28"
+version = "26.11.29"
 dependencies = [
  "alwith-api",
  "alwith-auth",
