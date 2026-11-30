@@ -223,7 +223,7 @@ test("ALwith retry succeeds without touching an expired enterprise authorization
 test("startup enterprise failure does not affect later ALwith refreshes", async () => {
   host.enterpriseRefresh.mockRejectedValue(new Error("enterprise_authorization_required"))
   const auth = await restore()
-  await vi.waitFor(() => expect(host.errors).toHaveBeenCalledWith("enterprise.error"))
+  await vi.waitFor(() => expect(host.errors).toHaveBeenCalledWith("enterprise.error", { id: "enterprise-error" }))
   const enterpriseCalls = host.enterpriseRefresh.mock.calls.length
   await expect(auth.requestAccountProviderRefresh()).resolves.toBeUndefined()
   expect(host.refresh).toHaveBeenCalledTimes(2)
@@ -233,7 +233,7 @@ test("startup enterprise failure does not affect later ALwith refreshes", async 
 test("startup ALwith failure does not prevent enterprise refresh", async () => {
   host.refresh.mockRejectedValueOnce(new Error("ALwith catalog unavailable"))
   await restore()
-  await vi.waitFor(() => expect(host.errors).toHaveBeenCalledWith("ALwith catalog unavailable"))
+  await vi.waitFor(() => expect(host.errors).toHaveBeenCalledWith("ALwith catalog unavailable", { id: "account-providers-error" }))
   expect(host.enterpriseRefresh).toHaveBeenCalledWith({
     account: { environment: "production", email: cached.login_email, userUuid: cached.user_uuid },
     generation: 8,

@@ -27,7 +27,7 @@ import i18n from "@/lib/i18n"
 import { openStore } from "@/lib/store"
 
 import { logEnterpriseError, logEnterpriseResponse, traceEnterprise } from "./enterprise-diagnostics"
-import { createEnterpriseModels } from "./enterprise-models"
+import { ENTERPRISE_ERROR_TOAST, createEnterpriseModels } from "./enterprise-models"
 import { createAccountTransition, createManagedProviders } from "./managed-providers"
 import { createProviderRefreshClient, serveProviderRefresh } from "./provider-refresh-bridge"
 import { registrationContext, registrationSource } from "./registration-context"
@@ -128,9 +128,9 @@ function refreshSignedInProviders(): void {
         : typeof error === "object" && error !== null && "message" in error
           ? String(error.message)
           : String(error)
-    toast.error(message)
+    toast.error(message, { id: "account-providers-error" })
   })
-  void loadEnterpriseProviders().catch(() => toast.error(i18n.t("enterprise.error")))
+  void loadEnterpriseProviders().catch(() => toast.error(i18n.t("enterprise.error"), { id: ENTERPRISE_ERROR_TOAST }))
 }
 let requestProviderRefresh: (() => Promise<void>) | undefined
 export function requestAccountProviderRefresh(): Promise<void> {
