@@ -219,3 +219,25 @@ test.each(["idle", "running"] as const)(
     }
   }
 )
+
+test.each(["<br>", "<div><br></div>"])(
+  "the installed composer restores predictions after deleting the last character (%s)",
+  (emptyHtml) => {
+    const view = render(<Composer session={predicted(completed())} />)
+    const input = view.getByRole("textbox")
+    input.textContent = "你好"
+    fireEvent.input(input)
+    expect(input.dataset.empty).toBe("false")
+    input.textContent = "你"
+    fireEvent.input(input, { inputType: "deleteContentBackward" })
+    input.innerHTML = emptyHtml
+    fireEvent.input(input, { inputType: "deleteContentBackward" })
+    expect(input).toHaveValue("")
+    expect(placeholder(input)).toBe("Run the tests")
+    expect(input.dataset.empty).toBe("true")
+    input.textContent = "继续"
+    fireEvent.input(input)
+    expect(input.dataset.empty).toBe("false")
+    expect(input).toHaveValue("继续")
+  }
+)

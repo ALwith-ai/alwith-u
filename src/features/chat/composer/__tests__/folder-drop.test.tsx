@@ -1,7 +1,7 @@
 import { addPrompt, createSession } from "@alwith/module-chat/client"
 import { drafts, formatMentionUri } from "@alwith/module-chat/conversation"
 import { PhysicalPosition } from "@tauri-apps/api/dpi"
-import type { getCurrentWebview } from "@tauri-apps/api/webview"
+import type { getCurrentWindow } from "@tauri-apps/api/window"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
@@ -9,7 +9,7 @@ import { initI18n } from "@/lib/i18n"
 
 import { Composer, renderTimeline } from "../../__tests__/timeline-host"
 
-type DropHandler = Parameters<ReturnType<typeof getCurrentWebview>["onDragDropEvent"]>[0]
+type DropHandler = Parameters<ReturnType<typeof getCurrentWindow>["onDragDropEvent"]>[0]
 const native = vi.hoisted(() => ({
   listen: vi.fn<(listener: DropHandler) => Promise<() => void>>(),
   invoke:
@@ -21,11 +21,11 @@ const native = vi.hoisted(() => ({
     >()
 }))
 
-vi.mock("@tauri-apps/api/webview", async (original) => ({
+vi.mock("@tauri-apps/api/window", async (original) => ({
   ...(await original<object>()),
-  getCurrentWebview: () => ({ onDragDropEvent: native.listen })
+  getCurrentWindow: () => ({ onDragDropEvent: native.listen })
 }))
-vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {} }))
+vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {}, error: async () => {} }))
 
 await initI18n("en")
 
@@ -49,6 +49,7 @@ function setup() {
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke: native.invoke })
   native.listen.mockResolvedValue(() => {})
   native.invoke.mockImplementation(async (command, args) => {
+    if (command === "plugin:alwith-chat|clipboard_file_paths") return [folder]
     if (command === "plugin:alwith-chat|read_dropped_file") {
       if ((args?.path === folder || args?.path === secondFolder) && args.allowDirectory)
         return { directory: true, path: args.path, image: null }
@@ -72,6 +73,39 @@ function drop(paths: string[]) {
     })
   )
 }
+
+test.each([false, true])("a mixed drop only updates its owning composer (sibling hidden: %s)", async (hidden) => {
+  setup()
+  render(
+    <>
+      <div hidden={hidden} inert={hidden}>
+        <Composer session={session("drop-sibling")} />
+      </div>
+      <Composer session={session("drop-target")} />
+    </>
+  )
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => screen.getAllByRole("textbox", { hidden: true })[1]
+  })
+  const listeners = native.listen.mock.calls.map(([listener]) => listener)
+  expect(listeners).toHaveLength(2)
+  act(() => {
+    for (const listener of listeners)
+      listener({
+        event: "tauri://drag-drop",
+        id: 1,
+        payload: { type: "drop", paths: [folder, regularFile], position: new PhysicalPosition(10, 20) }
+      })
+  })
+  await waitFor(() =>
+    expect(drafts.get("drop-target")?.mentions).toEqual([regularFile, { kind: "directory", absPath: folder }])
+  )
+  expect(drafts.get("drop-sibling")?.mentions).toEqual([])
+  expect(
+    native.invoke.mock.calls.filter(([command]) => command === "plugin:alwith-chat|read_dropped_file")
+  ).toHaveLength(2)
+})
 
 test("a native mixed drop sends a folder reference alongside the ordinary file and request", async () => {
   setup()
@@ -190,4 +224,34 @@ test("directory resolution after switching conversations leaves the new draft un
   expect(drafts.get("first-folder-chat")?.text).toBe("")
   expect(drafts.get("first-folder-chat")?.mentions).toEqual([])
   expect(screen.getByRole("textbox")).toHaveValue("")
+})
+
+test("pasting a native folder creates a directory card and sends its reference", async () => {
+  setup()
+  const submit = vi.fn(async () => {})
+  render(<Composer session={session("folder-paste")} onSubmit={submit} />)
+  fireEvent.paste(screen.getByRole("textbox"), {
+    clipboardData: {
+      files: [],
+      items: [],
+      types: ["Files"],
+      getData: () => ""
+    }
+  })
+  await waitFor(() => expect(drafts.get("folder-paste")?.mentions).toEqual([{ kind: "directory", absPath: folder }]))
+  expect(native.invoke).toHaveBeenCalledWith(
+    "plugin:alwith-chat|read_dropped_file",
+    {
+      path: folder,
+      localImage: true,
+      allowDirectory: true
+    },
+    undefined
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Send" }))
+  await waitFor(() =>
+    expect(submit).toHaveBeenCalledWith([
+      { type: "resource_link", uri: formatMentionUri({ kind: "directory", absPath: folder }), name: "项目 #1.png" }
+    ])
+  )
 })

@@ -86,11 +86,11 @@ test("choosing a skill preserves its dollar marker and the draft without sending
   const skill = screen.getByRole("option", { name: /deploy/ })
   expect(skill).not.toHaveTextContent("$deploy")
   fireEvent.click(skill)
-  await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Keep my text\n$deploy "))
+  await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Keep my text $deploy "))
   expect(screen.getByRole("textbox").querySelector('[data-inline-skill="$deploy"]')).toHaveTextContent("deploy")
   expect(submit).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
-  await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: "Keep my text\n$deploy" }]))
+  await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: "Keep my text $deploy" }]))
 })
 
 test("app selection still submits a structured reference from the same picker", async () => {
@@ -101,6 +101,8 @@ test("app selection still submits a structured reference from the same picker", 
   render(<Composer session={session} onSubmit={submit} />)
   await open()
   fireEvent.click(await screen.findByRole("option", { name: "Sites" }))
+  expect(screen.getByRole("textbox")).toHaveValue(" ")
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).selectionStart).toBe(1)
   await waitFor(() => expect(screen.queryByRole("listbox", { name: "添加附件、命令或应用" })).toBeNull())
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
   await waitFor(() =>
@@ -165,12 +167,12 @@ test.each(["plain", "inline"])(
     if (editor === "inline") {
       await open()
       fireEvent.click(screen.getByRole("option", { name: /deploy/ }))
-      await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("oneXtwo\n$deploy "))
+      await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("oneXtwo $deploy "))
     }
     const input = screen.getByRole("textbox") as HTMLTextAreaElement
     input.setSelectionRange(3, 4)
     fireEvent.keyDown(input, { key: "Enter", altKey: true })
-    expect(input).toHaveValue(editor === "inline" ? "one\ntwo\n$deploy " : "one\ntwo")
+    expect(input).toHaveValue(editor === "inline" ? "one\ntwo $deploy " : "one\ntwo")
     expect(input.selectionStart).toBe(4)
     expect(submit).not.toHaveBeenCalled()
   }
@@ -185,11 +187,11 @@ test.each(["native menu", "macOS", "Windows"])(
     await open()
     fireEvent.click(screen.getByRole("option", { name: /deploy/ }))
     const input = screen.getByRole<HTMLTextAreaElement>("textbox")
-    await waitFor(() => expect(input).toHaveValue("oneXtwo\n$deploy "))
+    await waitFor(() => expect(input).toHaveValue("oneXtwo $deploy "))
     input.focus()
     input.setSelectionRange(3, 4)
     fireEvent.keyDown(input, { key: "Enter", altKey: true })
-    expect(input).toHaveValue("one\ntwo\n$deploy ")
+    expect(input).toHaveValue("one\ntwo $deploy ")
     const history = (action: "undo" | "redo") => {
       if (origin === "native menu") act(() => routeHistory(action))
       else
@@ -201,11 +203,11 @@ test.each(["native menu", "macOS", "Windows"])(
         })
     }
     history("undo")
-    expect(input).toHaveValue("oneXtwo\n$deploy ")
+    expect(input).toHaveValue("oneXtwo $deploy ")
     expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4])
     expect(input.querySelector('[data-inline-skill="$deploy"]')).toBeInTheDocument()
     history("redo")
-    expect(input).toHaveValue("one\ntwo\n$deploy ")
+    expect(input).toHaveValue("one\ntwo $deploy ")
     expect(submit).not.toHaveBeenCalled()
   }
 )
@@ -481,7 +483,7 @@ test("slash app selection removes the query and submits the native application r
   expect(screen.queryByRole("option", { name: /review/ })).toBeNull()
   fireEvent.keyDown(input, { key: "Tab" })
   await waitFor(() => expect(drafts.get(session.id)?.apps).toMatchObject([{ id: "sites", name: "Sites" }]))
-  expect(screen.getByRole("textbox")).toHaveValue("")
+  expect(screen.getByRole("textbox")).toHaveValue(" ")
   expect(submit).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
   await waitFor(() =>
@@ -568,3 +570,44 @@ test.each(["button", "slash"])(
     expect(projection).toHaveTextContent("review")
   }
 )
+
+test("file completion shows the filename and keeps only one resource reference", async () => {
+  const previous = client.state
+  client.store.setState({
+    agent: {
+      protocolVersion: 2,
+      info: { name: "file-search-test", version: "1" },
+      capabilities: { _meta: { codex: { fuzzyFileSearch: true } } }
+    }
+  })
+  const search = vi
+    .spyOn(client, "fuzzyFileSearch")
+    .mockResolvedValue({
+      files: [
+        { root: "/tmp", path: "src/example.ts", file_name: "example.ts", match_type: "file", score: 1, indices: null }
+      ]
+    })
+  const submit = vi.fn(async () => {})
+  try {
+    render(<Composer session={session} onSubmit={submit} />)
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement
+    act(() => input.focus())
+    fireEvent.change(input, { target: { value: "Read @example" } })
+    act(() => input.setSelectionRange(13, 13))
+    const option = await screen.findByRole("option", { name: /example.ts.*src\/example.ts/ })
+    expect(option.firstElementChild?.nextElementSibling).toHaveTextContent("example.ts")
+    fireEvent.mouseDown(option)
+    await waitFor(() => expect(input).toHaveValue("Read "))
+    expect(search).toHaveBeenCalledWith(expect.objectContaining({ query: "example" }))
+    expect(drafts.get(session.id)?.mentions).toEqual(["/tmp/src/example.ts"])
+    fireEvent.click(screen.getByRole("button", { name: "发送" }))
+    await waitFor(() =>
+      expect(submit).toHaveBeenCalledWith([
+        { type: "resource_link", name: "example.ts", uri: "file:///tmp/src/example.ts" },
+        { type: "text", text: "Read" }
+      ])
+    )
+  } finally {
+    act(() => client.store.setState(previous, true))
+  }
+})
