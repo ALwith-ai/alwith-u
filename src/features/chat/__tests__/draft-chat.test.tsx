@@ -1822,3 +1822,56 @@ test.each([false, true])(
     }
   }
 )
+
+test("project drafts keep the selected project at the default directory across remounts", async () => {
+  const env = await environment()
+  const cwd = projectContext().chatDirectory
+  const props = {
+    owner: "main" as const,
+    cwd,
+    onCwdChange: () => {},
+    onCreated: () => {},
+    onSendingChange: () => {},
+    onNewChat: () => {},
+    providerSnapshot: providers
+  }
+  let view = render(<DraftChat {...props} projectId="alwith-project" />)
+  try {
+    await waitFor(() => expect(env.fake.opened).toHaveLength(1))
+    expect(env.fake.opened[0]?.meta).toMatchObject({ codex: { projectId: "alwith-project" } })
+    await waitFor(() => expect(Object.values(env.real.state.draftProjectIds)).toEqual(["alwith-project"]))
+    const id = Object.keys(env.real.state.draftSessions)[0]!
+    view.unmount()
+    view = render(<DraftChat {...props} />)
+    await waitFor(() => expect(view.container.querySelector('[aria-busy="true"]')).toBeNull())
+    expect(Object.keys(env.real.state.draftSessions)).toEqual([id])
+    expect(env.fake.opened).toHaveLength(1)
+    view.rerender(<DraftChat {...props} cwd={null} />)
+    await waitFor(() => expect(env.fake.opened).toHaveLength(2))
+    expect(env.fake.opened[1]?.meta).toMatchObject({ codex: { projectId: null } })
+  } finally {
+    view.unmount()
+    env.restore()
+  }
+})
+
+test("the floating window restores project intent before a draft session exists", async () => {
+  const env = await windowEnvironment(true)
+  const cwd = projectContext().chatDirectory
+  env.restoreSurface({ sessionId: null, cwd, projectId: "alwith-project", draft: null })
+  const view = render(<ChatWindow preferences={{ ...windowPreferences, lastProjectDirectory: null }} />)
+  try {
+    await waitFor(() => expect(env.fake.opened).toHaveLength(1))
+    expect(env.fake.opened[0]?.meta).toMatchObject({ codex: { projectId: "alwith-project" } })
+    await waitFor(() => expect(env.ready()).toBe(true))
+    const id = Object.keys(env.real.state.draftSessions)[0]!
+    let transfer: chatWindow.ChatTransfer | null = null
+    await act(async () => {
+      transfer = await env.release(id)
+    })
+    expect(transfer).toMatchObject({ sessionId: id, cwd, projectId: "alwith-project" })
+  } finally {
+    await act(async () => view.unmount())
+    env.restore()
+  }
+})

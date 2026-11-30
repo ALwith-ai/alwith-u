@@ -35,15 +35,22 @@ export class DesktopCodexClient extends CodexClient {
     return super.newSession(cwd === undefined ? undefined : codexWorkingDirectory(cwd), model, owner)
   }
 
+  override createProjectChat(
+    ...[projectId, cwd, options]: Parameters<CodexClient["createProjectChat"]>
+  ): Promise<string> {
+    return super.createProjectChat(projectId, codexWorkingDirectory(cwd), options)
+  }
+
   override prepareDraft(
-    ...[owner, cwd, model, nativeDefault, inputMode]: Parameters<CodexClient["prepareDraft"]>
+    ...[owner, cwd, model, nativeDefault, inputMode, projectId]: Parameters<CodexClient["prepareDraft"]>
   ): Promise<string> {
     return super.prepareDraft(
       owner,
       cwd === undefined ? undefined : codexWorkingDirectory(cwd),
       model,
       nativeDefault,
-      inputMode
+      inputMode,
+      projectId
     )
   }
 

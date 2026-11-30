@@ -1,3 +1,4 @@
+import type { SessionSummary } from "@alwith/module-chat/client"
 import {
   OverflowMarquee,
   relativeTime,
@@ -11,7 +12,6 @@ import { FolderClosedIcon, MessageSquareIcon, PlusIcon } from "lucide-react"
 import { type ReactElement, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import type { SessionSummary } from "@alwith/module-chat/client"
 import { Pane } from "@/components/alwith-ui/pane"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -30,6 +30,7 @@ import { newChatDirectory } from "./new-chat-directory"
 type ProjectActions = {
   actionLabel?: string
   cwd: string | null
+  projectId?: string
   currentSessionId?: string | null
   onSelect: (sessionRow: SessionSummary) => void
   onNewChat: () => void
@@ -39,9 +40,22 @@ type DirectoryState =
   { status: "loading" } | { status: "ready"; cwd: string } | { status: "failed"; error: string; retry: () => void }
 
 /** Quick chats share the sidebar group; the host's default workspace is only the folder action. */
-export function ChatProjectMenu({ cwd, ...actions }: ProjectActions & { trigger?: ReactElement }) {
+export function ChatProjectMenu({
+  cwd,
+  projectId: explicitProjectId,
+  ...actions
+}: ProjectActions & { trigger?: ReactElement }) {
   const context = useApp((state) => state.projectContext)
-  const project = newChatDirectory(cwd, context)
+  const projectId = useApp(
+    (state) =>
+      explicitProjectId ??
+      (actions.currentSessionId
+        ? (state.draftProjectIds[actions.currentSessionId] ??
+          state.sessionList.find((row) => row.sessionId === actions.currentSessionId)?.projectId ??
+          undefined)
+        : undefined)
+  )
+  const project = newChatDirectory(cwd, context, projectId)
   const [directory, setDirectory] = useState<DirectoryState>({ status: "loading" })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -74,6 +88,7 @@ export function ChatProjectMenu({ cwd, ...actions }: ProjectActions & { trigger?
     <ProjectPopover
       {...actions}
       cwd={project}
+      projectId={projectId}
       directory={project === null ? directory : { status: "ready", cwd: project }}
     />
   )
@@ -88,6 +103,7 @@ export function ProjectSessionPopover(props: ProjectActions & { trigger?: ReactE
 function ProjectPopover({
   actionLabel,
   cwd,
+  projectId,
   currentSessionId,
   directory,
   onSelect,
@@ -210,6 +226,7 @@ function ProjectPopover({
             <ProjectContents
               key={cwd ?? "quick-chats"}
               cwd={cwd}
+              projectId={projectId}
               currentSessionId={currentSessionId}
               directory={directory}
               showHeading={trigger === undefined}
@@ -238,6 +255,7 @@ function distanceToPopup(point: { x: number; y: number }, bounds: DOMRect): numb
 
 function ProjectContents({
   cwd,
+  projectId,
   currentSessionId,
   directory,
   onSelect,
@@ -256,7 +274,7 @@ function ProjectContents({
   onCollectionOpenChange: (open: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
-  const { result, retry } = useProjectSessions(cwd)
+  const { result, retry } = useProjectSessions(cwd, projectId)
   const mainSessionId = useMainWindowSurface((state) => (state.visible ? state.sessionId : null))
   const chatSessionId = useChatWindowSurface((state) => (state.visible ? state.sessionId : null))
   const sessionRows =

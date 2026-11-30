@@ -31,6 +31,7 @@ export function DraftChat({
   owner,
   inputDisabled = false,
   cwd,
+  projectId: requestedProjectId,
   onCwdChange,
   onCreated,
   folder,
@@ -48,7 +49,8 @@ export function DraftChat({
   owner: DraftOwner
   inputDisabled?: boolean
   cwd: string | null
-  onCwdChange: (cwd: string | null) => void
+  projectId?: string
+  onCwdChange: (cwd: string | null, projectId?: string) => void
   /** Bind the precreated session to this surface without materializing a history entry. */
   onCreated: (sessionId: string) => void
   folder?: FolderChatTarget
@@ -73,6 +75,13 @@ export function DraftChat({
     () => Object.keys(client.state.draftSessions).find((key) => client.state.draftSessions[key] === owner) ?? null
   )
   const session = useSession(id)
+  const inheritedProjectId = useApp((state) => (id === null ? undefined : state.draftProjectIds[id]))
+  const quickChat =
+    cwd === null || (requestedProjectId === undefined && inheritedProjectId === null && session?.cwd === cwd)
+  const projectId =
+    cwd === null
+      ? undefined
+      : (requestedProjectId ?? (session?.cwd === cwd ? (inheritedProjectId ?? undefined) : undefined))
   // Local input exists before ACP does; this detached view never enters the client store.
   const pendingComposer = useMemo(() => createSession(DRAFT_SESSION_ID, cwd ?? ""), [cwd])
   const [preparing, setPreparing] = useState(true)
@@ -85,8 +94,8 @@ export function DraftChat({
   const mounted = useRef(false)
   const preparation = useRef<Promise<string | null> | null>(null)
   const preparedMode = useRef<"chat" | "image">("chat")
-  const context = useRef({ owner, cwd, inputDisabled })
-  context.current = { owner, cwd, inputDisabled }
+  const context = useRef({ owner, cwd, projectId, inputDisabled })
+  context.current = { owner, cwd, projectId, inputDisabled }
   const adoptDraft = useCallback((next: string) => {
     const previous = currentId.current
     if (previous !== next) {
@@ -129,10 +138,9 @@ export function DraftChat({
     setError(null)
     const pending = (async (): Promise<string | null> => {
       await client.connect()
-      const directory =
-        cwd === null
-          ? (await client.refreshProjectContext(true)).chatDirectory
-          : await invoke<string>("draft_directory", { cwd })
+      const directory = quickChat
+        ? (await client.refreshProjectContext(true)).chatDirectory
+        : await invoke<string>("draft_directory", { cwd })
       await applyProvidersWhenIdle()
       if (!active) return null
       const current = currentId.current
@@ -142,14 +150,16 @@ export function DraftChat({
         return current
       const next = await client.prepareDraft(
         owner,
-        cwd === null ? undefined : directory,
+        quickChat ? undefined : directory,
         model === "" ? null : model,
-        model === ""
+        model === "",
+        "chat",
+        projectId
       )
       preparedMode.current = "chat"
       adoptDraft(next)
       if (!mounted.current) return next
-      if (active && cwd !== null && cwd !== directory) callbacks.current.onCwdChange(directory)
+      if (active && cwd !== null && cwd !== directory) callbacks.current.onCwdChange(directory, projectId)
       if (active && model !== null) setModel(null)
       return next
     })()
@@ -169,7 +179,7 @@ export function DraftChat({
     return () => {
       active = false
     }
-  }, [owner, cwd, providerRevision, providerSnapshot?.status, model, adoptDraft])
+  }, [owner, cwd, projectId, quickChat, providerRevision, providerSnapshot?.status, model, adoptDraft])
 
   const send = async (
     prompt: acp.ContentBlock[],
@@ -187,7 +197,12 @@ export function DraftChat({
         if (mounted.current && pending !== preparation.current) continue
         throw failure
       }
-      if (!mounted.current || context.current.owner !== owner || (cwd !== null && context.current.cwd !== cwd))
+      if (
+        !mounted.current ||
+        context.current.owner !== owner ||
+        context.current.projectId !== projectId ||
+        (cwd !== null && context.current.cwd !== cwd)
+      )
         throw new Error("The draft changed before the message was sent")
       if (pending !== preparation.current) continue
       if (target === null) throw new Error("The draft session preparation was cancelled")
@@ -195,7 +210,7 @@ export function DraftChat({
       if (preparedMode.current !== mode) {
         // UI switches stay local; bind tools only for the mode being sent.
         const next = client
-          .prepareDraft(owner, cwd === null ? undefined : client.session(target).cwd, null, false, mode)
+          .prepareDraft(owner, quickChat ? undefined : client.session(target).cwd, null, false, mode, projectId)
           .then((id) => {
             preparedMode.current = mode
             adoptDraft(id)
@@ -235,8 +250,9 @@ export function DraftChat({
     <DraftProjectPicker
       cwd={cwd === null ? null : (session?.cwd ?? cwd)}
       recentProjects={recentProjects}
-      onChange={(directory) => {
-        if (!context.current.inputDisabled) onCwdChange(directory)
+      projectId={projectId}
+      onChange={(directory, projectId) => {
+        if (!context.current.inputDisabled) onCwdChange(directory, projectId)
       }}
       disabled={inputDisabled}
       preparing={preparing}

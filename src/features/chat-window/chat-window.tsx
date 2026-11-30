@@ -64,6 +64,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // DraftChat shows the live timeline while its composer finishes receipt handling.
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null)
+  const [projectId, setProjectId] = useState<string | undefined>()
   const [cwd, setCwd] = useState<string | null>(preferences.lastProjectDirectory)
   const [generation, setGeneration] = useState(0)
   const currentGeneration = useRef(generation)
@@ -94,9 +95,10 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     return {
       sessionId: selectedId,
       cwd: selectedId === null ? cwd : client.session(selectedId).cwd,
+      projectId: selectedId === null ? projectId : (client.state.draftProjectIds[selectedId] ?? undefined),
       draft: await exportDraft(selectedId ?? DRAFT_SESSION_ID)
     }
-  }, [])
+  }, [projectId])
 
   const reconnect = useCallback(async (): Promise<void> => {
     try {
@@ -106,6 +108,12 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
         if (restored !== null) {
           current.current = { selectedId: restored.sessionId, cwd: restored.cwd }
           setCwd(restored.cwd)
+          setProjectId(
+            restored.projectId ??
+              (restored.sessionId === null
+                ? undefined
+                : (client.state.draftProjectIds[restored.sessionId] ?? undefined))
+          )
           setSelectedId(restored.sessionId)
         }
       }
@@ -174,15 +182,23 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     if (operation.busy) return
     void operation
       .run(async () => {
-        const directory = newChatDirectory(current.current.cwd, client.state.projectContext)
+        const selected = current.current.selectedId
+        const nextProjectId =
+          selected === null
+            ? projectId
+            : (client.state.draftProjectIds[selected] ??
+              client.state.sessionList.find((row) => row.sessionId === selected)?.projectId ??
+              undefined)
+        const directory = newChatDirectory(current.current.cwd, client.state.projectContext, nextProjectId)
         await client.discardDraft("chat")
         setCwd(directory)
+        setProjectId(nextProjectId)
         setSelectedId(null)
         importDraft(DRAFT_SESSION_ID, null)
         setGeneration((value) => value + 1)
       })
       .catch(report)
-  }, [operation])
+  }, [operation, projectId])
 
   const newProject = useCallback(() => {
     const target = { ...current.current }
@@ -202,6 +218,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
           return
         await operation.run(async () => {
           setCwd(directory)
+          setProjectId(undefined)
           if (current.current.selectedId === null || client.state.draftSessions[current.current.selectedId] === "chat")
             return
           setSelectedId(null)
@@ -267,10 +284,18 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
               if (action.newChatFor !== undefined) {
                 if (current.current.selectedId !== action.newChatFor)
                   throw new Error("The chat window conversation changed")
-                const directory = newChatDirectory(current.current.cwd, client.state.projectContext)
+                const selected = current.current.selectedId
+                const nextProjectId =
+                  selected === null
+                    ? projectId
+                    : (client.state.draftProjectIds[selected] ??
+                      client.state.sessionList.find((row) => row.sessionId === selected)?.projectId ??
+                      undefined)
+                const directory = newChatDirectory(current.current.cwd, client.state.projectContext, nextProjectId)
                 await client.discardDraft("chat")
                 current.current = { selectedId: null, cwd: directory }
                 setCwd(directory)
+                setProjectId(nextProjectId)
                 setSelectedId(null)
                 importDraft(DRAFT_SESSION_ID, null)
                 setGeneration((value) => value + 1)
@@ -286,6 +311,12 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
                 importDraft(transfer.sessionId ?? DRAFT_SESSION_ID, transfer.draft)
                 current.current = { selectedId: transfer.sessionId, cwd: transfer.cwd }
                 setCwd(transfer.cwd)
+                setProjectId(
+                  transfer.projectId ??
+                    (transfer.sessionId === null
+                      ? undefined
+                      : (client.state.draftProjectIds[transfer.sessionId] ?? undefined))
+                )
                 setSelectedId(transfer.sessionId)
                 setGeneration((value) => value + 1)
               }
@@ -341,7 +372,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
       void settings.then((stop) => stop())
       client.disconnect()
     }
-  }, [capture, hide, newChat, operation, reconnect])
+  }, [capture, hide, newChat, operation, reconnect, projectId])
 
   useEffect(() => {
     if (!ready || !contentMounted) return
@@ -425,6 +456,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
             draftSessions[selectedId] === "chat" ||
             submittingDraftId === selectedId ? (
               <DraftChat
+                projectId={projectId}
                 owner="chat"
                 inputDisabled={busy}
                 headerTarget={headerTarget}
@@ -441,7 +473,10 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
                 onReturnToMain={returnToMain}
                 key={`draft-${generation}`}
                 cwd={cwd}
-                onCwdChange={setCwd}
+                onCwdChange={(directory, project) => {
+                  setCwd(directory)
+                  setProjectId(project)
+                }}
                 onCreated={setSelectedId}
                 onVoiceHandoff={voiceHandoff.accept}
                 onSendingChange={(id, sending) =>

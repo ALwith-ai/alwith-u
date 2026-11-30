@@ -11,7 +11,12 @@ import { client } from "./client"
 import i18n from "./i18n"
 import { createWindowController } from "./window-controller"
 
-export type ChatTransfer = { sessionId: string | null; cwd: string | null; draft: ComposerDraft | null }
+export type ChatTransfer = {
+  sessionId: string | null
+  cwd: string | null
+  projectId?: string
+  draft: ComposerDraft | null
+}
 type SurfaceAction =
   | { type: "present"; transfer?: ChatTransfer; sessionId?: string; newChatFor?: string }
   | ({ type: "surface" } & ChatWindowSurface)

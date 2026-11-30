@@ -239,17 +239,24 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     [openSession, operation]
   )
 
-  const chooseDraftFolder = useCallback((directory: string | null) => {
+  const [draftProjectId, setDraftProjectId] = useState<string | undefined>()
+  const chooseDraftFolder = useCallback((directory: string | null, projectId?: string) => {
+    setDraftProjectId(projectId)
     setLastDirectory(directory)
     void savePreference("lastProjectDirectory", directory).catch((error: unknown) => toast.error(describe(error)))
   }, [])
 
   const [draftCollection, setDraftCollection] = useState<{ id: string; generation: number } | null>(null)
   const startDraft = useCallback(
-    async (directory: string | null, collectionId?: string, folder: FolderChatTarget | null = null) => {
+    async (
+      directory: string | null,
+      collectionId?: string,
+      folder: FolderChatTarget | null = null,
+      projectId?: string
+    ) => {
       await client.discardDraft("main")
       setDraftCollection(collectionId === undefined ? null : { id: collectionId, generation: surfaceGeneration + 1 })
-      chooseDraftFolder(directory)
+      chooseDraftFolder(directory, projectId)
       setDraftFolder(folder)
       setRevealFolder(null)
       importDraft(DRAFT_SESSION_ID, null)
@@ -261,19 +268,28 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     [chooseDraftFolder, surfaceGeneration]
   )
   const newChatInDirectory = useCallback(
-    (cwd?: string | null, collectionId?: string) => {
+    (cwd?: string | null, collectionId?: string, projectId?: string) => {
       if (operation.busy) return
       void operation
         .run(async () => {
+          const inheritedProjectId =
+            cwd === undefined
+              ? selectedId === null
+                ? draftProjectId
+                : (client.state.draftProjectIds[selectedId] ??
+                  client.state.sessionList.find((row) => row.sessionId === selectedId)?.projectId ??
+                  undefined)
+              : projectId
           const directory = newChatDirectory(
             cwd === undefined ? (extensionSession.current?.cwd ?? lastDirectory) : cwd,
-            client.state.projectContext
+            client.state.projectContext,
+            inheritedProjectId
           )
-          await startDraft(directory, collectionId)
+          await startDraft(directory, collectionId, null, inheritedProjectId)
         })
         .catch((error: unknown) => toast.error(describe(error)))
     },
-    [lastDirectory, operation, startDraft]
+    [lastDirectory, operation, startDraft, selectedId, draftProjectId]
   )
 
   const newChat = useCallback(() => newChatInDirectory(), [newChatInDirectory])
@@ -353,6 +369,12 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
               }
               importDraft(transfer.sessionId ?? DRAFT_SESSION_ID, transfer.draft)
               setLastDirectory(transfer.cwd)
+              setDraftProjectId(
+                transfer.projectId ??
+                  (transfer.sessionId === null
+                    ? undefined
+                    : (client.state.draftProjectIds[transfer.sessionId] ?? undefined))
+              )
               setSelectedId(transfer.sessionId)
               setSurfaceGeneration((value) => value + 1)
               setChatRevealRequest((value) => value + 1)
@@ -407,8 +429,17 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     send: (text) => {
       void operation
         .run(async () => {
+          const projectId =
+            selectedId === null
+              ? draftProjectId
+              : (client.state.draftProjectIds[selectedId] ??
+                client.state.sessionList.find((row) => row.sessionId === selectedId)?.projectId ??
+                undefined)
           await startDraft(
-            newChatDirectory(extensionSession.current?.cwd ?? lastDirectory, client.state.projectContext)
+            newChatDirectory(extensionSession.current?.cwd ?? lastDirectory, client.state.projectContext, projectId),
+            undefined,
+            null,
+            projectId
           )
           setComposerDraft(DRAFT_SESSION_ID, text)
           await commands.showMainWindow()
@@ -609,6 +640,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
           await openChatWindow({
             sessionId: selectedId,
             cwd: session?.cwd ?? lastDirectory,
+            projectId: selectedId === null ? draftProjectId : (client.state.draftProjectIds[selectedId] ?? undefined),
             draft: await exportDraft(selectedId ?? DRAFT_SESSION_ID)
           })
           const replacement = recentMainActivity(client.state, selectedId)
@@ -655,6 +687,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
         <DraftChat
           collectionId={draftCollection?.generation === surfaceGeneration ? draftCollection.id : undefined}
           owner="main"
+          projectId={draftProjectId}
           inputDisabled={busy}
           key={`draft-${surfaceGeneration}`}
           onNewChat={newProjectChat}
@@ -662,19 +695,20 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
           projectMenu={
             <ChatProjectMenu
               cwd={lastDirectory}
+              projectId={draftProjectId}
               currentSessionId={selectedId}
               onSelect={select}
               onNewChat={newProjectChat}
             />
           }
-          onCwdChange={(directory) => {
+          onCwdChange={(directory, projectId) => {
             setDraftFolder((folder) =>
               folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
             )
             setRevealFolder((folder) =>
               folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
             )
-            chooseDraftFolder(directory)
+            chooseDraftFolder(directory, projectId)
           }}
           onCreated={draftCreated}
           folder={draftFolder ?? undefined}

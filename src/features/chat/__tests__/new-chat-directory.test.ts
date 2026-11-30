@@ -1,6 +1,5 @@
-import { expect, test } from "vitest"
-
 import { projectContext } from "@alwith/module-chat/testing"
+import { expect, test } from "vitest"
 
 import { newChatDirectory } from "../new-chat-directory"
 
@@ -31,4 +30,20 @@ test.each([
 
 test("preserves directory intent before project context arrives", () => {
   expect(newChatDirectory("/Users/mac/Documents/ALwith", null)).toBe("/Users/mac/Documents/ALwith")
+})
+
+test("an explicit project keeps the default directory while an unassigned chat stays quick", () => {
+  const context = projectContext()
+  const project = {
+    id: "alwith",
+    name: "ALwith",
+    roots: [{ path: context.chatDirectory }],
+    metadata: {},
+    createdAt: 0,
+    updatedAt: 0,
+    recencyAt: null
+  }
+  context.projects = [project]
+  expect(newChatDirectory(context.chatDirectory, context)).toBeNull()
+  expect(newChatDirectory(context.chatDirectory, context, project.id)).toBe(context.chatDirectory)
 })

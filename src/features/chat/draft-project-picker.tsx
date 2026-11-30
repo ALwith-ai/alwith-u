@@ -31,14 +31,16 @@ export async function chooseFolder(defaultPath: string | null): Promise<string |
 
 export function DraftProjectPicker({
   cwd,
+  projectId,
   recentProjects,
   onChange,
   disabled = false,
   preparing = false
 }: {
   cwd: string | null
+  projectId?: string
   recentProjects: string[]
-  onChange: (cwd: string | null) => void
+  onChange: (cwd: string | null, projectId?: string) => void
   disabled?: boolean
   preparing?: boolean
 }) {
@@ -63,14 +65,25 @@ export function DraftProjectPicker({
       active = false
     }
   }, [])
-  const projects = useMemo(
-    () =>
-      [...(cwd !== null ? [cwd] : []), ...recentProjects.filter((path) => path !== cwd)].filter(
+  const projects = useMemo(() => {
+    const registered = (context?.projects ?? []).map((project) => ({
+      key: `project:${project.id}`,
+      projectId: project.id,
+      cwd: project.roots[0]!.path,
+      name: project.name
+    }))
+    const directories = [...new Set([...(cwd !== null ? [cwd] : []), ...recentProjects])]
+      .filter((path) => !context?.projects.some((project) => project.roots.some((root) => root.path === path)))
+      .filter(
         (path) => path !== defaultCwd && (!context || sessionGroup(context, { cwd: path }).id !== QUICK_CHATS_GROUP)
-      ),
-    [cwd, recentProjects, defaultCwd, context]
+      )
+      .map((path) => ({ key: `directory:${path}`, projectId: undefined, cwd: path, name: basename(path) }))
+    return [...registered, ...directories]
+  }, [cwd, recentProjects, defaultCwd, context])
+  const hasProject = cwd !== null && (projectId !== undefined || cwd !== defaultCwd)
+  const selected = projects.find((project) =>
+    projectId !== undefined ? project.projectId === projectId : project.cwd === cwd
   )
-  const hasProject = cwd !== null && cwd !== defaultCwd
   const workOutsideProject = (): void => {
     if (defaultCwd === null) throw new Error("The default draft directory is not ready")
     onChange(null)
@@ -114,18 +127,33 @@ export function DraftProjectPicker({
           }
         >
           {!hasProject && <FolderClosedIcon className="size-4" />}
-          <span className="truncate">{hasProject ? basename(cwd) : t("chat.draft.selectProject")}</span>
+          <span className="truncate">
+            {hasProject ? (selected?.name ?? basename(cwd)) : t("chat.draft.selectProject")}
+          </span>
         </DropdownMenuTrigger>
       </div>
       <DropdownMenuContent side="top" align="start" className="w-72 overflow-hidden">
         {projects.length > 0 && (
           <>
             <Pane className="flex-none [&>[data-slot=scroll-area-scrollbar]]:-me-1" viewportClassName="max-h-64 pe-0">
-              <DropdownMenuRadioGroup value={cwd ?? ""} onValueChange={onChange}>
-                {projects.map((path) => (
-                  <DropdownMenuRadioItem key={path} value={path} title={path} closeOnClick disabled={disabled}>
+              <DropdownMenuRadioGroup
+                value={hasProject ? (selected?.key ?? "") : ""}
+                onValueChange={(key) => {
+                  const project = projects.find((entry) => entry.key === key)
+                  if (!project) throw new Error("Selected project is missing")
+                  onChange(project.cwd, project.projectId)
+                }}
+              >
+                {projects.map((project) => (
+                  <DropdownMenuRadioItem
+                    key={project.key}
+                    value={project.key}
+                    title={project.cwd}
+                    closeOnClick
+                    disabled={disabled}
+                  >
                     <FolderClosedIcon />
-                    <span className="truncate">{basename(path)}</span>
+                    <span className="truncate">{project.name}</span>
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -145,7 +173,7 @@ export function DraftProjectPicker({
             <FolderPlusIcon />
             {t("chat.draft.newProject")}
           </DropdownMenuItem>
-          {defaultCwd !== null && cwd !== null && cwd !== defaultCwd && (
+          {defaultCwd !== null && hasProject && (
             <DropdownMenuItem onClick={workOutsideProject} disabled={disabled}>
               <XIcon />
               {t("chat.draft.workOutsideProject")}

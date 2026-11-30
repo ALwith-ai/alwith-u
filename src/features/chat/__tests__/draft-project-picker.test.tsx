@@ -1,8 +1,8 @@
+import { projectContext } from "@alwith/module-chat/testing"
 import * as dialog from "@tauri-apps/plugin-dialog"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { projectContext } from "@alwith/module-chat/testing"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 
@@ -193,4 +193,28 @@ test("project choices exclude quick-chat directories but retain temporary worksp
   } finally {
     view.unmount()
   }
+})
+
+test("registered projects sharing the quick-chat directory remain selectable by identity", async () => {
+  const context = projectContext()
+  context.projects = ["alwith-a", "alwith-b"].map((id) => ({
+    id,
+    name: id,
+    roots: [{ path: context.chatDirectory }],
+    metadata: {},
+    createdAt: 0,
+    updatedAt: 0,
+    recencyAt: null
+  }))
+  client.store.setState({ projectContext: context })
+  const onChange = vi.fn()
+  const view = render(
+    <DraftProjectPicker cwd={context.chatDirectory} projectId="alwith-b" recentProjects={[]} onChange={onChange} />
+  )
+  await act(async () => fireEvent.click(view.getByRole("button", { name: "alwith-b" })))
+  expect(view.getByRole("menuitemradio", { name: "alwith-b" })).toHaveAttribute("aria-checked", "true")
+  fireEvent.click(view.getByRole("menuitemradio", { name: "alwith-a" }))
+  expect(onChange).toHaveBeenLastCalledWith(context.chatDirectory, "alwith-a")
+  fireEvent.click(view.getByRole("button", { name: "Work outside a project" }))
+  expect(onChange).toHaveBeenLastCalledWith(null)
 })

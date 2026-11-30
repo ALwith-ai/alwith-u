@@ -87,7 +87,7 @@ type SessionSidebarProps = {
   selectedId: string | null
   onSelect: (sessionRow: SessionSummary) => void
   onNewChat: () => void
-  onNewProjectChat: (cwd: string | null, collectionId?: string) => void
+  onNewProjectChat: (cwd: string | null, collectionId?: string, projectId?: string) => void
   onSearch: () => void
   onOpenWindow: () => void
   onOpenVibemon?: () => void
@@ -324,12 +324,13 @@ function SidebarPanels({
                 onSelect={onSelect}
                 viewport={viewport}
                 expansion={expansion}
-                wrapGroupHeader={(cwd, header) => (
+                wrapGroupHeader={(cwd, header, projectId) => (
                   <ProjectSessionPopover
                     cwd={cwd}
+                    projectId={projectId}
                     trigger={header}
                     onSelect={onSelect}
-                    onNewChat={() => onNewProjectChat(cwd)}
+                    onNewChat={() => onNewProjectChat(cwd, undefined, projectId)}
                   />
                 )}
                 rowActions={(sessionRow) => <SessionRowActions sessionRow={sessionRow} />}

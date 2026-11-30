@@ -1,7 +1,7 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react"
+import { projectContext } from "@alwith/module-chat/testing"
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
-import { projectContext } from "@alwith/module-chat/testing"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
@@ -21,7 +21,9 @@ afterEach(async () => {
   })
 })
 
-function showSidebar() {
+function showSidebar(
+  onNewProjectChat: (cwd: string | null, collectionId?: string, projectId?: string) => void = () => {}
+) {
   return render(
     <SidebarProvider>
       <SessionSidebar
@@ -30,7 +32,7 @@ function showSidebar() {
         selectedId={null}
         onSelect={() => {}}
         onNewChat={() => {}}
-        onNewProjectChat={() => {}}
+        onNewProjectChat={onNewProjectChat}
         onSearch={() => {}}
         onOpenWindow={() => {}}
         onOpenSettings={() => {}}
@@ -191,3 +193,170 @@ test("group expansion, load more and collapse update the scrollbar without scrol
     vi.unstubAllGlobals()
   }
 }, 20_000)
+
+test("Chats defaults to updated time and switches to creation time without changing sessions", async () => {
+  const originalUi = useSessionsUiStore.getState()
+  try {
+    client.store.setState({
+      sessionListLoaded: true,
+      projectContext: projectContext(),
+      sessionList: [
+        {
+          sessionId: "older",
+          cwd: "/project",
+          title: "Older but active",
+          createdAt: "2026-01-01T00:00:00Z",
+          updatedAt: "2026-03-01T00:00:00Z",
+          archived: false
+        },
+        {
+          sessionId: "newer",
+          cwd: "/project",
+          title: "Newer and quiet",
+          createdAt: "2026-02-01T00:00:00Z",
+          updatedAt: "2026-02-01T00:00:00Z",
+          archived: false
+        }
+      ]
+    })
+    useSessionsUiStore.setState({ view: "sessions", projectOpen: new Map([["/project", true]]) })
+    const view = showSidebar()
+    const order = () =>
+      Array.from(view.container.querySelectorAll("[data-session-id]")).map((row) => row.getAttribute("data-session-id"))
+    expect(order()).toEqual(["older", "newer"])
+    fireEvent.click(view.getByRole("button", { name: "Filter" }))
+    expect(await view.findByRole("menuitemradio", { name: "Sort by update time" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+    fireEvent.click(view.getByRole("menuitemradio", { name: "Sort by creation time" }))
+    expect(order()).toEqual(["newer", "older"])
+    expect(view.getByRole("menuitemradio", { name: "Sort by creation time" })).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(await view.findByRole("menuitemradio", { name: "Sort by update time" }))
+    await waitFor(() => expect(order()).toEqual(["older", "newer"]))
+  } finally {
+    useSessionsUiStore.setState(originalUi, true)
+  }
+})
+
+test("group order follows the selected timestamp while quick chats stays first", async () => {
+  const originalUi = useSessionsUiStore.getState()
+  const context = projectContext()
+  const rows = [
+    {
+      sessionId: "quick",
+      cwd: context.chatDirectory,
+      title: "Quick",
+      createdAt: "2020-01-01T00:00:00Z",
+      updatedAt: "2020-01-01T00:00:00Z",
+      archived: false
+    },
+    {
+      sessionId: "a-active",
+      cwd: "/alpha",
+      title: "Old active",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-06-01T00:00:00Z",
+      archived: false
+    },
+    {
+      sessionId: "a-new",
+      cwd: "/alpha",
+      title: "New quiet",
+      createdAt: "2026-03-01T00:00:00Z",
+      updatedAt: "2026-03-01T00:00:00Z",
+      archived: false
+    },
+    {
+      sessionId: "b-new",
+      cwd: "/beta",
+      title: "Newest",
+      createdAt: "2026-05-01T00:00:00Z",
+      updatedAt: "2026-05-01T00:00:00Z",
+      archived: false
+    },
+    {
+      sessionId: "unknown",
+      cwd: "/unknown",
+      title: "Unknown creation",
+      createdAt: null,
+      updatedAt: "2026-02-01T00:00:00Z",
+      archived: false
+    }
+  ]
+  try {
+    client.store.setState({ sessionListLoaded: true, projectContext: context, sessionList: rows })
+    useSessionsUiStore.setState({ view: "sessions" })
+    const view = showSidebar()
+    for (const name of ["Quick chats", "alpha", "beta", "unknown"]) fireEvent.click(view.getByRole("button", { name }))
+    const order = () =>
+      Array.from(view.container.querySelectorAll("[data-session-id]")).map((row) => row.getAttribute("data-session-id"))
+    expect(order()).toEqual(["quick", "a-active", "a-new", "b-new", "unknown"])
+    fireEvent.click(view.getByRole("button", { name: "Filter" }))
+    fireEvent.click(await view.findByRole("menuitemradio", { name: "Sort by creation time" }))
+    expect(order()).toEqual(["quick", "b-new", "a-new", "a-active", "unknown"])
+    await act(async () => {
+      client.store.setState({
+        sessionList: rows.map((row) =>
+          row.sessionId === "a-active" ? { ...row, updatedAt: "2026-07-01T00:00:00Z" } : row
+        )
+      })
+    })
+    expect(order()).toEqual(["quick", "b-new", "a-new", "a-active", "unknown"])
+    fireEvent.click(view.getByRole("menuitemradio", { name: "Sort by update time" }))
+    expect(order()).toEqual(["quick", "a-active", "a-new", "b-new", "unknown"])
+  } finally {
+    useSessionsUiStore.setState(originalUi, true)
+  }
+})
+
+test("project hover previews and new chat keep identity when the directory is also used by quick chats", async () => {
+  const context = projectContext()
+  context.projects = [
+    {
+      id: "alwith-project",
+      name: "ALwith",
+      roots: [{ path: context.chatDirectory }],
+      metadata: {},
+      createdAt: 0,
+      updatedAt: 0,
+      recencyAt: null
+    }
+  ]
+  client.store.setState({
+    connection: "ready",
+    sessionListLoaded: true,
+    projectContext: context,
+    sessionList: [
+      {
+        sessionId: "quick",
+        cwd: context.chatDirectory,
+        projectId: null,
+        title: "Quick conversation",
+        updatedAt: null,
+        archived: false
+      },
+      {
+        sessionId: "project",
+        cwd: context.chatDirectory,
+        projectId: "alwith-project",
+        title: "Project conversation",
+        updatedAt: null,
+        archived: false
+      }
+    ]
+  })
+  const created = vi.fn()
+  const view = showSidebar(created)
+  const header = view.getByRole("button", { name: "ALwith" })
+  const trigger = header.closest('[data-slot="popover-trigger"]')!
+  await act(async () => {
+    fireEvent.pointerEnter(trigger, { pointerType: "mouse" })
+    fireEvent.mouseEnter(trigger)
+    fireEvent.mouseMove(trigger)
+  })
+  await waitFor(() => expect(view.getByRole("button", { name: "Project conversation" })).toBeVisible())
+  expect(view.queryByRole("button", { name: "Quick conversation" })).toBeNull()
+  fireEvent.click(view.getAllByRole("button", { name: "New chat" }).at(-1)!)
+  expect(created).toHaveBeenCalledWith(context.chatDirectory, undefined, "alwith-project")
+})

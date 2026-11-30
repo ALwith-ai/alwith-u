@@ -24,6 +24,8 @@ const METHODS = [
   "startRealtime",
   "stopRealtime",
   "newSession",
+  "createQuickChat",
+  "createProjectChat",
   "prepareDraft",
   "discardDraft",
   "transferDraft",
@@ -332,6 +334,7 @@ export class RemoteChatClient extends CodexClient {
       actions: [],
       runStates: {},
       draftSessions: {},
+      draftProjectIds: {},
       sessionWindows: {},
       modelRecovery: {},
       nativeModels: [],
@@ -393,6 +396,12 @@ export class RemoteChatClient extends CodexClient {
   }
   override transferDraft(...args: Parameters<CodexClient["transferDraft"]>): Promise<void> {
     return this.request("transferDraft", args)
+  }
+  override createQuickChat(...args: Parameters<CodexClient["createQuickChat"]>): Promise<string> {
+    return this.request("createQuickChat", args)
+  }
+  override createProjectChat(...args: Parameters<CodexClient["createProjectChat"]>): Promise<string> {
+    return this.request("createProjectChat", args)
   }
   override newSession(...args: Parameters<CodexClient["newSession"]>): Promise<string> {
     return this.request("newSession", [args[0], args[1] ?? null, "chat"])
