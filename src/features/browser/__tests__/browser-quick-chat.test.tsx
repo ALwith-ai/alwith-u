@@ -290,3 +290,17 @@ test("header controls never start a drag", async () => {
   }
   expect(mockOf(header, "setPointerCapture")).not.toHaveBeenCalled()
 })
+
+test("losing pointer capture keeps the last resize instead of restoring the old size", async () => {
+  const view = renderExpanded()
+  await waitFor(() => expect(view.container.querySelector('[aria-busy="true"]')).toBeNull())
+  const handle = view.container.querySelector('[data-quick-chat-resize="width"]') as HTMLElement
+  const surface = view.container.querySelector("[data-browser-quick-chat]")!.firstElementChild as HTMLElement
+  capture(handle)
+  fireEvent.pointerDown(handle, { pointerId: 7, button: 0, clientX: 430, clientY: 60 })
+  fireEvent.pointerMove(surface, { pointerId: 7, clientX: 350, clientY: 60 })
+  fireEvent.lostPointerCapture(surface, { pointerId: 7 })
+  expect(useBrowserQuickChat.getState().size).toEqual({ width: 640, height: 640 })
+  expect(surface.style.width).toBe("640px")
+  expect(surface.style.transition).toBe("none")
+})

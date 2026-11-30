@@ -75,6 +75,7 @@ interface Gesture {
   moved: boolean
   capture: Element
   last: Point
+  current: Point
   minimize: boolean
 }
 
@@ -94,6 +95,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
   const [offset, setOffset] = useState<Point | null>(null)
   const [liveSize, setLiveSize] = useState<Size | null>(null)
   const [moving, setMoving] = useState(false)
+  const [resizing, setResizing] = useState(false)
   const [animate, setAnimate] = useState(false)
   const [iconReady, setIconReady] = useState(!state.expanded)
   const [minimizedCorner, setMinimizedCorner] = useState<ReturnType<typeof nearestQuickChatCorner>>({
@@ -179,6 +181,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
       setIconReady(true)
       return
     }
+    setResizing(false)
     const previous = wasExpanded.current
     wasExpanded.current = state.expanded
     if (state.expanded) {
@@ -286,6 +289,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     suppressClick.current = false
+    setResizing(kind !== "drag")
     const surfaceBounds = surface.current!.getBoundingClientRect()
     const rootBounds = root.current!.getBoundingClientRect()
     const origin = {
@@ -301,6 +305,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
       moved: false,
       capture: e.currentTarget,
       last: point(e),
+      current: point(e),
       minimize: false
     }
   }
@@ -308,6 +313,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
     const g = gesture.current
     if (!g || g.pointer !== e.pointerId) return
     const p = point(e)
+    g.current = p
     const delta = { x: p.x - g.start.x, y: p.y - g.start.y }
     if (!g.moved && Math.hypot(delta.x, delta.y) < 4) return
     const dx = p.x - g.last.x
@@ -351,7 +357,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
       })
   }
 
-  const finish = (e: ReactPointerEvent, cancel = false) => {
+  const finish = (e: ReactPointerEvent, cancel = false, lostCapture = false) => {
     const g = gesture.current
     if (!g || g.pointer !== e.pointerId) return
     if (frame.current !== null) cancelAnimationFrame(frame.current)
@@ -359,7 +365,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
     pendingVisual.current = null
     if (!cancel && g.moved) {
       if (g.kind === "drag") {
-        const p = point(e)
+        const p = lostCapture ? g.current : point(e)
         const next = {
           x: g.origin.x + p.x - g.start.x,
           y: g.origin.y + p.y - g.start.y
@@ -378,7 +384,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
           setMinimizedCorner(corner)
         }
       } else {
-        const p = point(e)
+        const p = lostCapture ? g.current : point(e)
         useBrowserQuickChat.setState({
           size: resizeQuickChat(
             g.size,
@@ -462,7 +468,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
         onPointerMove={move}
         onPointerUp={(e) => finish(e)}
         onPointerCancel={(e) => finish(e, true)}
-        onLostPointerCapture={(e) => finish(e, true)}
+        onLostPointerCapture={(e) => finish(e, false, true)}
         className={cn(
           "absolute bg-background text-foreground shadow-xl",
           (panelVisible || record?.state !== "running") && "overflow-hidden",
@@ -477,7 +483,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
           top: 0,
           transform,
           borderRadius: state.expanded ? 24 : 20,
-          transition: moving ? "none" : undefined,
+          transition: moving || resizing ? "none" : undefined,
           willChange: moving ? "transform" : undefined,
           width: displaySize.width,
           height: displaySize.height
