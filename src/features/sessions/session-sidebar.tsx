@@ -4,6 +4,7 @@
  * collection and drive actions in their hover cards.
  */
 
+import type { SessionSummary } from "@alwith/module-chat/client"
 import {
   HoverInfoAction,
   MENU_HIGHLIGHT,
@@ -36,9 +37,7 @@ import {
 import type { ReactNode } from "react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 
-import type { SessionSummary } from "@alwith/module-chat/client"
 import { Pane } from "@/components/alwith-ui/pane"
 import { Input } from "@/components/ui/input"
 import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar"
@@ -50,6 +49,7 @@ import { DriveArchiveAction } from "@/features/drive/archive-action"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
 import { GuideButton } from "@/features/guide/guide-button"
 import type { MainScreen } from "@/features/layout/components/main-sidebar-layout"
+import { reportActionError } from "@/lib/background-errors"
 import { useApp } from "@/lib/client"
 import { updateLabels } from "@/lib/update-labels"
 import { useChatWindowShortcut } from "@/lib/use-chat-window-shortcut"
@@ -343,7 +343,7 @@ function SidebarPanels({
         status={
           <DesktopUpdateStatus
             labels={updateLabels(t)}
-            onError={(error) => toast.error(error instanceof Error ? error.message : String(error))}
+            onError={(error) => reportActionError("sidebar/update", error)}
           />
         }
       >

@@ -4,7 +4,6 @@ import { isTauri } from "@tauri-apps/api/core"
 import { attachConsole, error as logError } from "@tauri-apps/plugin-log"
 import { type ComponentType, type ReactNode, StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { toast } from "sonner"
 
 import { AppDirectionProvider } from "@/components/alwith-ui/app-direction-provider"
 import { ErrorBoundary } from "@/components/error-boundary"
@@ -19,6 +18,7 @@ import { hydrateNavigationSound } from "@/features/chat/codex/navigation-sound-s
 import { predictionPreference } from "@/features/chat/composer/prediction-preference"
 import { listenForEditHistory } from "@/features/workspace/editor-shortcuts"
 import { initializeZoom } from "@/lib/desktop-zoom"
+import { installGlobalErrorHandlers } from "@/lib/global-errors"
 import { initI18n } from "@/lib/i18n"
 import { installNativeFileDropGuard } from "@/lib/native-file-drop"
 import { startPreferenceSync } from "@/lib/preference-sync"
@@ -46,12 +46,7 @@ export function bootstrapAuxWindow(opts: {
     await bootstrapSettings()
     await attachConsole()
     if (isTauri()) await listenForEditHistory()
-    window.addEventListener("unhandledrejection", (event) => {
-      const error: unknown = event.reason
-      const message = error instanceof Error ? error.message : String(error)
-      toast.error(message)
-      void logError(`[${opts.logTag}] ${message}`).catch((failure: unknown) => console.error(failure))
-    })
+    installGlobalErrorHandlers(window, `${opts.logTag}/unhandled`)
     const preferences = await loadPreferences()
     predictionPreference.setState({ enabled: preferences.composerPredictions ?? true })
     chatWindowTransparency.setState({ transparent: preferences.chatWindowTransparent ?? true })

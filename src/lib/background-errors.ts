@@ -53,6 +53,17 @@ export function errorMessage(error: unknown): string {
   return message(error) ?? text(error)
 }
 
+/** User-triggered failures keep readable notices and their original diagnostic context. */
+export function reportActionError(context: string, error: unknown): void {
+  logBackgroundError(context, error)
+  const description =
+    error !== null && typeof error === "object" && "description" in error && typeof error.description === "string"
+      ? error.description
+      : undefined
+  if (description) toast.error(errorMessage(error), { description })
+  else toast.error(errorMessage(error))
+}
+
 /** A stable notice per operation prevents concurrent startup failures from flooding the screen. */
 export function reportBackgroundError(
   context: string,
@@ -60,7 +71,7 @@ export function reportBackgroundError(
   options: { message?: string; action?: { label: string; onClick: () => void } } = {}
 ): void {
   logBackgroundError(context, error)
-  toast.error(options.message ?? (error instanceof Error ? error.message : errorDetails(error)), {
+  toast.error(options.message ?? errorMessage(error), {
     id: context,
     action: options.action
   })

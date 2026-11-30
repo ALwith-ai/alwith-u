@@ -1,14 +1,23 @@
+import { error as logError } from "@tauri-apps/plugin-log"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { useState } from "react"
+import { toast } from "sonner"
 import { afterEach, expect, test, vi } from "vitest"
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 // The shell owns the updater; this screen only places its card in the navigation footer.
 vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  DesktopUpdateStatus: () => <button type="button">Relaunch to update</button>
+  DesktopUpdateStatus: ({ onError }: { onError: (error: unknown) => void }) => (
+    <button type="button" onClick={() => onError({ code: "update_failed", message: "Update check failed" })}>
+      Relaunch to update
+    </button>
+  )
 }))
 
 import { projectContext } from "@alwith/module-chat/testing"
+
 import { usePlatformAuth } from "@/features/auth/store"
 import { type MainScreen, MainSidebarLayout } from "@/features/layout/components/main-sidebar-layout"
 import { client } from "@/lib/client"
@@ -326,4 +335,12 @@ test("Vibemon sits below customization and selects its own leading page without 
   expect(vibemon.hasAttribute("aria-current")).toBe(false)
   await act(() => Promise.try(() => fireEvent.click(view.getByRole("button", { name: "Open -1 screen" }))))
   expect(vibemon.getAttribute("aria-current")).toBe("page")
+})
+
+test("sidebar update failures use readable messages and retain the original error in logs", () => {
+  const view = sidebar()
+  fireEvent.click(view.getByRole("button", { name: "Relaunch to update" }))
+  expect(toast.error).toHaveBeenCalledWith("Update check failed")
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("[sidebar/update]"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("update_failed"))
 })

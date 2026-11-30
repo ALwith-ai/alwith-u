@@ -1,9 +1,11 @@
+import type { CodexClient } from "@alwith/module-chat/client"
 // Desktop notifications for state changes the user is not looking at.
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification"
 
-import type { CodexClient } from "@alwith/module-chat/client"
 import { useMainWindowSurface } from "@/lib/chat-window-state"
 import i18n from "@/lib/i18n"
+
+import { reportBackgroundError } from "./background-errors"
 
 async function notify(title: string, body: string): Promise<void> {
   let granted = await isPermissionGranted()
@@ -23,9 +25,14 @@ export function watchForNotifications(client: CodexClient): () => void {
       if (!before || before.state === session.state || (document.hasFocus() && useMainWindowSurface.getState().visible))
         continue
       const title = session.title ?? i18n.t("sidebar.untitled")
-      if (session.state === "requires_action") void notify(i18n.t("notify.needsInput"), title)
+      if (session.state === "requires_action")
+        void notify(i18n.t("notify.needsInput"), title).catch((error: unknown) =>
+          reportBackgroundError(`session-notification/${id}`, error)
+        )
       else if (session.state === "idle" && before.state === "running" && !session.restoring)
-        void notify(i18n.t("notify.finished"), title)
+        void notify(i18n.t("notify.finished"), title).catch((error: unknown) =>
+          reportBackgroundError(`session-notification/${id}`, error)
+        )
     }
     previous = current
   })

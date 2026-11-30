@@ -53,3 +53,25 @@ test("Runtime errors retain ACP code and data alongside the stack", () => {
   expect(details).toContain("initialize may only be requested once")
   expect(details).toContain("acpRequest")
 })
+
+test.each([
+  { code: "native_failure", message: "Native operation failed" },
+  { error: { data: { detail: "Native operation failed" } } },
+  new Error("Native operation failed")
+])("action errors display the message and log the original failure", async (failure) => {
+  const { reportActionError } = await import("../background-errors")
+  reportActionError("chat/action", failure)
+  expect(toast.error).toHaveBeenCalledWith("Native operation failed")
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("[chat/action]"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("Native operation failed"))
+})
+
+test("action errors retain supplemental descriptions and unknown structured details", async () => {
+  const { reportActionError } = await import("../background-errors")
+  const error = { message: "Failed", description: "Retry after reconnecting", code: 42 }
+  reportActionError("sidebar/update", error)
+  expect(toast.error).toHaveBeenCalledWith("Failed", { description: error.description })
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining('"code":42'))
+  reportActionError("status-bar/action", { code: 42 })
+  expect(toast.error).toHaveBeenLastCalledWith('{"code":42}')
+})

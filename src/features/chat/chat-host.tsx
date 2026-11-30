@@ -1,21 +1,16 @@
 import { codexTurnId } from "@alwith/module-chat/client"
 import { commands as chatCommands } from "@alwith/module-chat/commands"
-import {
-  type ConversationHost,
-  ConversationProvider,
-  type ReportedError,
-  type TimelineSlots
-} from "@alwith/module-chat/conversation"
+import { type ConversationHost, ConversationProvider, type TimelineSlots } from "@alwith/module-chat/conversation"
 import type { NavigationRailAudio, TimelineViewportProps } from "@alwith/module-chat/session-timeline"
 import { type ReactNode, useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 import { useStore } from "zustand"
 
 import { CodexFileIcon } from "@/components/icons/codex/file-icon"
 import { useTheme } from "@/components/theme-provider"
 import { computerActionKey, privateComputerAction } from "@/features/computer/action-label"
 import { skillIconSrc } from "@/features/plugins/skill-icon"
+import { reportActionError } from "@/lib/background-errors"
 import { client } from "@/lib/client"
 import { turnRetryNotice } from "@/lib/turn-retry"
 import { openSettingsWindow } from "@/lib/window-manager"
@@ -32,10 +27,7 @@ import { TimelineViewport } from "./codex/timeline-viewport"
 import { UndoActions } from "./undo-actions"
 
 function reportError(error: unknown) {
-  const description = (error as ReportedError | null)?.description
-  const message = error instanceof Error ? error.message : String(error)
-  if (description) toast.error(message, { description })
-  else toast.error(message)
+  reportActionError("chat/action", error)
 }
 
 /** U's host for the package conversation: activity host, theme, tool labels, files and errors. */

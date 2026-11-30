@@ -1,7 +1,7 @@
 import { DriveNotificationProvider } from "@alwith/module-drive/react"
 import { isTauri } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { attachConsole, error as logError, info } from "@tauri-apps/plugin-log"
+import { attachConsole, info } from "@tauri-apps/plugin-log"
 import { platform } from "@tauri-apps/plugin-os"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
@@ -25,7 +25,9 @@ import { startStartupImports } from "@/features/extensions/startup-import-contro
 import { initializeMobile } from "@/features/mobile/bridge"
 import { initializeVibemonMain } from "@/features/vibemon/main-host"
 import { listenForEditHistory } from "@/features/workspace/editor-shortcuts"
+import { reportBackgroundError } from "@/lib/background-errors"
 import { initializeZoom } from "@/lib/desktop-zoom"
+import { installGlobalErrorHandlers } from "@/lib/global-errors"
 import { initI18n } from "@/lib/i18n"
 import { installNativeFileDropGuard } from "@/lib/native-file-drop"
 import { startPreferenceSync } from "@/lib/preference-sync"
@@ -45,38 +47,16 @@ const driveNotices = {
   }
 }
 
-function describe(value: unknown): string {
-  return value instanceof Error ? `${value.message}\n${value.stack ?? ""}` : String(value)
-}
-
-// Uncaught errors are shown once per cause (a polling failure must not flood the screen)
-// and always written to the Tauri log file. A failing log call must not re-enter these
-// handlers, so its rejection is swallowed here.
-const seenGlobalErrors = new Set<string>()
-function surfaceGlobalError(message: string): void {
-  const cause = message.split("\n", 1)[0]
-  if (!seenGlobalErrors.has(cause)) {
-    seenGlobalErrors.add(cause)
-    toast.error(cause)
-  }
-  logError(message).catch((failure: unknown) => console.error("[logError]", failure))
-}
-
-window.addEventListener("unhandledrejection", (event) => surfaceGlobalError(describe(event.reason)))
-window.addEventListener("error", (event) => {
-  // Benign browser noise: the layout settled one frame late. VS Code and Sentry filter it too.
-  if (event.message.startsWith("ResizeObserver loop")) return
-  surfaceGlobalError(
-    `${event.message} @ ${event.filename}:${event.lineno}:${event.colno}\n${(event.error as { stack?: string } | null | undefined)?.stack ?? ""}`
-  )
-})
+installGlobalErrorHandlers(window, "main/unhandled")
 
 async function bootstrap(): Promise<void> {
   if (isTauri() && platform() === "windows") {
     document.documentElement.dataset.windowBackdrop = "acrylic"
   }
   await startupStep("settings", bootstrapSettings)
-  await startupStep("mobile", initializeMobile).catch((error: unknown) => surfaceGlobalError(describe(error)))
+  await startupStep("mobile", initializeMobile).catch((error: unknown) =>
+    reportBackgroundError("startup/mobile", error)
+  )
   await startupStep("console", attachConsole)
   await info("frontend booting")
   const preferences = await startupStep("preferences", loadPreferences)
@@ -85,9 +65,11 @@ async function bootstrap(): Promise<void> {
   if (isTauri()) {
     await startupStep("edit history", listenForEditHistory)
     await startupStep("power listener", () =>
-      listen<string>("power:error", ({ payload }) => surfaceGlobalError(payload))
+      listen<string>("power:error", ({ payload }) => reportBackgroundError("power", payload))
     )
-    void startupStep("computer", restoreComputer).catch((error: unknown) => surfaceGlobalError(describe(error)))
+    void startupStep("computer", restoreComputer).catch((error: unknown) =>
+      reportBackgroundError("startup/computer", error)
+    )
     void startStartupImports().catch(reportExtensionError)
   }
   await startupStep("zoom", initializeZoom)
@@ -123,5 +105,5 @@ async function bootstrap(): Promise<void> {
 
 bootstrap().catch((failure: unknown) => {
   showStartupFailure(failure)
-  surfaceGlobalError(`bootstrap failed: ${describe(failure)}`)
+  reportBackgroundError("bootstrap", failure)
 })
