@@ -1,6 +1,6 @@
 import { useDesktopCanvas, useDesktopZoom } from "@alwith/module-desktop-shell/react"
 import { invoke } from "@tauri-apps/api/core"
-import { listen } from "@tauri-apps/api/event"
+import { type EventCallback, listen, type UnlistenFn } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { revealItemsInDir } from "@tauri-apps/plugin-opener"
 import i18n from "i18next"
@@ -23,7 +23,7 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
-import { reportActionError } from "@/lib/background-errors"
+import { logBackgroundError, reportActionError } from "@/lib/background-errors"
 import { cn } from "@/lib/utils"
 
 import { BrowserPane, type BrowserPaneHandle, type Guest } from "./browser-pane"
@@ -37,7 +37,8 @@ import { insertAfter, moveTab, moveTo, pinTab } from "./tab-order"
 import { TabSearch } from "./tab-search"
 import { loadTabs, saveTabs, type TabHistory } from "./tab-store"
 
-const reportError = (error: unknown) => reportActionError("browser/workspace", error)
+const reportError = (operation: string) => (error: unknown) =>
+  reportActionError(`browser/workspace/${operation}`, error, { suppressEmptyMessage: true })
 
 const BrowserQuickChat = lazy(async () => ({ default: (await import("./browser-quick-chat")).BrowserQuickChat }))
 
@@ -275,7 +276,7 @@ export function BrowserWorkspace({
   }, [workspace, active])
   const release = (tab: Tab) => {
     if (!tab.label) return
-    void invoke("web_automation_takeover", { target: tab.label }).catch(reportError)
+    void invoke("web_automation_takeover", { target: tab.label }).catch(reportError("web_automation_takeover"))
   }
   const panes = useRef(new Map<string, BrowserPaneHandle>())
   // The browser is told where each tab is in the strip and whether it is pinned: extensions ask it, and only
@@ -297,7 +298,7 @@ export function BrowserWorkspace({
         index,
         pinned: Boolean(tab.pinned),
         moved: tab.label === moved
-      }).catch(() => {})
+      }).catch((error: unknown) => logBackgroundError("browser/workspace/cef_guest_tab_state", error))
     })
     for (const label of reported.current.keys()) if (!live.has(label)) reported.current.delete(label)
   }, [tabs])
@@ -328,7 +329,7 @@ export function BrowserWorkspace({
         opened: state.tabs.map((tab) => tab.id)
       }))
     })
-    void stop.catch(reportError)
+    void stop.catch(reportError("listen:browser-prepare-tabs"))
     return () => {
       void stop.then((unlisten) => unlisten()).catch(() => {})
     }
@@ -340,7 +341,7 @@ export function BrowserWorkspace({
       void invoke("cef_browser_tabs_ready", {
         id,
         tabs: tabs.map((tab) => ({ id: tab.label, title: tab.title, active: tab.id === selected }))
-      }).catch(reportError)
+      }).catch(reportError("cef_browser_tabs_ready"))
     }
   }, [tabs, opened, selected])
   const lastRequest = useRef(request?.id)
@@ -408,7 +409,7 @@ export function BrowserWorkspace({
       // The one interface zoom; pages follow it below.
       const zoom =
         command === "zoom-in" ? desktopZoom.zoomIn : command === "zoom-out" ? desktopZoom.zoomOut : desktopZoom.reset
-      void zoom().catch(reportError)
+      void zoom().catch(reportError(command))
       return
     }
     setState((state) => {
@@ -467,17 +468,14 @@ export function BrowserWorkspace({
   useEffect(() => {
     if (pageFullscreen) {
       const window = getCurrentWindow()
-      void window
-        .isFullscreen()
-        .then((already) => {
-          windowWasFullscreen.current = already
-          if (!already) return window.setFullscreen(true)
-        })
-        .catch(reportError)
+      void window.isFullscreen().then((already) => {
+        windowWasFullscreen.current = already
+        if (!already) void window.setFullscreen(true).catch(reportError("plugin:window|set_fullscreen"))
+      }, reportError("plugin:window|is_fullscreen"))
     } else if (windowWasFullscreen.current !== null) {
       const restore = windowWasFullscreen.current
       windowWasFullscreen.current = null
-      if (!restore) void getCurrentWindow().setFullscreen(false).catch(reportError)
+      if (!restore) void getCurrentWindow().setFullscreen(false).catch(reportError("plugin:window|set_fullscreen"))
     }
   }, [pageFullscreen])
   // Extensions are told when the window comes to the front or leaves it: they ask, and only the application
@@ -485,18 +483,35 @@ export function BrowserWorkspace({
   useEffect(() => {
     const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
       const label = current.current.tabs.find((tab) => tab.label && !tab.private)?.label
-      if (label) void invoke("cef_guest_window_focus", { label, focused }).catch(() => {})
+      if (label)
+        void invoke("cef_guest_window_focus", { label, focused }).catch((error: unknown) =>
+          logBackgroundError("browser/workspace/cef_guest_window_focus", error)
+        )
     })
-    return () => void unlisten.then((stop) => stop())
+    void unlisten.catch((error: unknown) =>
+      logBackgroundError("browser/workspace/listen:tauri://focus,tauri://blur", error)
+    )
+    return () =>
+      void unlisten.then(
+        (stop) => stop(),
+        () => {}
+      )
   }, [])
   // Pages follow the application's interface zoom instead of keeping a second one.
   const zoomLevel = desktopZoom.level
   useEffect(() => {
-    void invoke("cef_set_guest_zoom", { scaleFactor: zoomLevel }).catch(reportError)
+    void invoke("cef_set_guest_zoom", { scaleFactor: zoomLevel }).catch(reportError("cef_set_guest_zoom"))
   }, [zoomLevel])
   useEffect(() => {
     let disposed = false
-    const focus = listen<{ label: string }>("browser-tab-focus", ({ payload }) => {
+    const subscriptions: Promise<UnlistenFn>[] = []
+    const subscribe = <T,>(event: string, handler: EventCallback<T>) => {
+      const pending = listen(event, handler)
+      subscriptions.push(pending)
+      void pending.catch(reportError(`listen:${event}`))
+      return pending
+    }
+    void subscribe<{ label: string }>("browser-tab-focus", ({ payload }) => {
       if (!disposed)
         setState((state) => {
           const tab = state.tabs.find((tab) => tab.label === payload.label)
@@ -504,7 +519,7 @@ export function BrowserWorkspace({
         })
     })
     // An extension asks for a tab to be moved or pinned; the strip is the user's and does it by its own rules.
-    const move = listen<{ label: string; index: number }>("browser-tab-move", ({ payload }) => {
+    void subscribe<{ label: string; index: number }>("browser-tab-move", ({ payload }) => {
       if (disposed) return
       movedLabel.current = payload.label
       setState((state) => {
@@ -517,7 +532,7 @@ export function BrowserWorkspace({
           : state
       })
     })
-    const pin = listen<{ label: string; pinned: boolean }>("browser-tab-pin", ({ payload }) => {
+    void subscribe<{ label: string; pinned: boolean }>("browser-tab-pin", ({ payload }) => {
       if (disposed) return
       setState((state) => {
         const tab = state.tabs.find((tab) => tab.label === payload.label)
@@ -525,13 +540,13 @@ export function BrowserWorkspace({
       })
     })
     // The browser says so whoever silenced the tab: the user here, or an extension.
-    const muted = listen<{ label: string; muted: boolean }>("browser-tab-muted", ({ payload }) => {
+    void subscribe<{ label: string; muted: boolean }>("browser-tab-muted", ({ payload }) => {
       setTabs((tabs) => tabs.map((tab) => (tab.label === payload.label ? { ...tab, muted: payload.muted } : tab)))
     })
-    const audible = listen<{ label: string; audible: boolean }>("browser-tab-audible", ({ payload }) => {
+    void subscribe<{ label: string; audible: boolean }>("browser-tab-audible", ({ payload }) => {
       setTabs((tabs) => tabs.map((tab) => (tab.label === payload.label ? { ...tab, audible: payload.audible } : tab)))
     })
-    const closed = listen<{ label: string }>("browser-tab-closed", ({ payload }) => {
+    void subscribe<{ label: string }>("browser-tab-closed", ({ payload }) => {
       if (!disposed) close({ label: payload.label })
     })
     const refreshControls = () => {
@@ -540,14 +555,12 @@ export function BrowserWorkspace({
           if (!disposed) setControls(value)
         })
         .catch((error: unknown) => {
-          if (!disposed) reportError(error)
+          if (!disposed) reportError("web_automation_controls")(error)
         })
     }
-    const released = listen("browser-control-changed", refreshControls)
-    void released.then(refreshControls).catch((error: unknown) => {
-      if (!disposed) reportError(error)
-    })
-    const popup = listen<Guest>("browser-popup-created", ({ payload }) => {
+    const released = subscribe("browser-control-changed", refreshControls)
+    void released.then(refreshControls, () => {})
+    void subscribe<Guest>("browser-popup-created", ({ payload }) => {
       if (!disposed)
         setState((state) =>
           state.tabs.some((tab) => tab.label === payload.label)
@@ -593,18 +606,18 @@ export function BrowserWorkspace({
             }
             return front ? select(next, front.id) : next
           })
-        })
-        .catch(reportError)
-    const requested = listen("browser-open-tab", takeRequested)
+        }, reportError("cef_take_tab_requests"))
+        .catch(reportError("apply requested tabs"))
+    void subscribe("browser-open-tab", takeRequested)
     takeRequested()
     // A chord pressed inside a page: the native guest claimed it and names the tab it came from.
-    const shortcut = listen<{ label: string; command: BrowserCommand }>("browser-shortcut", ({ payload }) => {
+    void subscribe<{ label: string; command: BrowserCommand }>("browser-shortcut", ({ payload }) => {
       if (disposed) return
       const source = current.current.tabs.find((tab) => tab.label === payload.label)
       if (source) runCommand.current(payload.command, source.id)
     })
     // Files land in the Downloads folder; the user sees them arrive and is told how each ended.
-    const download = listen<DownloadItem>("browser-download", ({ payload }) => {
+    void subscribe<DownloadItem>("browser-download", ({ payload }) => {
       if (disposed) return
       const previous = downloadStates.current.get(payload.id)
       downloadStates.current.set(payload.id, payload.state)
@@ -632,13 +645,12 @@ export function BrowserWorkspace({
           action: payload.path
             ? {
                 label: i18n.t("browser.reveal"),
-                onClick: () => void revealItemsInDir([payload.path]).catch(reportError)
+                onClick: () =>
+                  void revealItemsInDir([payload.path]).catch(reportError("plugin:opener|reveal_items_in_dir"))
               }
             : undefined
         })
     })
-    const subscriptions = [focus, move, pin, muted, audible, closed, released, popup, requested, shortcut, download]
-    for (const pending of subscriptions) void pending.catch(reportError)
     return () => {
       disposed = true
       for (const pending of subscriptions) void pending.then((unlisten) => unlisten()).catch(() => {})
@@ -864,7 +876,7 @@ export function BrowserWorkspace({
                                   tabs.map((value) => (value.id === tab.id ? { ...value, muted } : value))
                                 )
                               )
-                              .catch(reportError)
+                              .catch(reportError("cef_guest_mute"))
                           }}
                         >
                           {t(tab.muted ? "browser.unmuteTab" : "browser.muteTab")}
@@ -1004,7 +1016,7 @@ export function BrowserWorkspace({
                           void invoke("cef_cancel_download", {
                             label: item.label,
                             id: item.id
-                          }).catch(reportError)
+                          }).catch(reportError("cef_cancel_download"))
                         }
                       >
                         {t("browser.cancel")}
@@ -1035,7 +1047,9 @@ export function BrowserWorkspace({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => void revealItemsInDir([item.path]).catch(reportError)}
+                        onClick={() =>
+                          void revealItemsInDir([item.path]).catch(reportError("plugin:opener|reveal_items_in_dir"))
+                        }
                       >
                         {t("browser.reveal")}
                       </Button>

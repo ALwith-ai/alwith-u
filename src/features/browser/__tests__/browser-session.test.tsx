@@ -1,5 +1,6 @@
 import "./language"
 import { invoke } from "@tauri-apps/api/core"
+import { error as logError } from "@tauri-apps/plugin-log"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
@@ -149,6 +150,23 @@ test("browser control refresh shows the original message of a native rejection",
   vi.mocked(invoke).mockRejectedValueOnce({ code: "control_unavailable", message: "Browser controls unavailable" })
   await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
   expect(toast.error).toHaveBeenCalledExactlyOnceWith("Browser controls unavailable")
+})
+
+test.each([
+  [new ArrayBuffer(0), "ArrayBuffer (0 bytes)"],
+  [{}, "[object Object] {}"],
+  ["  ", "  "]
+])("browser command failure %s is logged without a toast", async (error, detail) => {
+  render(<BrowserWorkspace {...props} />)
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("web_automation_controls"))
+  vi.mocked(logError).mockClear()
+  toast.error.mockClear()
+  vi.mocked(invoke).mockRejectedValueOnce(error)
+
+  await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
+
+  expect(logError).toHaveBeenCalledExactlyOnceWith(`[browser/workspace/web_automation_controls] ${detail}`)
+  expect(toast.error).not.toHaveBeenCalled()
 })
 
 test("a closed page reopens where it was and an AI tab does not", () => {

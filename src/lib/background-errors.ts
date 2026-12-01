@@ -21,8 +21,12 @@ export function errorDetails(error: unknown): string {
       return value.cause === undefined ? structured : `${structured}\nCaused by: ${describe(value.cause)}`
     }
     if (typeof value === "string") return value
+    if (value instanceof DOMException) return value.stack ?? `${value.name}: ${value.message}`
+    if (value instanceof ArrayBuffer) return `ArrayBuffer (${value.byteLength} bytes)`
+    if (value instanceof Event) return `${Object.prototype.toString.call(value)} (type: ${value.type})`
     try {
-      return JSON.stringify(value) ?? String(value)
+      const serialized = JSON.stringify(value)
+      return serialized === "{}" ? `${Object.prototype.toString.call(value)} {}` : (serialized ?? String(value))
     } catch {
       return String(value)
     }
@@ -54,14 +58,16 @@ export function errorMessage(error: unknown): string {
 }
 
 /** User-triggered failures keep readable notices and their original diagnostic context. */
-export function reportActionError(context: string, error: unknown): void {
+export function reportActionError(context: string, error: unknown, options?: { suppressEmptyMessage?: boolean }): void {
   logBackgroundError(context, error)
+  const message = errorMessage(error)
+  if (options?.suppressEmptyMessage && (!message.trim() || message.trim() === "{}")) return
   const description =
     error !== null && typeof error === "object" && "description" in error && typeof error.description === "string"
       ? error.description
       : undefined
-  if (description) toast.error(errorMessage(error), { description })
-  else toast.error(errorMessage(error))
+  if (description) toast.error(message, { description })
+  else toast.error(message)
 }
 
 /** A stable notice per operation prevents concurrent startup failures from flooding the screen. */
