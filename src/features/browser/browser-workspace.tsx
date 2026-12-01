@@ -23,6 +23,7 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
+import { reportActionError } from "@/lib/background-errors"
 import { cn } from "@/lib/utils"
 
 import { BrowserPane, type BrowserPaneHandle, type Guest } from "./browser-pane"
@@ -35,6 +36,8 @@ import { addSessionTab, groupColors, joinGroup, leaveGroup, settleGroup, type Ta
 import { insertAfter, moveTab, moveTo, pinTab } from "./tab-order"
 import { TabSearch } from "./tab-search"
 import { loadTabs, saveTabs, type TabHistory } from "./tab-store"
+
+const reportError = (error: unknown) => reportActionError("browser/workspace", error)
 
 const BrowserQuickChat = lazy(async () => ({ default: (await import("./browser-quick-chat")).BrowserQuickChat }))
 
@@ -272,7 +275,7 @@ export function BrowserWorkspace({
   }, [workspace, active])
   const release = (tab: Tab) => {
     if (!tab.label) return
-    void invoke("web_automation_takeover", { target: tab.label }).catch((error: unknown) => toast.error(String(error)))
+    void invoke("web_automation_takeover", { target: tab.label }).catch(reportError)
   }
   const panes = useRef(new Map<string, BrowserPaneHandle>())
   // The browser is told where each tab is in the strip and whether it is pinned: extensions ask it, and only
@@ -325,7 +328,7 @@ export function BrowserWorkspace({
         opened: state.tabs.map((tab) => tab.id)
       }))
     })
-    void stop.catch((error: unknown) => toast.error(String(error)))
+    void stop.catch(reportError)
     return () => {
       void stop.then((unlisten) => unlisten()).catch(() => {})
     }
@@ -337,7 +340,7 @@ export function BrowserWorkspace({
       void invoke("cef_browser_tabs_ready", {
         id,
         tabs: tabs.map((tab) => ({ id: tab.label, title: tab.title, active: tab.id === selected }))
-      }).catch((error: unknown) => toast.error(String(error)))
+      }).catch(reportError)
     }
   }, [tabs, opened, selected])
   const lastRequest = useRef(request?.id)
@@ -405,7 +408,7 @@ export function BrowserWorkspace({
       // The one interface zoom; pages follow it below.
       const zoom =
         command === "zoom-in" ? desktopZoom.zoomIn : command === "zoom-out" ? desktopZoom.zoomOut : desktopZoom.reset
-      void zoom().catch((error: unknown) => toast.error(String(error)))
+      void zoom().catch(reportError)
       return
     }
     setState((state) => {
@@ -462,7 +465,6 @@ export function BrowserWorkspace({
   const pageFullscreen = tabs.some((tab) => tab.fullscreen)
   const windowWasFullscreen = useRef<boolean | null>(null)
   useEffect(() => {
-    const report = (error: unknown) => toast.error(String(error))
     if (pageFullscreen) {
       const window = getCurrentWindow()
       void window
@@ -471,11 +473,11 @@ export function BrowserWorkspace({
           windowWasFullscreen.current = already
           if (!already) return window.setFullscreen(true)
         })
-        .catch(report)
+        .catch(reportError)
     } else if (windowWasFullscreen.current !== null) {
       const restore = windowWasFullscreen.current
       windowWasFullscreen.current = null
-      if (!restore) void getCurrentWindow().setFullscreen(false).catch(report)
+      if (!restore) void getCurrentWindow().setFullscreen(false).catch(reportError)
     }
   }, [pageFullscreen])
   // Extensions are told when the window comes to the front or leaves it: they ask, and only the application
@@ -490,7 +492,7 @@ export function BrowserWorkspace({
   // Pages follow the application's interface zoom instead of keeping a second one.
   const zoomLevel = desktopZoom.level
   useEffect(() => {
-    void invoke("cef_set_guest_zoom", { scaleFactor: zoomLevel }).catch((error: unknown) => toast.error(String(error)))
+    void invoke("cef_set_guest_zoom", { scaleFactor: zoomLevel }).catch(reportError)
   }, [zoomLevel])
   useEffect(() => {
     let disposed = false
@@ -538,12 +540,12 @@ export function BrowserWorkspace({
           if (!disposed) setControls(value)
         })
         .catch((error: unknown) => {
-          if (!disposed) toast.error(String(error))
+          if (!disposed) reportError(error)
         })
     }
     const released = listen("browser-control-changed", refreshControls)
     void released.then(refreshControls).catch((error: unknown) => {
-      if (!disposed) toast.error(String(error))
+      if (!disposed) reportError(error)
     })
     const popup = listen<Guest>("browser-popup-created", ({ payload }) => {
       if (!disposed)
@@ -592,7 +594,7 @@ export function BrowserWorkspace({
             return front ? select(next, front.id) : next
           })
         })
-        .catch((error: unknown) => toast.error(String(error)))
+        .catch(reportError)
     const requested = listen("browser-open-tab", takeRequested)
     takeRequested()
     // A chord pressed inside a page: the native guest claimed it and names the tab it came from.
@@ -630,14 +632,13 @@ export function BrowserWorkspace({
           action: payload.path
             ? {
                 label: i18n.t("browser.reveal"),
-                onClick: () =>
-                  void revealItemsInDir([payload.path]).catch((error: unknown) => toast.error(String(error)))
+                onClick: () => void revealItemsInDir([payload.path]).catch(reportError)
               }
             : undefined
         })
     })
     const subscriptions = [focus, move, pin, muted, audible, closed, released, popup, requested, shortcut, download]
-    for (const pending of subscriptions) void pending.catch((error) => toast.error(String(error)))
+    for (const pending of subscriptions) void pending.catch(reportError)
     return () => {
       disposed = true
       for (const pending of subscriptions) void pending.then((unlisten) => unlisten()).catch(() => {})
@@ -863,7 +864,7 @@ export function BrowserWorkspace({
                                   tabs.map((value) => (value.id === tab.id ? { ...value, muted } : value))
                                 )
                               )
-                              .catch((error: unknown) => toast.error(String(error)))
+                              .catch(reportError)
                           }}
                         >
                           {t(tab.muted ? "browser.unmuteTab" : "browser.muteTab")}
@@ -1003,7 +1004,7 @@ export function BrowserWorkspace({
                           void invoke("cef_cancel_download", {
                             label: item.label,
                             id: item.id
-                          }).catch((error: unknown) => toast.error(String(error)))
+                          }).catch(reportError)
                         }
                       >
                         {t("browser.cancel")}
@@ -1034,9 +1035,7 @@ export function BrowserWorkspace({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() =>
-                          void revealItemsInDir([item.path]).catch((error: unknown) => toast.error(String(error)))
-                        }
+                        onClick={() => void revealItemsInDir([item.path]).catch(reportError)}
                       >
                         {t("browser.reveal")}
                       </Button>

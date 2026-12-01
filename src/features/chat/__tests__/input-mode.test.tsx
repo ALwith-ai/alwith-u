@@ -4,6 +4,7 @@ import { drafts } from "@alwith/module-chat/conversation"
 import { DEFAULT_IMAGE_SELECTION, type ImageSelection } from "@alwith/module-chat/image"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react"
+import { toast } from "sonner"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { useImagePreferences } from "@/features/images/preferences"
@@ -87,6 +88,26 @@ function ModeStatus() {
     </>
   )
 }
+
+test("a structured input-mode failure reports its message when the composer regains focus", async () => {
+  const notice = vi.spyOn(toast, "error")
+  try {
+    const view = render(
+      <MainInputModeProvider sessionId="browser-session" draft={false}>
+        <ModeStatus />
+      </MainInputModeProvider>
+    )
+    await waitFor(() => expect(view.getByLabelText("Restored input mode")).toHaveTextContent("chat"))
+    savedModes.read.mockRejectedValueOnce({
+      code: "store_unavailable",
+      error: { message: "Input settings unavailable" }
+    })
+    fireEvent.focus(window)
+    await waitFor(() => expect(notice).toHaveBeenCalledWith("Input settings unavailable"))
+  } finally {
+    notice.mockRestore()
+  }
+})
 
 test("a delayed first-send save cannot replace the newly selected conversation's input mode", async () => {
   let release!: () => void

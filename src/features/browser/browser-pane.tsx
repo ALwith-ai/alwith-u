@@ -38,6 +38,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Progress } from "@/components/ui/progress"
+import { errorMessage, logBackgroundError, reportActionError } from "@/lib/background-errors"
 
 import { extensionsPage, extensionStore, resolveAddress, sourcePrefix, translationOf } from "./address"
 import type { PaneCommand } from "./commands"
@@ -56,6 +57,8 @@ import { LibraryPanel, type SavedLogin } from "./library-panel"
 import { type MenuAction, PageContextMenu, type PageMenu } from "./page-menu"
 import type { PreviewRequest } from "./preview-request"
 import { resumable, type TabHistory } from "./tab-store"
+
+const reportError = (error: unknown) => reportActionError("browser/tab", error)
 
 // Pointing talks to the conversation client, which a page that is only shown has no need of.
 const PagePointer = lazy(async () => ({ default: (await import("./page-pointer")).PagePointer }))
@@ -256,8 +259,7 @@ export function BrowserPane({
     const generation = ++mountGeneration.current
     let disposed = false
     let opened: Guest | null = null
-    const close = (value: Guest) =>
-      void invoke("cef_close_guest", { label: value.label }).catch((error: unknown) => toast.error(String(error)))
+    const close = (value: Guest) => void invoke("cef_close_guest", { label: value.label }).catch(reportError)
     void (
       adopted
         ? Promise.resolve(adopted)
@@ -278,7 +280,9 @@ export function BrowserPane({
         }
       })
       .catch((error: unknown) => {
-        if (!disposed) setError(String(error))
+        if (disposed) return
+        logBackgroundError("browser/open-tab", error)
+        setError(errorMessage(error))
       })
     return () => {
       disposed = true
@@ -287,7 +291,7 @@ export function BrowserPane({
         if (mountGeneration.current === generation && request && acknowledged.current !== request.id) {
           acknowledged.current = request.id
           void invoke("cef_preview_ready", { id: request.id, label: null, error: "Tab closed while opening" }).catch(
-            (failure) => toast.error(String(failure))
+            reportError
           )
         }
       })
@@ -396,7 +400,7 @@ export function BrowserPane({
           if (final && next.count > 0 && next.active === 0 && firstMatch.current !== next.text) {
             firstMatch.current = next.text
             void invoke("cef_guest_find", { label: guest.label, text: next.text, forward: true, next: true }).catch(
-              (failure) => toast.error(String(failure))
+              reportError
             )
           }
           return next
@@ -413,7 +417,7 @@ export function BrowserPane({
         }
       })
       .catch((failure) => {
-        if (!disposed) toast.error(String(failure))
+        if (!disposed) reportError(failure)
       })
     return () => {
       disposed = true
@@ -423,16 +427,8 @@ export function BrowserPane({
   useEffect(() => {
     if (!request || acknowledged.current === request.id || (!guest && !error)) return
     acknowledged.current = request.id
-    const report = (failure: unknown) =>
-      invoke("cef_preview_ready", { id: request.id, label: null, error: String(failure) })
-    if (error) {
-      void report(error).catch((failure) => toast.error(String(failure)))
-      return
-    }
     // Creation already navigated this tab. Do not reload redirects or reset page state.
-    void invoke("cef_preview_ready", { id: request.id, label: guest!.label, error: null }).catch((failure) =>
-      toast.error(String(failure))
-    )
+    void invoke("cef_preview_ready", { id: request.id, label: error ? null : guest!.label, error }).catch(reportError)
   }, [request, guest, error])
   // What the user allowed or refused the website in this tab, and taking it back.
   const [sitePermissions, setSitePermissions] = useState<SitePermission[]>([])
@@ -443,20 +439,20 @@ export function BrowserPane({
         setSitePermissions([])
         toast.success(t(data ? "browser.siteDataCleared" : "browser.permissionsReset"))
       })
-      .catch((error) => toast.error(String(error)))
+      .catch(reportError)
   }
   // The logins saved for the website in this tab: filled in on request, or forgotten.
   const [siteLogins, setSiteLogins] = useState<SavedLogin[]>([])
   const fillLogin = (login: SavedLogin) => {
     if (!guest) return
     void invoke("cef_guest_fill_login", { label: guest.label, origin: login.origin, username: login.username }).catch(
-      (error) => toast.error(String(error))
+      reportError
     )
   }
   const forgetLogin = (login: SavedLogin) =>
     void invoke("cef_delete_login", { origin: login.origin, username: login.username })
       .then(() => setSiteLogins((logins) => logins.filter((value) => value !== login)))
-      .catch((error) => toast.error(String(error)))
+      .catch(reportError)
   // Every extension with a button on this tab; the menu says which the toolbar shows.
   const [extensions, setExtensions] = useState<ExtensionAction[]>([])
   const hiddenIds = useStore(hiddenExtensions)
@@ -468,19 +464,14 @@ export function BrowserPane({
     if (!guest || !chrome.menu) return
     const { id } = chrome.menu
     setChrome((state) => (state.menu?.id === id ? { ...state, menu: null } : state))
-    void invoke("cef_guest_context_menu", { label: guest.label, id, command }).catch((error) =>
-      toast.error(String(error))
-    )
+    void invoke("cef_guest_context_menu", { label: guest.label, id, command }).catch(reportError)
   }
   const chooseFromMenu = (action: MenuAction) => {
     answerMenu("command" in action ? action.command : null)
     if ("open" in action) onOpenTab?.(action.open)
-    else if ("copy" in action)
-      void navigator.clipboard.writeText(action.copy).catch((error: unknown) => toast.error(String(error)))
+    else if ("copy" in action) void navigator.clipboard.writeText(action.copy).catch(reportError)
     else if ("save" in action && guest)
-      void invoke("cef_guest_save", { label: guest.label, url: action.save }).catch((error) =>
-        toast.error(String(error))
-      )
+      void invoke("cef_guest_save", { label: guest.label, url: action.save }).catch(reportError)
     else if ("reload" in action) history("reload")
     else if ("source" in action && /^https?:\/\//i.test(page.url)) onOpenTab?.(`${sourcePrefix}${page.url}`)
     else if ("say" in action && surface && chrome.menu) {
@@ -495,13 +486,11 @@ export function BrowserPane({
       setPointing(true)
     } else if ("inspect" in action && guest && chrome.menu)
       // The browser finds the element where it reported the menu: in the window's points.
-      void invoke("cef_guest_inspect", { label: guest.label, x: chrome.menu.x, y: chrome.menu.y }).catch((error) =>
-        toast.error(String(error))
-      )
+      void invoke("cef_guest_inspect", { label: guest.label, x: chrome.menu.x, y: chrome.menu.y }).catch(reportError)
   }
   const history = (action: HistoryAction) => {
     if (!guest) return
-    void invoke("cef_guest_history", { label: guest.label, action }).catch((error) => toast.error(String(error)))
+    void invoke("cef_guest_history", { label: guest.label, action }).catch(reportError)
   }
   const navigate = (destination: string) => {
     if (!guest) return
@@ -513,7 +502,7 @@ export function BrowserPane({
     addressInput.current?.blur()
     setNavigating(true)
     void invoke("cef_navigate_guest", { label: guest.label, url: destination })
-      .catch((error: unknown) => toast.error(String(error)))
+      .catch(reportError)
       .finally(() => setNavigating(false))
   }
   // Pages the user already knows, offered only while they are typing something new.
@@ -540,9 +529,7 @@ export function BrowserPane({
   }
   const search = (text: string, forward: boolean, next: boolean) => {
     if (!guest) return
-    void invoke("cef_guest_find", { label: guest.label, text, forward, next }).catch((error) =>
-      toast.error(String(error))
-    )
+    void invoke("cef_guest_find", { label: guest.label, text, forward, next }).catch(reportError)
   }
   // Bumped on every request to find, so an already open bar takes focus again.
   const [findRequest, setFindRequest] = useState(0)
@@ -571,7 +558,7 @@ export function BrowserPane({
       id: chrome.dialog.id,
       accept,
       text: chrome.dialog.kind === "prompt" && accept ? dialogText : null
-    }).catch((error) => toast.error(String(error)))
+    }).catch(reportError)
   }
   const answerAuth = (login: boolean) => {
     if (!guest || !chrome.auth) return
@@ -580,14 +567,12 @@ export function BrowserPane({
       id: chrome.auth.id,
       username: login ? credentials.username : null,
       password: login ? credentials.password : null
-    }).catch((error) => toast.error(String(error)))
+    }).catch(reportError)
     setCredentials({ username: "", password: "" })
   }
   const answerLogin = (action: "save" | "never" | "dismiss") => {
     if (!guest || !chrome.login) return
-    void invoke("cef_guest_login_answer", { label: guest.label, id: chrome.login.id, action }).catch((error) =>
-      toast.error(String(error))
-    )
+    void invoke("cef_guest_login_answer", { label: guest.label, id: chrome.login.id, action }).catch(reportError)
   }
   const answer = (allow: boolean, window = false) => {
     if (!guest || !chrome.permission) return
@@ -596,7 +581,7 @@ export function BrowserPane({
       id: chrome.permission.id,
       allow,
       ...(window && { window })
-    }).catch((error) => toast.error(String(error)))
+    }).catch(reportError)
   }
   useImperativeHandle(ref, () => ({
     run: (command) => {
@@ -607,7 +592,7 @@ export function BrowserPane({
       else if (command === "bookmark") {
         if (web) toggleBookmark(page.url, page.title)
       } else if (command === "print") {
-        if (guest) void invoke("cef_guest_print", { label: guest.label }).catch((error) => toast.error(String(error)))
+        if (guest) void invoke("cef_guest_print", { label: guest.label }).catch(reportError)
       } else if (command === "view-source") {
         if (web) onOpenTab?.(`${sourcePrefix}${page.url}`)
       } else history(command)
@@ -672,10 +657,10 @@ export function BrowserPane({
               if (open && guest && web) {
                 void invoke<SitePermission[]>("cef_guest_site_permissions", { label: guest.label })
                   .then(setSitePermissions)
-                  .catch((error) => toast.error(String(error)))
+                  .catch(reportError)
                 void invoke<SavedLogin[]>("cef_guest_logins", { label: guest.label })
                   .then(setSiteLogins)
-                  .catch((error) => toast.error(String(error)))
+                  .catch(reportError)
               }
             }}
           >
@@ -741,7 +726,7 @@ export function BrowserPane({
                     onClick={() =>
                       void invoke("cef_guest_suggest_password", { label: guest.label })
                         .then(() => toast.success(t("browser.passwordSuggested")))
-                        .catch((error) => toast.error(String(error)))
+                        .catch(reportError)
                     }
                   >
                     {t("browser.suggestPassword")}
@@ -783,7 +768,7 @@ export function BrowserPane({
               try {
                 navigate(resolveAddress(address, searchProviders[library.search].url))
               } catch (error) {
-                toast.error(error instanceof Error ? error.message : String(error))
+                reportError(error)
               }
             }}
           >
@@ -888,10 +873,7 @@ export function BrowserPane({
             <DropdownMenuGroup>
               <DropdownMenuItem
                 disabled={!guest || !/^https?:\/\//i.test(page.url)}
-                onClick={() =>
-                  guest &&
-                  void invoke("cef_guest_print", { label: guest.label }).catch((error) => toast.error(String(error)))
-                }
+                onClick={() => guest && void invoke("cef_guest_print", { label: guest.label }).catch(reportError)}
               >
                 {t("browser.print")}
               </DropdownMenuItem>

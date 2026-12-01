@@ -1,5 +1,6 @@
 import "./language"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { invoke } from "@tauri-apps/api/core"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
 import { BrowserWorkspace } from "../browser-workspace"
@@ -139,6 +140,15 @@ test("released AI pages retain their mounted pane and provenance group", async (
   expect(screen.getByRole("button", { name: "标签组 AI 1" })).toBeInTheDocument()
   expect(screen.getByTestId("pane")).toBe(pane)
   expect(screen.queryByLabelText("AI 会话标签")).toBeNull()
+})
+
+test("browser control refresh shows the original message of a native rejection", async () => {
+  render(<BrowserWorkspace {...props} />)
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("web_automation_controls"))
+  toast.error.mockClear()
+  vi.mocked(invoke).mockRejectedValueOnce({ code: "control_unavailable", message: "Browser controls unavailable" })
+  await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith("Browser controls unavailable")
 })
 
 test("a closed page reopens where it was and an AI tab does not", () => {

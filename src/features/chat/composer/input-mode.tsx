@@ -1,10 +1,10 @@
 import type { ImageSelection } from "@alwith/module-chat/image"
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 
 import { SegmentedControl } from "@/components/alwith-ui/segmented-control"
 import { saveImageSelection, useImagePreferences, useImagePreferenceSync } from "@/features/images/preferences"
+import { reportActionError } from "@/lib/background-errors"
 
 import type { ImageInputAspect } from "./image-tools"
 import {
@@ -58,7 +58,7 @@ export function MainInputModeProvider({
           if (active && started === revision.current) setRestored({ sessionId, mode, selection })
         },
         (error: unknown) => {
-          if (active) toast.error(error instanceof Error ? error.message : String(error))
+          if (active) reportActionError("chat/input-mode/read", error)
         }
       )
     }
@@ -88,11 +88,11 @@ export function MainInputModeProvider({
     else if (sessionId !== null) {
       setRestored({ sessionId, mode, selection: value })
       void saveSessionImageSelection(sessionId, value).catch((error: unknown) =>
-        toast.error(error instanceof Error ? error.message : String(error))
+        reportActionError("chat/input-mode/save-image-selection", error)
       )
     }
     void saveImageSelection(value).catch((error: unknown) =>
-      toast.error(error instanceof Error ? error.message : String(error))
+      reportActionError("chat/input-mode/save-image-selection", error)
     )
   }
   return (

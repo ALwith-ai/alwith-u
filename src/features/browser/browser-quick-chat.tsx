@@ -13,6 +13,7 @@ import { ChatComposer } from "@/features/chat/composer"
 import { MainInputModeProvider } from "@/features/chat/composer/input-mode"
 import { FilePreviewModal } from "@/features/chat/dialogs/file-preview-modal"
 import { ChatDirectoryContext } from "@/features/chat/file-actions"
+import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
 import { useReadVisibleSession } from "@/lib/use-read-visible-session"
 import { cn } from "@/lib/utils"
@@ -135,7 +136,8 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
       await prepareBrowserChat(replace)
     } catch (failure) {
       if (useBrowserQuickChat.getState().sessionId !== previousId) retryReplace.current = false
-      setError(failure instanceof Error ? failure.message : String(failure))
+      logBackgroundError("browser/quick-chat/prepare", failure)
+      setError(errorMessage(failure))
     } finally {
       busyRef.current = false
       setBusy(false)
