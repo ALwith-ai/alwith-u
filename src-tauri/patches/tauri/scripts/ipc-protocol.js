@@ -19,6 +19,39 @@
   // on Android we never use it because Android does not have support to reading the request body
   const canUseCustomProtocol = osName !== 'android'
 
+  function logBrowserControlFailure(status, tauriResponse, contentType, responseType, responseBytes) {
+    const metadata = { status, tauriResponse, contentType, responseType, responseBytes }
+    const message = `[ipc/web_automation_controls] ${JSON.stringify(metadata)}`
+    // The log command is outside the diagnostic scope, even if its own IPC fails.
+    void window.__TAURI_INTERNALS__.invoke('plugin:log|log', { level: 4, message, location: 'ipc-protocol' })
+      .catch(() => console.warn(message))
+  }
+
+  async function readBrowserControlFailure(response, tauriResponse, contentType, mimeType) {
+    let bytes
+    let data
+    try {
+      bytes = await response.arrayBuffer()
+      switch (mimeType) {
+        case 'application/json':
+          data = JSON.parse(new TextDecoder().decode(bytes))
+          break
+        case 'text/plain':
+          data = new TextDecoder().decode(bytes)
+          break
+        default:
+          data = bytes
+      }
+    } catch (error) {
+      logBrowserControlFailure(response.status, tauriResponse, contentType, bytes ? 'decode-error' : 'read-error',
+        bytes?.byteLength ?? null)
+      throw error
+    }
+    const responseType = Object.prototype.toString.call(data).slice(8, -1)
+    logBrowserControlFailure(response.status, tauriResponse, contentType, responseType, bytes.byteLength)
+    return data
+  }
+
   function sendIpcMessage(message) {
     const { cmd, callback, error, payload, options } = message
 
@@ -40,10 +73,16 @@
         headers
       })
         .then((response) => {
-          const callbackId =
-            response.headers.get('Tauri-Response') === 'ok' ? callback : error
+          const tauriResponse = response.headers.get('Tauri-Response')
+          const callbackId = tauriResponse === 'ok' ? callback : error
+          const contentType = response.headers.get('content-type')
           // we need to split here because on Android the content-type gets duplicated
-          switch ((response.headers.get('content-type') || '').split(',')[0]) {
+          const mimeType = (contentType || '').split(',')[0]
+          if (cmd === 'web_automation_controls' && callbackId === error) {
+            return readBrowserControlFailure(response, tauriResponse, contentType, mimeType)
+              .then((r) => [callbackId, r])
+          }
+          switch (mimeType) {
             case 'application/json':
               return response.json().then((r) => [callbackId, r])
             case 'text/plain':

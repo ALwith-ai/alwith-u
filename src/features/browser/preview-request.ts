@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event"
+import { info } from "@tauri-apps/plugin-log"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
@@ -8,6 +9,13 @@ export interface PreviewRequest {
   sessionId?: string
 }
 
+export function tracePreview(
+  id: string,
+  stage: "ui-received" | "guest-requested" | "guest-returned" | "guest-failed" | "ack-requested"
+) {
+  void info(`[browser/open] request_id=${id} stage=${stage}`).catch(console.error)
+}
+
 export function usePreviewRequest(enabled: boolean, show: () => void) {
   const [request, setRequest] = useState<PreviewRequest>()
   useEffect(() => {
@@ -15,6 +23,7 @@ export function usePreviewRequest(enabled: boolean, show: () => void) {
     let disposed = false
     const subscription = listen<PreviewRequest>("browser-preview-open", ({ payload }) => {
       if (disposed) return
+      tracePreview(payload.id, "ui-received")
       setRequest(payload)
       show()
     })

@@ -176,6 +176,9 @@ pub async fn cef_open_guest(
         };
         let label = format!("browser-{}", uuid::Uuid::new_v4());
         webview.state::<crate::browser_ai::BrowserAi>().bind_preview(&label, request_id.as_deref())?;
+        if let Some(id) = &request_id {
+            log::info!("[browser/open] request_id={id} stage=guest-bound");
+        }
         let popup_app = webview.app_handle().clone();
         let popup_root = label.clone();
         let builder = tauri::webview::WebviewBuilder::new(&label, tauri::WebviewUrl::External(url.clone()))
@@ -259,6 +262,9 @@ pub async fn cef_open_guest(
                     Ok(agent) => {
                         agent.private.store(private, std::sync::atomic::Ordering::Relaxed);
                         arriving.register(&label, agent.clone());
+                        if let Some(id) = &request_id {
+                            log::info!("[browser/open] request_id={id} stage=guest-registered");
+                        }
                         // A tab of the user's remembers their logins; a conversation's or a private one does not.
                         // Wherever it starts: the script itself acts only in a website's page.
                         if request_id.is_none() && !private {

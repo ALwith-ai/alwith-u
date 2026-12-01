@@ -55,7 +55,7 @@ import {
 } from "./library"
 import { LibraryPanel, type SavedLogin } from "./library-panel"
 import { type MenuAction, PageContextMenu, type PageMenu } from "./page-menu"
-import type { PreviewRequest } from "./preview-request"
+import { type PreviewRequest, tracePreview } from "./preview-request"
 import { resumable, type TabHistory } from "./tab-store"
 
 const reportError = (error: unknown) => reportActionError("browser/tab", error)
@@ -260,6 +260,7 @@ export function BrowserPane({
     let disposed = false
     let opened: Guest | null = null
     const close = (value: Guest) => void invoke("cef_close_guest", { label: value.label }).catch(reportError)
+    if (request) tracePreview(request.id, "guest-requested")
     void (
       adopted
         ? Promise.resolve(adopted)
@@ -271,6 +272,7 @@ export function BrowserPane({
           })
     )
       .then((value) => {
+        if (request) tracePreview(request.id, "guest-returned")
         if (disposed) {
           if (!adopted) close(value)
         } else {
@@ -280,6 +282,7 @@ export function BrowserPane({
         }
       })
       .catch((error: unknown) => {
+        if (request) tracePreview(request.id, "guest-failed")
         if (disposed) return
         logBackgroundError("browser/open-tab", error)
         setError(errorMessage(error))
@@ -290,6 +293,7 @@ export function BrowserPane({
       queueMicrotask(() => {
         if (mountGeneration.current === generation && request && acknowledged.current !== request.id) {
           acknowledged.current = request.id
+          tracePreview(request.id, "ack-requested")
           void invoke("cef_preview_ready", { id: request.id, label: null, error: "Tab closed while opening" }).catch(
             reportError
           )
@@ -427,6 +431,7 @@ export function BrowserPane({
   useEffect(() => {
     if (!request || acknowledged.current === request.id || (!guest && !error)) return
     acknowledged.current = request.id
+    tracePreview(request.id, "ack-requested")
     // Creation already navigated this tab. Do not reload redirects or reset page state.
     void invoke("cef_preview_ready", { id: request.id, label: error ? null : guest!.label, error }).catch(reportError)
   }, [request, guest, error])

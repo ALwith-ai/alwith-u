@@ -1,8 +1,65 @@
 import { strict as assert } from "node:assert"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 import { test } from "vitest"
 
-import { ipc, requireBrowserFixture, ui, waitFor } from "./lib/app"
+import { conversations, ipc, requireBrowserFixture, rpc, ui, waitFor } from "./lib/app"
+
+test("an open without a preview listener times out and the next open reveals the main layout's hidden browser", async () => {
+  await requireBrowserFixture()
+  const original = String(await ui("location.href"))
+  const directory = await mkdtemp(join(tmpdir(), "browser-open-contract-"))
+  const site = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => new Response("<h1>Preview opened</h1>", { headers: { "content-type": "text/html" } })
+  })
+  const sessions = conversations("browser-open")
+  try {
+    const call = await sessions.agent()
+    // This fixture mounts a file workspace only. No handler acknowledges preview requests.
+    const withoutBrowser = new URL(original)
+    withoutBrowser.searchParams.set("html-preview-workspace", directory)
+    await rpc("navigate", { window: "main", url: withoutBrowser.href })
+    await waitFor(
+      () =>
+        ui("!!document.querySelector('#root main') && location.search.includes('html-preview-workspace')").catch(
+          () => false
+        ),
+      "File workspace mounted"
+    )
+    await assert.rejects(
+      call("browser_open", { url: site.url.href }),
+      /502: Preview UI did not acknowledge opening the page/
+    )
+
+    const layout = new URL(original)
+    layout.searchParams.set("chat-links-workspace", directory)
+    layout.searchParams.set("outside", directory)
+    layout.searchParams.set("web", site.url.href)
+    await rpc("navigate", { window: "main", url: layout.href })
+    await waitFor(
+      () => ui("!!document.querySelector('[data-chat-links-fixture] a')").catch(() => false),
+      "Main layout mounted"
+    )
+    const { target } = await call("browser_open", { url: site.url.href })
+    assert.match((await call("browser_read_page", { target })).text, /Preview opened/)
+  } finally {
+    try {
+      await sessions.close()
+      await rpc("navigate", { window: "main", url: original })
+      await waitFor(
+        () => ui("!!document.querySelector('[data-browser-pane]')").catch(() => false),
+        "Browser fixture restored"
+      )
+    } finally {
+      await site.stop(true)
+      await rm(directory, { recursive: true, force: true })
+    }
+  }
+})
 
 test("application calls share control, preserve groups, and drain canceled actions before handoff", async () => {
   await requireBrowserFixture()

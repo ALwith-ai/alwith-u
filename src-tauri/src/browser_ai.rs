@@ -728,11 +728,21 @@ async fn open_preview(
     state.previews.lock().unwrap().insert(id.clone(), PreviewReply { sender, session_id: session_id.to_owned() });
     let result =
         match app.emit_to("main", "browser-preview-open", json!({"id":id,"url":url.as_str(),"sessionId":session_id})) {
-            Ok(()) => match tokio::time::timeout(Duration::from_secs(20), receiver).await {
-                Ok(Ok(result)) => result,
-                _ => Err("Preview UI did not acknowledge opening the page".into()),
-            },
-            Err(error) => Err(error.to_string()),
+            Ok(()) => {
+                log::info!("[browser/open] request_id={id} stage=event-emitted");
+                match tokio::time::timeout(Duration::from_secs(20), receiver).await {
+                    Ok(Ok(result)) => result,
+                    missing => {
+                        let stage = if missing.is_err() { "ack-timeout" } else { "ack-channel-closed" };
+                        log::warn!("[browser/open] request_id={id} stage={stage}");
+                        Err("Preview UI did not acknowledge opening the page".into())
+                    }
+                }
+            }
+            Err(error) => {
+                log::warn!("[browser/open] request_id={id} stage=emit-failed");
+                Err(error.to_string())
+            }
         };
     state.previews.lock().unwrap().remove(&id);
     result.map_err(|error| (StatusCode::BAD_GATEWAY, error))
@@ -770,7 +780,11 @@ pub fn cef_preview_ready(
         {
             state.owners.lock().unwrap().insert(label.into(), reply.session_id);
         }
-        let _ = reply.sender.send(result);
+        let outcome = if result.is_ok() { "success" } else { "error" };
+        let delivered = reply.sender.send(result).is_ok();
+        log::info!("[browser/open] request_id={id} stage=ack-received outcome={outcome} delivered={delivered}");
+    } else {
+        log::warn!("[browser/open] request_id={id} stage=ack-unmatched");
     }
     Ok(())
 }
