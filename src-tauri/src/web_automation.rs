@@ -150,14 +150,19 @@ impl Executor {
                 }
             }
         }
-        let mut controls = state.controls.lock().unwrap();
-        for target in targets {
-            if controls.get(target).is_some_and(|c| c.token == token && c.stopping) {
-                controls.remove(target);
+        let removed = {
+            let mut controls = state.controls.lock().unwrap();
+            let count = controls.len();
+            for target in targets {
+                if controls.get(target).is_some_and(|c| c.token == token && c.stopping) {
+                    controls.remove(target);
+                }
             }
+            controls.len() != count
+        };
+        if removed {
+            let _ = app.emit_to("main", "browser-control-changed", ());
         }
-        drop(controls);
-        let _ = app.emit_to("main", "browser-control-changed", ());
         Ok(())
     }
 
@@ -185,37 +190,44 @@ impl Executor {
 
     pub async fn release(&self, app: &tauri::AppHandle, session_id: &str) -> Result<(), String> {
         let state = app.state::<BrowserAi>();
-        let (token, targets) = {
+        let (token, targets, started_stopping) = {
             let mut tokens = self.tokens.lock().unwrap();
             let token = tokens.remove(session_id);
             let mut sessions = state.sessions.lock().unwrap();
             sessions.retain(|_, id| id.as_deref() != Some(session_id));
             let mut controls = state.controls.lock().unwrap();
+            let mut started_stopping = false;
             let targets = controls
                 .iter_mut()
                 .filter_map(|(label, control)| {
                     if control.session_id != session_id {
                         return None;
                     }
+                    started_stopping |= !control.stopping;
                     control.stopping = true;
                     Some(label.clone())
                 })
                 .collect::<Vec<_>>();
-            (token, targets)
+            (token, targets, started_stopping)
         };
-        let _ = app.emit_to("main", "browser-control-changed", ());
+        if started_stopping {
+            let _ = app.emit_to("main", "browser-control-changed", ());
+        }
         if let Some(token) = token {
             self.drain(app, session_id, &token, &targets, "release").await?;
             state.blocked.lock().unwrap().retain(|(key, _)| key != &token);
         } else {
             // Diagnostic HTTP calls may hold control without ever opening a socket.
-            let leases = state.leases.lock().unwrap();
-            state
-                .controls
-                .lock()
-                .unwrap()
-                .retain(|label, control| control.session_id != session_id || leases.contains_key(label));
-            let _ = app.emit_to("main", "browser-control-changed", ());
+            let removed = {
+                let leases = state.leases.lock().unwrap();
+                let mut controls = state.controls.lock().unwrap();
+                let count = controls.len();
+                controls.retain(|label, control| control.session_id != session_id || leases.contains_key(label));
+                controls.len() != count
+            };
+            if removed {
+                let _ = app.emit_to("main", "browser-control-changed", ());
+            }
         }
         Ok(())
     }
