@@ -9,6 +9,8 @@ registry = "https://registry.npmmirror.com"
 [install.scopes]
 "@alwith" = { url = "https://registry.npmjs.org" }
 "@nyssance" = { url = "https://registry.npmjs.org" }
+# Storybook prereleases may be absent from the mirror CDN.
+"@storybook" = { url = "https://registry.npmjs.org" }
 
 # Formatting uses Bun; built-in lint requires Bun Canary.
 [fmt]
