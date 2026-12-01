@@ -54,8 +54,9 @@
   clip-path: var(--composer-model-label-clip, none);
 }
 
+/* Keep the provider mark when the label and supplementary icons collapse. */
 .chat-composer-toolbar [data-testid="model-trigger"]:has(> :is(svg, img):first-child) > .lucide-chevron-up,
-.chat-composer-toolbar [data-testid="model-trigger"]:has(> .lucide-zap) > :is(svg, img):not(.lucide-zap, [data-testid="model-switch-loading"]) {
+.chat-composer-toolbar [data-testid="model-trigger"]:has(> :is(svg, img):first-child:not(.lucide-zap)) > .lucide-zap {
   display: var(--composer-model-extra-icon, block);
 }
 
