@@ -41,6 +41,7 @@ import { useTranslation } from "react-i18next"
 import { Pane } from "@/components/alwith-ui/pane"
 import { Input } from "@/components/ui/input"
 import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar"
+import { revealBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { ProjectSessionPopover } from "@/features/chat/project-session-popover"
 import { AddToCollectionAction, CreateCollectionMenu } from "@/features/collection/collection-menu"
 import { CollectionPanel } from "@/features/collection/collection-panel"
@@ -186,6 +187,9 @@ function SidebarPanels({
     allProjects: allProjectsShown,
     showAllProjects: () => setAllProjectsShown(true)
   }
+  const selectHistory = (sessionRow: SessionSummary): void => {
+    if (!revealBrowserQuickChat(sessionRow.sessionId)) onSelect(sessionRow)
+  }
 
   const renderRow = (
     sessionRow: SessionSummary,
@@ -321,7 +325,7 @@ function SidebarPanels({
             <ScrollArea.Content render={<NavigationStack />} style={{ minWidth: 0 }}>
               <SessionList
                 selectedId={selectedId}
-                onSelect={onSelect}
+                onSelect={selectHistory}
                 viewport={viewport}
                 expansion={expansion}
                 wrapGroupHeader={(cwd, header, projectId) => (
@@ -329,7 +333,7 @@ function SidebarPanels({
                     cwd={cwd}
                     projectId={projectId}
                     trigger={header}
-                    onSelect={onSelect}
+                    onSelect={selectHistory}
                     onNewChat={() => onNewProjectChat(cwd, undefined, projectId)}
                   />
                 )}

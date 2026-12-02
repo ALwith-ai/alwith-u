@@ -30,7 +30,7 @@ import { toast } from "sonner"
 
 import { Pane } from "@/components/alwith-ui/pane"
 import { Kbd } from "@/components/ui/kbd"
-import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
+import { revealBrowserQuickChat, useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { mergeListeningPorts, useTerminalPorts } from "@/features/terminal/ports"
 import { useCmdHeld } from "@/hooks/use-cmd-held"
 import { focusChatSession } from "@/lib/chat-window"
@@ -137,9 +137,8 @@ export function ActivityPanel({
   )
 
   const openRow = (sessionRow: SessionSummary): void => {
-    if (useBrowserQuickChat.getState().sessionId === sessionRow.sessionId) {
-      useBrowserQuickChat.setState({ revealSessionId: sessionRow.sessionId })
-    } else if (sessionWindows[sessionRow.sessionId] === "chat") {
+    if (revealBrowserQuickChat(sessionRow.sessionId)) return
+    if (sessionWindows[sessionRow.sessionId] === "chat") {
       void report(focusChatSession(sessionRow.sessionId))
     } else onSelect(sessionRow)
   }

@@ -54,3 +54,9 @@ function restore(): QuickChatState {
 /** Presentation only; conversation data remains in Codex. Main's selection never writes this store. */
 export const useBrowserQuickChat = create<QuickChatState>(() => restore())
 useBrowserQuickChat.subscribe(({ side, edge, size }) => storage?.setItem(key, JSON.stringify({ side, edge, size })))
+
+export function revealBrowserQuickChat(sessionId: string): boolean {
+  if (useBrowserQuickChat.getState().sessionId !== sessionId) return false
+  useBrowserQuickChat.setState({ revealSessionId: sessionId })
+  return true
+}

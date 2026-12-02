@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { afterEach, expect, test, vi } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
+import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
@@ -22,7 +23,8 @@ afterEach(async () => {
 })
 
 function showSidebar(
-  onNewProjectChat: (cwd: string | null, collectionId?: string, projectId?: string) => void = () => {}
+  onNewProjectChat: (cwd: string | null, collectionId?: string, projectId?: string) => void = () => {},
+  onSelect = vi.fn()
 ) {
   return render(
     <SidebarProvider>
@@ -30,7 +32,7 @@ function showSidebar(
         screen="main"
         leadingPage="plugins"
         selectedId={null}
-        onSelect={() => {}}
+        onSelect={onSelect}
         onNewChat={() => {}}
         onNewProjectChat={onNewProjectChat}
         onSearch={() => {}}
@@ -42,6 +44,40 @@ function showSidebar(
     </SidebarProvider>
   )
 }
+
+test("chat history opens the current browser conversation in its own surface", () => {
+  const originalUi = useSessionsUiStore.getState()
+  const originalBrowser = useBrowserQuickChat.getState()
+  const context = projectContext()
+  const browserRow = {
+    sessionId: "browser",
+    cwd: context.chatDirectory,
+    title: "Browser remark",
+    updatedAt: null,
+    archived: false
+  }
+  const historicalRow = { ...browserRow, sessionId: "earlier", title: "Earlier remark" }
+  try {
+    client.store.setState({
+      sessionListLoaded: true,
+      projectContext: context,
+      sessionList: [browserRow, historicalRow]
+    })
+    useSessionsUiStore.setState({ view: "sessions", projectOpen: new Map([["quick-chats", true]]) })
+    useBrowserQuickChat.setState({ sessionId: browserRow.sessionId, cwd: browserRow.cwd, visible: false })
+    const onSelect = vi.fn()
+    const view = showSidebar(undefined, onSelect)
+    fireEvent.click(view.getByText("Browser remark"))
+    expect(useBrowserQuickChat.getState().revealSessionId).toBe(browserRow.sessionId)
+    expect(onSelect).not.toHaveBeenCalled()
+
+    fireEvent.click(view.getByText("Earlier remark"))
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(historicalRow)
+  } finally {
+    useSessionsUiStore.setState(originalUi, true)
+    useBrowserQuickChat.setState(originalBrowser, true)
+  }
+})
 
 test("empty quick chats stays first and collapsed with a project hover card", () => {
   client.store.setState({ sessionListLoaded: true, projectContext: projectContext(), sessionList: [] })
