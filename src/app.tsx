@@ -1,7 +1,13 @@
 import { requestVibemonView } from "@alwith/module-auth/vibemon/core"
 import { hasAccount, isFormElicitation, watchSessionList } from "@alwith/module-chat/client"
 import type { SessionSummary } from "@alwith/module-chat/client"
-import { exportDraft, type FormAction, importDraft, setComposerDraft } from "@alwith/module-chat/conversation"
+import {
+  type ComposerDraft,
+  exportDraft,
+  type FormAction,
+  importDraft,
+  setComposerDraft
+} from "@alwith/module-chat/conversation"
 import { commands as mobile } from "@alwith/module-mobile/commands"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
@@ -53,7 +59,10 @@ import { MainChatPresence } from "@/features/layout/components/main-chat-presenc
 import { MainSidebarLayout } from "@/features/layout/components/main-sidebar-layout"
 import { TrailingBoard } from "@/features/layout/components/trailing-board"
 import { CommandPalette } from "@/features/palette/command-palette"
+import { pluginMarketplace, pluginsStore } from "@/features/plugins/instance"
+import { pluginCreatorDraft, pluginCreatorId } from "@/features/plugins/plugin-creator"
 import { PluginsPage } from "@/features/plugins/plugins-page"
+import { skillCreatorDraft } from "@/features/plugins/skill-creator"
 import { ArchivedChatsPage } from "@/features/sessions/archived-chats-page"
 import { recentMainActivity } from "@/features/sessions/recent-main-activity"
 import { selectSession } from "@/features/sessions/select-session"
@@ -252,14 +261,15 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
       directory: string | null,
       collectionId?: string,
       folder: FolderChatTarget | null = null,
-      projectId?: string
+      projectId?: string,
+      initialDraft: ComposerDraft | null = null
     ) => {
       await client.discardDraft("main")
       setDraftCollection(collectionId === undefined ? null : { id: collectionId, generation: surfaceGeneration + 1 })
       chooseDraftFolder(directory, projectId)
       setDraftFolder(folder)
       setRevealFolder(null)
-      importDraft(DRAFT_SESSION_ID, null)
+      importDraft(DRAFT_SESSION_ID, initialDraft)
       setSurfaceGeneration((value) => value + 1)
       setChatRevealRequest((value) => value + 1)
       setView("chat")
@@ -268,7 +278,12 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     [chooseDraftFolder, surfaceGeneration]
   )
   const newChatInDirectory = useCallback(
-    (cwd?: string | null, collectionId?: string, projectId?: string) => {
+    (
+      cwd?: string | null,
+      collectionId?: string,
+      projectId?: string,
+      prepareInput?: () => ComposerDraft | Promise<ComposerDraft>
+    ) => {
       if (operation.busy) return
       void operation
         .run(async () => {
@@ -285,7 +300,8 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
             client.state.projectContext,
             inheritedProjectId
           )
-          await startDraft(directory, collectionId, null, inheritedProjectId)
+          const input = await prepareInput?.()
+          await startDraft(directory, collectionId, null, inheritedProjectId, input)
         })
         .catch((error: unknown) => toast.error(describe(error)))
     },
@@ -293,6 +309,24 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   )
 
   const newChat = useCallback(() => newChatInDirectory(), [newChatInDirectory])
+
+  const createPlugin = () =>
+    newChatInDirectory(undefined, undefined, undefined, async () => {
+      const installed = (await client.installedPlugins()).marketplaces
+        .flatMap((marketplace) => marketplace.plugins)
+        .find((plugin) => plugin.id === pluginCreatorId && plugin.installed)
+      if (installed?.enabled && installed.availability === "AVAILABLE")
+        return pluginCreatorDraft(t("plugins.createPrompt"), installed.interface)
+      const page = await pluginMarketplace.searchPlugins({ searchTerm: "Plugin Creator" })
+      const creator = page.data.find(({ plugin }) => plugin.id === pluginCreatorId)
+      if (!creator || creator.plugin.availability !== "AVAILABLE" || creator.plugin.installPolicy === "NOT_AVAILABLE")
+        throw new Error(t("plugins.createUnavailable"))
+      await pluginsStore.getState().install({
+        plugin: creator.plugin,
+        marketplace: { name: creator.marketplaceName, path: creator.marketplacePath, interface: null, plugins: [] }
+      })
+      return pluginCreatorDraft(t("plugins.createPrompt"), creator.plugin.interface)
+    })
 
   const chatInFolder = useCallback(
     (target: FolderChatTarget) => {
@@ -543,8 +577,14 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
         }
       },
       subscribe: (listener) => client.store.subscribe(listener),
-      logout: () => client.logout(),
-      login: (methodId, extra) => client.login(methodId, extra),
+      logout: async () => {
+        await client.logout()
+        pluginsStore.getState().catalog.getState().clearHome()
+      },
+      login: async (methodId, extra) => {
+        await client.login(methodId, extra)
+        pluginsStore.getState().catalog.getState().clearHome()
+      },
       respond: (actionId, answer) => client.respond(actionId, answer),
       account: async () => {
         if (client.state.connection !== "ready" || !hasAccount(client.state.agent)) return null
@@ -797,6 +837,10 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
                     cwd={session?.cwd ?? lastDirectory}
                     active={view === "plugins" || view === "extensions"}
                     onOpenCatalog={openPlugins}
+                    onCreatePlugin={createPlugin}
+                    onCreateSkill={() =>
+                      newChatInDirectory(undefined, undefined, undefined, () => skillCreatorDraft(t))
+                    }
                     extensions={{
                       active: leadingPage === "extensions",
                       onOpen: openExtensions,

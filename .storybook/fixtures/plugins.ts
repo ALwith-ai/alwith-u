@@ -105,7 +105,7 @@ function detail(summary: PluginSummary): PluginDetail {
     summary,
     marketplaceName: marketplace().name,
     marketplacePath: marketplace().path,
-    shareUrl: null,
+    shareUrl: source === "official" ? `https://chatgpt.com/plugins/share/${summary.name}@openai-primary-runtime` : null,
     description: summary.interface?.longDescription ?? "",
     onboardingSkill: null,
     appTemplates: [],

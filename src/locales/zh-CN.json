@@ -666,6 +666,8 @@
   },
   "plugins": {
     "catalog": {
+      "public": "公开",
+      "directory": "插件目录",
       "navigation": "自定义导航",
       "customize": "自定义",
       "content": "插件与技能内容",
@@ -690,6 +692,10 @@
     "search": "搜索插件",
     "manage": "管理",
     "pageActions": "页面操作",
+    "add": "添加",
+    "create": "创建插件",
+    "createPrompt": "帮我创建一个插件",
+    "createUnavailable": "当前账号无法使用 Plugin Creator。",
     "addMarketplace": "添加插件市场",
     "sections": {
       "featured": "推荐",
@@ -772,6 +778,8 @@
       "installing": "正在安装",
       "tryNow": "立即试用",
       "moreActions": "更多操作",
+      "copyLink": "复制链接",
+      "copyLinkError": "无法复制链接",
       "uninstall": "卸载",
       "loading": "正在加载",
       "errorTitle": "无法加载插件",
@@ -779,9 +787,17 @@
       "missingDescription": "无法从插件市场详情页加载此插件。",
       "skills": "技能",
       "apps": "应用",
+      "app": "应用",
+      "appToolsRead": "读取",
+      "appToolsWrite": "写入",
+      "appToolsLoading": "正在加载工具…",
+      "appToolsEmpty": "此应用暂无可展示的工具说明。",
+      "appToolsError": "无法加载应用工具。",
       "mcpServers": "MCP 服务器",
       "hooks": "钩子",
       "information": "信息",
+      "developerAndDescription": "{{developer}} · {{description}}",
+      "developedBy": "由 {{developer}} 开发",
       "developer": "开发者",
       "category": "类别",
       "version": "版本",
@@ -808,6 +824,8 @@
       "marketplace": "市场"
     },
     "skills": {
+      "create": "创建技能",
+      "createPrompt": "用 {{skill}} 帮我创建一个技能。以聊天的方式交流，先问我这个技能要做什么。",
       "document": {
         "open": "打开",
         "reveal": "在文件夹中显示",

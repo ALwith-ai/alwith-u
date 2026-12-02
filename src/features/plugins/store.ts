@@ -29,6 +29,7 @@ import { createStore, type StoreApi } from "zustand/vanilla"
 
 import i18n from "@/lib/i18n"
 
+import type { PluginAppTool } from "./app-tools"
 import { createPluginCatalogStore, type PluginCatalogApi } from "./catalog-store"
 import { RequestCache, skillDocuments } from "./request-cache"
 
@@ -51,6 +52,10 @@ export type PluginsApi = {
 export type PluginEntry = {
   plugin: PluginSummary
   marketplace: PluginMarketplaceEntry
+}
+
+export function matchesPlugin(left: PluginSummary, right: PluginSummary): boolean {
+  return left.id === right.id || (left.remotePluginId != null && left.remotePluginId === right.remotePluginId)
 }
 
 type RefreshResources = "installed" | "skills" | "all"
@@ -107,6 +112,7 @@ type PluginsState = {
   setPluginEnabled: (plugin: PluginSummary, enabled: boolean) => Promise<void>
   uninstall: (plugin: PluginSummary) => Promise<void>
   readPlugin: (entry: PluginEntry) => Promise<PluginDetail>
+  readAppTools: (appId: string) => Promise<PluginAppTool[]>
   setSkillEnabled: (skill: SkillMetadata, enabled: boolean) => Promise<void>
   addMarketplace: (params: MarketplaceAddParams) => Promise<MarketplaceAddResponse>
   removeMarketplace: (marketplaceName: string) => Promise<void>
@@ -174,7 +180,11 @@ function readParams(entry: PluginEntry): PluginReadParams {
   }
 }
 
-export function createPluginsStore(api: PluginsApi, catalogApi: PluginCatalogApi): PluginsStore {
+export function createPluginsStore(
+  api: PluginsApi,
+  catalogApi: PluginCatalogApi,
+  readAppTools: PluginsState["readAppTools"]
+): PluginsStore {
   const catalogStore = createPluginCatalogStore(catalogApi)
   const store = createStore<PluginsState>((set, get) => {
     const skillsCache = new RequestCache<SkillsListResponse>("plugins.skills")
@@ -495,15 +505,26 @@ export function createPluginsStore(api: PluginsApi, catalogApi: PluginCatalogApi
       install: async (entry) => {
         if (entry.plugin.id in get().busyIds) throw new Error("Plugin operation already in progress")
         const name = pluginTitle(entry.plugin)
+        const isInstalled = () => get().installed.some(({ plugin }) => matchesPlugin(plugin, entry.plugin))
+        const refreshError = i18n.t("plugins.toast.refreshError", { pluginName: name })
+        let installSucceeded = false
         busy(entry.plugin.id, "installing")
         try {
           const response = await api.installPlugin(installParams(entry))
+          installSucceeded = true
           await refreshAfterChange()
+          // Codex refreshes its remote installed snapshot in the background after the write succeeds.
+          for (const delay of [100, 250, 500, 1000, 2000]) {
+            if (isInstalled()) break
+            await new Promise<void>((resolve) => setTimeout(resolve, delay))
+            if (!isInstalled()) await get().refresh(undefined, { background: true, resources: "installed" })
+          }
+          if (!isInstalled()) throw new Error(refreshError)
           busy(entry.plugin.id, null)
           toast.success(i18n.t("plugins.toast.installed", { pluginName: name }))
           return response
         } catch (error) {
-          toast.error(`${i18n.t("plugins.toast.installError")}: ${describe(error)}`)
+          toast.error(installSucceeded ? refreshError : `${i18n.t("plugins.toast.installError")}: ${describe(error)}`)
           throw error
         } finally {
           busy(entry.plugin.id, null)
@@ -564,6 +585,7 @@ export function createPluginsStore(api: PluginsApi, catalogApi: PluginCatalogApi
         }
       },
 
+      readAppTools,
       cachedPlugin: (entry) => details.peek(detailKey(entry)),
       readPlugin: (entry) =>
         details.read(detailKey(entry), async () => (await api.readPlugin(readParams(entry))).plugin),

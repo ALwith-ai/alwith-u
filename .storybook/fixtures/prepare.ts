@@ -137,7 +137,7 @@ export const preparePreview: LoaderFunction = async ({ args, globals }) => {
   resetDrive(state.driveCase)
   resetPlugins(state.pluginCase, state.pluginOperation, state.pluginSource)
   stopPlugins()
-  const previewPlugins = createPluginsStore(client, pluginMarketplace)
+  const previewPlugins = createPluginsStore(client, pluginMarketplace, async () => [])
   pluginsStore.setState(previewPlugins.getState(), true)
   stopPlugins = previewPlugins.subscribe((next) => pluginsStore.setState(next, true))
   if (state.page !== "extensions" && state.pluginCase !== "loading") await pluginsStore.getState().refresh()

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest"
 
 import nativePermissions from "../../../../src-tauri/capabilities/default.json"
+import { createPluginCatalogStore } from "../catalog-store"
 import { createPluginMarketplace, PluginAccountChangedError } from "../marketplace"
 
 const auth = { backendOrigin: "https://chatgpt.com", accountId: "account", accessToken: "private-test-token" }
@@ -85,12 +86,10 @@ test.each([0, 51, -1, 1.5])("invalid page limit %s is rejected before authentica
   expect(readAuth).not.toHaveBeenCalled()
 })
 
-test("malformed pages and service responses exceeding the requested limit fail explicitly", async () => {
+test("malformed pages fail explicitly", async () => {
   const { api, fetch } = setup()
   fetch.mockResolvedValueOnce(Response.json({ plugins: [{}], pagination: { next_page_token: null } }))
   await expect(api.catalogPlugins()).rejects.toThrow("invalid page")
-  fetch.mockResolvedValueOnce(Response.json({ ...page(), plugins: [page().plugins[0], page().plugins[0]] }))
-  await expect(api.catalogPlugins({ limit: 1 })).rejects.toThrow("exceeded")
 })
 
 test.each([
@@ -130,7 +129,7 @@ test("cancellation reaches HTTP and prevents parsing a cancelled result", async 
   expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
 })
 
-test("native HTTP permissions cover list and search on both host forms without a blanket ChatGPT grant", () => {
+test("native HTTP permissions cover directory reads on both host forms without a blanket ChatGPT grant", () => {
   const urls = nativePermissions.permissions.flatMap((entry) =>
     typeof entry === "object" && entry.identifier === "http:default" && "allow" in entry
       ? entry.allow.flatMap((rule) => ("url" in rule && rule.url.includes("chatgpt.com") ? [rule.url] : []))
@@ -138,7 +137,81 @@ test("native HTTP permissions cover list and search on both host forms without a
   )
   expect(urls.toSorted()).toEqual(
     ["chatgpt.com", "*.chatgpt.com"]
-      .flatMap((host) => ["list", "search"].map((path) => `https://${host}/backend-api/ps/plugins/${path}`))
+      .flatMap((host) =>
+        ["plugins/list", "plugins/search", "plugins/home", "plugin-categories/*/plugins"].map(
+          (path) => `https://${host}/backend-api/ps/${path}`
+        )
+      )
       .toSorted()
   )
 })
+
+test("home preserves editorial sections and category pages use the section slug", async () => {
+  const { api, fetch } = setup()
+  const preview = { id: "remote-id", display_name: "Example", icon_url: "https://chatgpt.com/example.png" }
+  fetch
+    .mockResolvedValueOnce(
+      Response.json({
+        sections: [
+          { id: "featured-id", title: "Popular", url_slug: "featured", plugins: [preview] },
+          { id: "recent-id", title: "New & Noteworthy", plugins: [preview] }
+        ]
+      })
+    )
+    .mockResolvedValueOnce(Response.json({ plugins: [preview], pagination: { next_page_token: "cursor" } }))
+  await expect(api.browsePlugins!()).resolves.toMatchObject({
+    sections: [
+      { id: "featured-id", title: "Popular", slug: "featured", entries: [{ plugin: { remotePluginId: "remote-id" } }] },
+      { id: "recent-id", title: "New & Noteworthy", slug: null }
+    ]
+  })
+  expect(fetch.mock.calls[0]?.[0]).toHaveProperty("pathname", "/backend-api/ps/plugins/home")
+  await expect(api.categoryPlugins!({ slug: "featured", searchTerm: "mail" })).resolves.toMatchObject({
+    nextCursor: "cursor",
+    data: [{ plugin: { remotePluginId: "remote-id" } }]
+  })
+  const category = new URL(String(fetch.mock.calls[1]?.[0]))
+  expect(category.pathname).toBe("/backend-api/ps/plugin-categories/featured/plugins")
+  expect(category.searchParams.get("q")).toBe("mail")
+})
+
+test.each([undefined, 50, 700])(
+  "accepts an entire category page and deduplicates its continuation (reported limit %s)",
+  async (limit) => {
+    const { api, fetch } = setup()
+    const previews = Array.from({ length: 646 }, (_, index) => ({
+      id: `plugin-${index}`,
+      display_name: `Plugin ${index}`
+    }))
+    fetch
+      .mockResolvedValueOnce(
+        Response.json({
+          plugins: previews,
+          pagination: { limit, next_page_token: "opaque+/=" }
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          plugins: [previews[645], { id: "plugin-646", display_name: "Plugin 646" }],
+          pagination: { next_page_token: null }
+        })
+      )
+    const store = createPluginCatalogStore(api)
+    await store.getState().load("", [], "productivity")
+    const first = store.getState()
+    expect(first.error).toBeNull()
+    expect(first.entries).toHaveLength(previews.length)
+    expect(first.entries.at(-1)?.plugin.remotePluginId).toBe("plugin-645")
+    expect(first.nextCursor).toBe("opaque+/=")
+    expect(new URL(String(fetch.mock.calls[0]![0])).searchParams.get("limit")).toBe("50")
+    await store.getState().loadMore()
+    const last = store.getState()
+    expect(last.error).toBeNull()
+    expect(last.entries).toHaveLength(previews.length + 1)
+    expect(last.entries.at(-1)?.plugin.remotePluginId).toBe("plugin-646")
+    expect(last.nextCursor).toBeNull()
+    const next = new URL(String(fetch.mock.calls[1]![0]))
+    expect(next.searchParams.get("limit")).toBe("50")
+    expect(next.searchParams.get("pageToken")).toBe("opaque+/=")
+  }
+)

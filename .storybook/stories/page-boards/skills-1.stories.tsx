@@ -11,5 +11,6 @@ const meta = preview.meta({
 })
 
 export const List = meta.story({ ...source.List.input, name: "技能列表" })
+export const CreateSkill = meta.story({ ...source.CreateSkill.input, name: "创建技能草稿" })
 export const Empty = meta.story({ ...source.Empty.input, name: "没有技能" })
 export const NoResults = meta.story({ ...source.NoResults.input, name: "搜索无结果" })

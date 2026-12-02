@@ -1,7 +1,7 @@
 import type { PluginDetail } from "@alwith/module-chat/client"
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { ExternalLinkIcon, PlusIcon } from "lucide-react"
-import { type ReactNode, useEffect, useState } from "react"
+import { ChevronDownIcon, ChevronRightIcon, ExternalLinkIcon, LinkIcon, PlusIcon } from "lucide-react"
+import { type ReactNode, useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { useStore } from "zustand"
@@ -12,27 +12,41 @@ import {
   toolboxDialogClassName,
   ToolboxPageHeader
 } from "@/components/alwith-ui/toolbox-layout"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { copyText } from "@/lib/clipboard"
 import { openExternal } from "@/lib/open"
 
 import { pluginsStore } from "./instance"
-import { PluginIcon } from "./plugin-icon"
+import { MoreActionsMenu } from "./more-actions-menu"
+import { PluginAppDialog } from "./plugin-app-dialog"
+import { type PluginBreadcrumbLink, PluginBreadcrumbs } from "./plugin-breadcrumbs"
+import { PluginIcon, PluginIconTile } from "./plugin-icon"
 import { SkillDocument } from "./skill-document"
 import { SkillIcon } from "./skill-icon"
-import type { PluginEntry } from "./store"
+import { matchesPlugin, type PluginEntry } from "./store"
 
-/** Plugin header, information strip and capability lists, fed by Codex's source catalog. */
-export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack: () => void }) {
+const visibleSkillLimit = 5
+
+/** Plugin overview, included capabilities and source information. */
+export function PluginDetailPage({
+  entry,
+  onCatalog,
+  category
+}: {
+  entry: PluginEntry
+  onCatalog: () => void
+  category?: PluginBreadcrumbLink
+}) {
   const { t } = useTranslation()
   const read = useStore(pluginsStore, (state) => state.readPlugin)
   const installed = useStore(pluginsStore, (state) =>
-    state.installed.find(({ plugin }) => plugin.id === entry.plugin.id)
+    state.installed.find(({ plugin }) => matchesPlugin(plugin, entry.plugin))
   )
-  const busy = useStore(pluginsStore, (state) => state.busyIds[entry.plugin.id])
+  const busy = useStore(pluginsStore, (state) => state.busyIds[installed?.plugin.id ?? entry.plugin.id])
   const install = useStore(pluginsStore, (state) => state.install)
   const uninstall = useStore(pluginsStore, (state) => state.uninstall)
   const toggle = useStore(pluginsStore, (state) => state.setPluginEnabled)
@@ -40,6 +54,9 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [skill, setSkill] = useState<PluginDetail["skills"][number] | null>(null)
+  const [app, setApp] = useState<PluginDetail["apps"][number] | null>(null)
+  const [skillsExpanded, setSkillsExpanded] = useState(false)
+  const skillListId = useId()
   useEffect(() => {
     let alive = true
     setError(null)
@@ -58,10 +75,33 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
   }, [entry, read, attempt])
   const summary = detail?.summary ?? entry.plugin
   const current = installed?.plugin ?? summary
+  const configuredShareId = /^([^@]+)@(openai-bundled|openai-primary-runtime)$/.exec(summary.id)
+  const shareUrl =
+    [detail?.shareUrl, summary.shareContext?.shareUrl].find(isSourceUrl) ??
+    (configuredShareId
+      ? `https://chatgpt.com/plugins/share/${encodeURIComponent(configuredShareId[1])}@${configuredShareId[2]}`
+      : null)
   const info = summary.interface
   const title = info?.displayName ?? summary.name
   const unavailable = current.availability !== "AVAILABLE" || current.installPolicy === "NOT_AVAILABLE"
-  const description = info?.longDescription ?? detail?.description ?? info?.shortDescription
+  const developer = info?.developerName?.trim()
+  const version = current.localVersion ?? current.version
+  const capabilities = info?.capabilities.join(", ")
+  const sourceLinks = [
+    { url: info?.websiteUrl, label: t("plugins.detail.website") },
+    { url: info?.privacyPolicyUrl, label: t("plugins.detail.privacyPolicy") },
+    { url: info?.termsOfServiceUrl, label: t("plugins.detail.termsOfService") }
+  ].filter((link): link is { url: string; label: string } => isSourceUrl(link.url))
+  const shortDescription = info?.shortDescription?.trim()
+  const subtitle =
+    developer && shortDescription
+      ? t("plugins.detail.developerAndDescription", { developer, description: shortDescription })
+      : developer
+        ? t("plugins.detail.developedBy", { developer })
+        : shortDescription
+  const description = info?.longDescription?.trim() || detail?.description?.trim()
+  const skills = detail?.skills ?? []
+  const visibleSkills = skillsExpanded ? skills : skills.slice(0, visibleSkillLimit)
   const screenshots = [
     ...(info?.screenshots.map((path) => convertFileSrc(path)) ?? []),
     ...(info?.screenshotUrls ?? [])
@@ -70,28 +110,33 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
     <div className="toolbox-surface flex min-h-0 flex-1 flex-col overflow-hidden">
       <ToolboxPageHeader>
         <header className="flex min-w-0 flex-col gap-4">
-          <nav aria-label={t("plugins.detail.root")} className="flex min-w-0 items-center gap-2 text-[13px]">
-            <Button
-              variant="link"
-              size="sm"
-              className="px-2 text-muted-foreground hover:text-foreground hover:no-underline"
-              onClick={onBack}
-            >
-              {t("plugins.detail.root")}
-            </Button>
-            <span aria-hidden="true" className="text-sm text-muted-foreground/50">
-              /
-            </span>
-            <span aria-current="page" className="truncate">
-              {title}
-            </span>
-          </nav>
-          <div className="flex min-h-9 flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <PluginIcon name={summary.name} info={summary.interface} className="size-9 shrink-0 rounded-lg" />
-              <h1 className="min-w-0 text-2xl leading-8 font-semibold break-words">{title}</h1>
+          <PluginBreadcrumbs title={title} onCatalog={onCatalog} category={category} />
+          <div className="flex min-h-9 flex-wrap items-start gap-x-4 gap-y-3">
+            <div className="flex min-w-[min(100%,13rem)] flex-1 items-center gap-3">
+              <PluginIconTile name={summary.name} info={summary.interface} className="size-10" />
+              <div className="min-w-0">
+                <h1 className="text-2xl leading-8 font-semibold break-words">{title}</h1>
+                {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="ms-auto flex shrink-0 items-center gap-3">
+              {shareUrl && (
+                <MoreActionsMenu label={t("plugins.detail.moreActions")}>
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      try {
+                        await copyText(shareUrl)
+                        toast.success(t("actions.copied"))
+                      } catch {
+                        toast.error(t("plugins.detail.copyLinkError"))
+                      }
+                    }}
+                  >
+                    <LinkIcon />
+                    {t("plugins.detail.copyLink")}
+                  </DropdownMenuItem>
+                </MoreActionsMenu>
+              )}
               {installed ? (
                 <>
                   {current.source.type === "remote" ? null : (
@@ -110,18 +155,22 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
                 </>
               ) : (
                 <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  className="shrink-0 text-foreground"
-                  aria-label={t(unavailable ? "plugins.detail.unavailable" : "plugins.detail.install")}
-                  title={t(unavailable ? "plugins.detail.unavailable" : "plugins.detail.install")}
+                  size="sm"
+                  className="shrink-0"
                   disabled={!!busy || unavailable}
-                  onClick={() => void install({ ...entry, plugin: summary }).catch(() => {})}
+                  onClick={() => void install(entry).catch(() => {})}
                 >
                   {busy ? (
-                    <Spinner aria-hidden="true" />
+                    <Spinner aria-hidden="true" data-icon="inline-start" />
                   ) : (
-                    <PlusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                    !unavailable && <PlusIcon aria-hidden="true" data-icon="inline-start" />
+                  )}
+                  {t(
+                    unavailable
+                      ? "plugins.detail.unavailable"
+                      : busy
+                        ? "plugins.detail.installing"
+                        : "plugins.detail.install"
                   )}
                 </Button>
               )}
@@ -131,31 +180,6 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
       </ToolboxPageHeader>
       <Pane className="pe-0" viewportClassName="pe-0">
         <div className={`${toolboxContentClassName} pt-2`}>
-          {info?.shortDescription && <p className="text-sm leading-6 text-muted-foreground">{info.shortDescription}</p>}
-          {summary.keywords.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[...new Set(summary.keywords)].map((tag) => (
-                <Badge key={tag} variant="secondary" className="text-xs font-normal">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          )}
-          <div className="mt-6 flex items-stretch overflow-x-auto border-y py-4">
-            {info?.developerName && <InfoCell label={t("plugins.detail.developer")}>{info.developerName}</InfoCell>}
-            {info?.category && <InfoCell label={t("plugins.detail.category")}>{info.category}</InfoCell>}
-            {(current.localVersion ?? current.version) && (
-              <InfoCell label={t("plugins.detail.version")}>{current.localVersion ?? current.version}</InfoCell>
-            )}
-            <InfoCell label={t("plugins.headings.marketplace")}>
-              {entry.marketplace.interface?.displayName ?? entry.marketplace.name}
-            </InfoCell>
-            {info?.websiteUrl && (
-              <InfoCell label={t("plugins.detail.website")}>
-                <SourceLink url={info.websiteUrl} label={t("plugins.detail.website")} />
-              </InfoCell>
-            )}
-          </div>
           {!detail && !error && (
             <div role="status" className="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
               <Spinner />
@@ -172,7 +196,9 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
               </Button>
             </div>
           )}
-          {description && <p className="mt-8 text-sm leading-6 whitespace-pre-wrap">{description}</p>}
+          {description && description !== shortDescription && (
+            <p className="mt-8 text-sm leading-6 whitespace-pre-wrap">{description}</p>
+          )}
           {screenshots.length > 0 && (
             <div className="mt-6 flex gap-3 overflow-x-auto">
               {[...new Set(screenshots)].map((src) => (
@@ -186,56 +212,81 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
               ))}
             </div>
           )}
-          {info && info.capabilities.length > 0 && (
-            <DetailSection label={t("plugins.detail.capabilities")} count={info.capabilities.length}>
-              {info.capabilities.map((value) => (
-                <Badge key={value} variant="secondary" className="me-2">
-                  {value}
-                </Badge>
+          {detail && detail.apps.length > 0 && (
+            <DetailSection label={t("plugins.detail.apps")} count={detail.apps.length}>
+              {detail.apps.map((item) => (
+                <Button
+                  key={item.id}
+                  variant="ghost"
+                  className="h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-start whitespace-normal"
+                  aria-haspopup="dialog"
+                  onClick={() => setApp(item)}
+                >
+                  <PluginIconTile name={summary.name} info={summary.interface} className="size-8" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{item.name}</span>
+                    {item.description && (
+                      <span className="mt-1 block truncate text-[13px] leading-5 font-normal text-muted-foreground">
+                        {item.description}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground rtl:rotate-180" />
+                </Button>
               ))}
             </DetailSection>
           )}
           {detail && detail.mcpServers.length > 0 && (
             <DetailSection label={t("plugins.detail.mcpServers")} count={detail.mcpServers.length}>
               {detail.mcpServers.map((name) => (
-                <div key={name} className="flex items-center gap-3 py-1">
+                <div key={name} className="flex items-center gap-3 px-3 py-2">
                   <PluginIcon name={summary.name} info={summary.interface} className="size-6 rounded-md" />
                   <span className="text-sm font-medium">{name}</span>
                 </div>
               ))}
             </DetailSection>
           )}
-          {detail && detail.skills.length > 0 && (
-            <DetailSection label={t("plugins.detail.skills")} count={detail.skills.length}>
-              {detail.skills.map((item) => (
-                <Button
-                  key={item.path ?? item.name}
-                  variant="ghost"
-                  className="h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-start whitespace-normal"
-                  onClick={() => setSkill(item)}
-                >
-                  <SkillIcon name={item.name} info={item.interface} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{item.interface?.displayName ?? item.name}</span>
-                    <span className="mt-1 block truncate text-[13px] leading-5 font-normal text-muted-foreground">
-                      {item.interface?.shortDescription ?? item.shortDescription ?? item.description}
+          {skills.length > 0 && (
+            <DetailSection label={t("plugins.detail.skills")} count={skills.length}>
+              <div id={skillListId} className="flex flex-col gap-2">
+                {visibleSkills.map((item) => (
+                  <Button
+                    key={item.path ?? item.name}
+                    variant="ghost"
+                    className="h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-start whitespace-normal"
+                    aria-haspopup="dialog"
+                    onClick={() => setSkill(item)}
+                  >
+                    <SkillIcon name={item.name} info={item.interface} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">{item.interface?.displayName ?? item.name}</span>
+                      <span className="mt-1 block truncate text-[13px] leading-5 font-normal text-muted-foreground">
+                        {item.interface?.shortDescription ?? item.shortDescription ?? item.description}
+                      </span>
                     </span>
-                  </span>
+                    <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground rtl:rotate-180" />
+                  </Button>
+                ))}
+              </div>
+              {skills.length > visibleSkillLimit && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-fit text-muted-foreground"
+                  aria-controls={skillListId}
+                  aria-expanded={skillsExpanded}
+                  onClick={() => setSkillsExpanded((expanded) => !expanded)}
+                >
+                  {skillsExpanded
+                    ? t("plugins.sections.showLess")
+                    : t("plugins.catalog.showMore", { count: skills.length - visibleSkillLimit })}
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className={skillsExpanded ? "rotate-180" : undefined}
+                    data-icon="inline-end"
+                  />
                 </Button>
-              ))}
-            </DetailSection>
-          )}
-          {detail && detail.apps.length > 0 && (
-            <DetailSection label={t("plugins.detail.apps")} count={detail.apps.length}>
-              {detail.apps.map((app) => (
-                <div key={app.id} className="rounded-xl px-3 py-3">
-                  <div className="text-sm font-medium">{app.name}</div>
-                  {app.description && (
-                    <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{app.description}</p>
-                  )}
-                  {app.installUrl && <SourceLink url={app.installUrl} label={t("plugins.installModal.connect")} />}
-                </div>
-              ))}
+              )}
             </DetailSection>
           )}
           {detail && detail.hooks.length > 0 && (
@@ -247,18 +298,30 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
               ))}
             </DetailSection>
           )}
-          {(info?.privacyPolicyUrl || info?.termsOfServiceUrl) && (
-            <div className="mt-10 flex flex-wrap gap-4 border-t pt-4">
-              {info.privacyPolicyUrl && (
-                <SourceLink url={info.privacyPolicyUrl} label={t("plugins.detail.privacyPolicy")} />
-              )}
-              {info.termsOfServiceUrl && (
-                <SourceLink url={info.termsOfServiceUrl} label={t("plugins.detail.termsOfService")} />
-              )}
-            </div>
+          {(capabilities || developer || info?.category || version || sourceLinks.length > 0) && (
+            <section className="mt-8" aria-label={t("plugins.detail.information")}>
+              <h2 className="border-b pb-3 text-base font-medium">{t("plugins.detail.information")}</h2>
+              <dl className="mt-4 space-y-2">
+                {capabilities && <InfoField label={t("plugins.detail.capabilities")}>{capabilities}</InfoField>}
+                {developer && <InfoField label={t("plugins.detail.developer")}>{developer}</InfoField>}
+                {info?.category && <InfoField label={t("plugins.detail.category")}>{info.category}</InfoField>}
+                {version && <InfoField label={t("plugins.detail.version")}>{version}</InfoField>}
+                {sourceLinks.map(({ url, label }) => (
+                  <InfoField key={label} label={label}>
+                    <SourceLink url={url} label={label} iconOnly />
+                  </InfoField>
+                ))}
+              </dl>
+            </section>
           )}
         </div>
       </Pane>
+      <PluginAppDialog
+        app={app}
+        plugin={summary}
+        onClose={() => setApp(null)}
+        connection={app?.installUrl && <SourceLink url={app.installUrl} label={t("plugins.installModal.connect")} />}
+      />
       <Dialog
         open={skill !== null}
         onOpenChange={(open) => {
@@ -276,9 +339,11 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
                   <DialogTitle className="text-2xl leading-8 font-semibold break-words">
                     {skill.interface?.displayName ?? skill.name}
                   </DialogTitle>
-                  <DialogDescription className="text-sm leading-6 break-words whitespace-pre-wrap">
-                    {skill.description}
-                  </DialogDescription>
+                  {skill.path !== null && (
+                    <DialogDescription className="text-sm leading-6 break-words whitespace-pre-wrap">
+                      {skill.description}
+                    </DialogDescription>
+                  )}
                 </DialogHeader>
                 <SkillDocument key={skill.path ?? skill.name} path={skill.path} description={skill.description} />
               </div>
@@ -290,17 +355,17 @@ export function PluginDetailPage({ entry, onBack }: { entry: PluginEntry; onBack
   )
 }
 
-function InfoCell({ label, children }: { label: string; children: ReactNode }) {
+function InfoField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-28 shrink-0 flex-col items-center justify-between gap-1.5 border-e px-6 first:ps-2 last:border-e-0">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="flex items-center text-sm font-normal">{children}</span>
+    <div className="grid grid-cols-[clamp(6rem,27%,12rem)_minmax(0,1fr)] items-start gap-3 text-sm leading-6">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words">{children}</dd>
     </div>
   )
 }
 function DetailSection({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   return (
-    <section className="mt-8">
+    <section aria-label={label} className="mt-8">
       <h2 className="text-base font-medium">
         {label} <span className="font-normal text-muted-foreground">{count}</span>
       </h2>
@@ -308,17 +373,23 @@ function DetailSection({ label, count, children }: { label: string; count: numbe
     </section>
   )
 }
-function SourceLink({ url, label }: { url: string; label: string }) {
-  if (!/^https?:\/\//i.test(url)) return null
+function isSourceUrl(url: string | null | undefined): url is string {
+  return !!url && /^https?:\/\//i.test(url)
+}
+
+function SourceLink({ url, label, iconOnly = false }: { url: string; label: string; iconOnly?: boolean }) {
+  if (!isSourceUrl(url)) return null
   return (
     <Button
-      variant="link"
-      className="h-auto p-0 text-xs text-muted-foreground"
+      variant={iconOnly ? "ghost" : "link"}
+      size={iconOnly ? "icon-xs" : undefined}
+      className={iconOnly ? undefined : "h-auto p-0 text-xs text-muted-foreground"}
+      aria-label={iconOnly ? label : undefined}
       title={url}
       onClick={() => void openExternal(url).catch((error: unknown) => toast.error(String(error)))}
     >
-      {label}
-      <ExternalLinkIcon className="size-3.5" />
+      {!iconOnly && label}
+      <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
     </Button>
   )
 }

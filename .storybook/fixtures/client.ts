@@ -1,9 +1,17 @@
 import type { SessionRunState } from "@alwith/api"
 import type { Session } from "@alwith/module-chat/client"
-import { applyUpdate, codexTurnId, createSession, isSelectOption, isText } from "@alwith/module-chat/client"
+import {
+  applyUpdate,
+  type AppState,
+  CodexClient,
+  codexTurnId,
+  createSession,
+  forkTitle,
+  isSelectOption,
+  isText
+} from "@alwith/module-chat/client"
 import { useStore } from "zustand"
 
-import { type AppState, CodexClient, forkTitle } from "@alwith/module-chat/client"
 import {
   assistantMessage,
   configOptions,
@@ -196,6 +204,7 @@ client.prepareDraft = async (owner, cwd, model) => {
   const session = {
     ...createSession(id, cwd ?? QUICK_DIRECTORY),
     attached: true,
+    commands: [{ type: "command" as const, name: "$skill-creator", description: "Create or update a skill" }],
     configOptions: configOptions.map((option) =>
       isSelectOption(option) && option.category === "model" && model ? { ...option, currentValue: model } : option
     )

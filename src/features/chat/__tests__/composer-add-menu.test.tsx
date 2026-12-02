@@ -13,8 +13,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import i18next from "i18next"
 import { afterEach, expect, test, vi } from "vitest"
 
+import { pluginCreatorDraft, pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
+import { skillCreatorDraft } from "@/features/plugins/skill-creator"
 import { skillIconSrc } from "@/features/plugins/skill-icon"
 import { routeHistory } from "@/features/workspace/editor-shortcuts"
+import zhCN from "@/locales/zh-CN.json"
 
 const translations = i18next.createInstance()
 await translations.init({ lng: "zh-CN", resources: { "zh-CN": { translation: chatLocales["zh-CN"] } } })
@@ -111,6 +114,54 @@ test("app selection still submits a structured reference from the same picker", 
       { type: "text", text: "[$Sites](app://sites)" }
     ])
   )
+})
+
+test("the Plugin Creator draft selects the inline chip and submits its plugin only after Send", async () => {
+  drafts.set(session.id, pluginCreatorDraft("帮我创建一个插件", null))
+  const send = vi.fn()
+  render(
+    <Composer
+      session={session}
+      onSubmit={async (prompt) => {
+        send(pluginCreatorPrompt(prompt))
+      }}
+    />
+  )
+  const editor = screen.getByRole("textbox")
+  expect(editor).toHaveValue(" 帮我创建一个插件")
+  expect(editor.textContent?.startsWith("Plugin Creator")).toBe(true)
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "发送" }))
+  await waitFor(() =>
+    expect(send).toHaveBeenCalledWith([
+      { type: "resource_link", name: "Plugin Creator", uri: "plugin://plugin-creator@openai-curated-remote" },
+      { type: "text", text: "[$Plugin Creator](app://connector_openai_plugin_creator) 帮我创建一个插件" }
+    ])
+  )
+})
+
+test("the skill creation draft renders a skill reference and waits for Send", async () => {
+  const draftTranslations = i18next.createInstance()
+  await draftTranslations.init({ lng: "zh-CN", resources: { "zh-CN": { translation: zhCN } } })
+  const draft = skillCreatorDraft(draftTranslations.t)
+  drafts.set(session.id, draft)
+  const submit = vi.fn(async () => {})
+  render(
+    <Composer
+      presentationHost={{ ...host, skillIcon: skillIconSrc }}
+      session={{
+        ...session,
+        commands: [...session.commands, { type: "command", name: "$skill-creator", description: "Create a skill" }]
+      }}
+      onSubmit={submit}
+    />
+  )
+  const editor = screen.getByRole("textbox")
+  expect(editor).toHaveValue("用 $skill-creator 帮我创建一个技能。以聊天的方式交流，先问我这个技能要做什么。")
+  expect(editor.querySelector('[data-inline-skill="$skill-creator"]')).toHaveTextContent("skill-creator")
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "发送" }))
+  await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: draft.text }]))
 })
 
 test("the attachment action opens the existing picker without sending the draft", async () => {

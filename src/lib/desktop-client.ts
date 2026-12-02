@@ -12,6 +12,8 @@ import type { TerminalClient } from "@alwith/module-terminal"
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { deleteSessionInputMode } from "@/features/chat/composer/input-mode-config"
 import { deleteChatFolder } from "@/features/chat/folder-chat"
+import { appToolsResponse, type PluginAppTool } from "@/features/plugins/app-tools"
+import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 
 import { logBackgroundError } from "./background-errors"
 import { initialFileResults } from "./initial-file-results"
@@ -52,6 +54,15 @@ export class DesktopCodexClient extends CodexClient {
       inputMode,
       projectId
     )
+  }
+
+  override prompt(...[id, prompt, options]: Parameters<CodexClient["prompt"]>): Promise<string> {
+    return super.prompt(id, pluginCreatorPrompt(prompt), options)
+  }
+
+  async readPluginAppTools(appId: string): Promise<PluginAppTool[]> {
+    const response = await this.live().request("_codex/apps_read", { appIds: [appId], includeTools: true })
+    return appToolsResponse.parse(response).apps.find((app) => app.id === appId)?.toolSummaries ?? []
   }
 
   protected override replay(id: string, cwd: string, options?: SessionRequestOptions): Promise<void> {

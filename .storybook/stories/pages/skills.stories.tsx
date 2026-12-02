@@ -30,6 +30,16 @@ export const List = meta.story({
     await canvas.findByPlaceholderText("搜索技能")
   }
 })
+
+export const CreateSkill = meta.story({
+  name: "创建技能草稿",
+  parameters: { pageStateGroup: "技能状态" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "技能" }))
+    await userEvent.click(await canvas.findByRole("button", { name: "创建技能" }))
+  }
+})
+
 export const Empty = meta.story({
   name: "没有技能",
   parameters: { pageStateGroup: "技能状态" },

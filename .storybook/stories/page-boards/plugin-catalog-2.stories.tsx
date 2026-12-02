@@ -10,4 +10,4 @@ const meta = preview.meta({
   title: "页面/负一屏/自定义/插件/目录布局"
 })
 
-export const Loading = meta.story({ ...source.Loading.input, name: "加载中" })
+export const Loading = meta.story({ ...source.Loading.input, name: "公开首页加载中" })

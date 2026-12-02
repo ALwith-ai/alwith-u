@@ -67,7 +67,15 @@ const detail: PluginDetail = {
   onboardingSkill: null,
   appTemplates: [],
   mcpServers: ["workspace"],
-  apps: [],
+  apps: [
+    {
+      id: "workspace-search",
+      name: "Workspace Search",
+      description: "Find and open documents from your connected workspace.",
+      installUrl: "https://example.com/connect",
+      category: "Productivity"
+    }
+  ],
   hooks: [],
   scheduledTasks: null,
   skills: [
@@ -78,7 +86,21 @@ const detail: PluginDetail = {
       interface: null,
       path: null,
       enabled: true
-    }
+    },
+    ...[
+      ["outline", "Plan the structure of a research brief."],
+      ["verify-citations", "Check citations against the original sources."],
+      ["extract-quotes", "Collect relevant quotes from source material."],
+      ["compare-sources", "Compare claims across independent sources."],
+      ["prepare-report", "Assemble findings into a report."]
+    ].map(([name, description]) => ({
+      name,
+      description,
+      shortDescription: null,
+      interface: null,
+      path: null,
+      enabled: true
+    }))
   ]
 }
 
@@ -88,6 +110,19 @@ export function DetailPreview({ failed = false }: { failed?: boolean }) {
     pluginsStore.setState({
       installed: [],
       busyIds: {},
+      readAppTools: async () => [
+        {
+          name: "create_document",
+          description: "Create a document in the selected workspace folder.",
+          isReadOnly: false
+        },
+        {
+          name: "search_documents",
+          description: "Find documents by title or content in the connected workspace.",
+          isReadOnly: true
+        },
+        { name: "read_document", description: "Read the contents of a selected document.", isReadOnly: true }
+      ],
       readPlugin: () => (failed ? Promise.reject(new Error("Source unavailable")) : Promise.resolve(detail))
     })
     return () => pluginsStore.setState(previous, true)
@@ -95,7 +130,7 @@ export function DetailPreview({ failed = false }: { failed?: boolean }) {
   return (
     <div className="h-[850px] bg-background text-foreground">
       <PluginIconDefinitions />
-      <PluginDetailPage entry={entry} onBack={() => {}} />
+      <PluginDetailPage entry={entry} onCatalog={() => {}} />
     </div>
   )
 }

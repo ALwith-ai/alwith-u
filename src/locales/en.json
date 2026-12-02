@@ -666,6 +666,8 @@
   },
   "plugins": {
     "catalog": {
+      "public": "Public",
+      "directory": "Plugin directory",
       "navigation": "Customize navigation",
       "customize": "Customize",
       "content": "Plugin and skill content",
@@ -690,6 +692,10 @@
     "search": "Search plugins",
     "manage": "Manage",
     "pageActions": "Page actions",
+    "add": "Add",
+    "create": "Create plugin",
+    "createPrompt": "Help me create a plugin",
+    "createUnavailable": "Plugin Creator is unavailable for this account.",
     "addMarketplace": "Add a marketplace",
     "sections": {
       "featured": "Recommended",
@@ -772,6 +778,8 @@
       "installing": "Installing",
       "tryNow": "Try now",
       "moreActions": "More actions",
+      "copyLink": "Copy link",
+      "copyLinkError": "Could not copy the link",
       "uninstall": "Uninstall",
       "loading": "Loading",
       "errorTitle": "Failed to load plugin",
@@ -779,9 +787,17 @@
       "missingDescription": "This plugin could not be loaded from its marketplace entry.",
       "skills": "Skills",
       "apps": "Apps",
+      "app": "App",
+      "appToolsRead": "Read",
+      "appToolsWrite": "Write",
+      "appToolsLoading": "Loading tools…",
+      "appToolsEmpty": "No tool descriptions are available for this app.",
+      "appToolsError": "Could not load app tools.",
       "mcpServers": "MCP servers",
       "hooks": "Hooks",
       "information": "Information",
+      "developerAndDescription": "{{developer}} · {{description}}",
+      "developedBy": "By {{developer}}",
       "developer": "Developer",
       "category": "Category",
       "version": "Version",
@@ -808,6 +824,8 @@
       "marketplace": "Marketplace"
     },
     "skills": {
+      "create": "Create skill",
+      "createPrompt": "Use {{skill}} to help me create a skill. Start a conversation and ask me what I want the skill to do.",
       "document": {
         "open": "Open",
         "reveal": "Show in file manager",

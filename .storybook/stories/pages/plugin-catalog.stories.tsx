@@ -37,6 +37,17 @@ export function CatalogPreview({ loading = false }: { loading?: boolean }) {
       })
     )
     const marketplace = { name: "Example catalog", path: "/example", interface: null, plugins }
+    const cachedOfficialMarketplace = {
+      ...marketplace,
+      name: "openai-bundled",
+      interface: { displayName: "Cached official marketplace" }
+    }
+    const publicEntries = plugins.slice(1).map((plugin) => ({
+      plugin,
+      marketplaceName: "openai-curated-remote",
+      marketplacePath: null
+    }))
+    const section = { id: "featured", title: "Popular", slug: "featured", entries: publicEntries }
     client.store.setState({
       connection: "ready",
       agent: {
@@ -48,16 +59,18 @@ export function CatalogPreview({ loading = false }: { loading?: boolean }) {
     const catalog = createPluginCatalogStore({
       identity: async () => "preview",
       catalogPlugins: async () => ({ data: [], nextCursor: null }),
-      searchPlugins: async () => ({ data: [], nextCursor: null })
+      searchPlugins: async () => ({ data: [], nextCursor: null }),
+      browsePlugins: async () =>
+        loading ? new Promise(() => {}) : { data: [], nextCursor: null, sections: [section] },
+      categoryPlugins: async () => ({ data: publicEntries, nextCursor: null })
     })
-    catalog.setState({ query: "", loading })
     pluginsStore.setState({
       loading,
       catalog,
-      pluginsLoading: loading,
-      installedLoading: loading,
-      marketplaces: loading ? [] : [marketplace],
-      installed: loading ? [] : [{ plugin: plugins[0], marketplace }],
+      pluginsLoading: false,
+      installedLoading: false,
+      marketplaces: loading ? [cachedOfficialMarketplace, marketplace] : [marketplace],
+      installed: [{ plugin: plugins[0], marketplace }],
       skillProjects: { "/work/alwith-desktop": ["/project/.agents/skills/review/SKILL.md"] },
       skills: [
         {
@@ -117,7 +130,7 @@ export function CatalogPreview({ loading = false }: { loading?: boolean }) {
   }, [loading])
   return (
     <div className="h-screen min-h-96 bg-background text-foreground">
-      <PluginsPage cwd={null} active={false} />
+      <PluginsPage cwd={null} active onCreatePlugin={() => {}} />
     </div>
   )
 }
@@ -133,7 +146,7 @@ const meta = preview.meta({
   component: CatalogPreview,
   ...pageMeta
 })
-export const UnifiedCatalog = meta.story({ name: "插件与技能目录" })
+export const UnifiedCatalog = meta.story({ name: "公开与个人插件" })
 export const Narrow = meta.story({
   name: "窄窗口",
   decorators: [
@@ -145,4 +158,4 @@ export const Narrow = meta.story({
   ]
 })
 
-export const Loading = meta.story({ name: "加载中", args: { loading: true } })
+export const Loading = meta.story({ name: "公开首页加载中", args: { loading: true } })

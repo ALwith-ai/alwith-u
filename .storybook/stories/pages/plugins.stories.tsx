@@ -34,6 +34,14 @@ const meta = preview.meta({
 
 export const Marketplace = meta.story({ name: "插件市场" })
 
+export const CreatePlugin = meta.story({
+  name: "创建插件草稿",
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "添加" }))
+    await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "创建插件" }))
+  }
+})
+
 export const Installed = meta.story({
   name: "已安装插件与技能",
   args: { pluginSource: "personal" },

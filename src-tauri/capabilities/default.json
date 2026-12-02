@@ -51,6 +51,18 @@
         },
         {
           "url": "https://*.chatgpt.com/backend-api/ps/plugins/search"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugins/home"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugins/home"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugin-categories/*/plugins"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugin-categories/*/plugins"
         }
       ]
     },

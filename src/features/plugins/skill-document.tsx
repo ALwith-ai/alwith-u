@@ -3,7 +3,6 @@ import { dirname, normalizePath } from "@alwith/module-fs"
 import { commands as fs } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
 import { writeText } from "@tauri-apps/plugin-clipboard-manager"
-import { MoreHorizontalIcon } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -11,11 +10,12 @@ import { toast } from "sonner"
 import { Pane } from "@/components/alwith-ui/pane"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { openExternal, openLocalPath, revealInFileManager } from "@/lib/open"
 import { text } from "@/lib/text"
 
+import { MoreActionsMenu } from "./more-actions-menu"
 import { skillDocuments } from "./request-cache"
 
 import "./skill-document.css"
@@ -68,29 +68,22 @@ export function SkillDocument({
   const report = (action: Promise<unknown>) => void action.catch((reason: unknown) => toast.error(text(reason)))
   const actions =
     path === null ? null : (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon-sm" aria-label={t("plugins.card.moreActions")} />}
+      <MoreActionsMenu label={t("plugins.card.moreActions")}>
+        <DropdownMenuItem onClick={() => report(openLocalPath(path))}>
+          {t("plugins.skills.document.open")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => report(revealInFileManager(path))}>
+          {t("plugins.skills.document.reveal")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={document === null}
+          onClick={() => {
+            if (document !== null) report(writeText(document))
+          }}
         >
-          <MoreHorizontalIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => report(openLocalPath(path))}>
-            {t("plugins.skills.document.open")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => report(revealInFileManager(path))}>
-            {t("plugins.skills.document.reveal")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={document === null}
-            onClick={() => {
-              if (document !== null) report(writeText(document))
-            }}
-          >
-            {t("plugins.skills.document.copy")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          {t("plugins.skills.document.copy")}
+        </DropdownMenuItem>
+      </MoreActionsMenu>
     )
   return (
     <>

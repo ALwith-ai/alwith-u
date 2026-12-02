@@ -40,13 +40,18 @@ for (const transport of ["stdio", "ws"] as const) {
       }
     })
     const catalog = createPluginCatalogStore(marketplace)
-    await catalog.getState().load("", [runtime.workspace])
-    if (catalog.getState().error) throw new Error(catalog.getState().error!)
+    await catalog.getState().loadHome()
+    const home = catalog.getState().home
+    if (home?.error) throw new Error(home.error)
     if (requests.length !== 1) throw new Error("Initial browsing prefetched remote pages")
+    const sections = home?.sections ?? []
+    const category = sections.find((section) => section.slug !== null)
+    if (category) await catalog.getState().load("", [runtime.workspace], category.slug)
+    if (catalog.getState().error) throw new Error(catalog.getState().error!)
     const firstCount = catalog.getState().entries.length
     if (catalog.getState().nextCursor) await catalog.getState().loadMore()
     if (catalog.getState().error) throw new Error(catalog.getState().error!)
-    const appendedCount = catalog.getState().entries.length
+    const categoryCount = catalog.getState().entries.length
     await catalog.getState().load("pdf", [runtime.workspace])
     if (catalog.getState().error) throw new Error(catalog.getState().error!)
     const searchHasNext = catalog.getState().nextCursor !== null
@@ -55,13 +60,15 @@ for (const transport of ["stdio", "ws"] as const) {
     await client.installedPlugins([runtime.workspace])
     await client.listSkills([runtime.workspace])
     if (client.state.connection !== "ready") throw new Error("Agent disconnected")
-    if (requests.some((request) => request.limit !== "50")) throw new Error("A remote request omitted its page bound")
+    if (requests.some((request) => !request.endpoint.endsWith("/home") && request.limit !== "50"))
+      throw new Error("A remote request omitted its page bound")
     console.log(
       JSON.stringify({
         transport,
         localCount: local.marketplaces.length,
         firstCount,
-        appendedCount,
+        sections: sections.length,
+        categoryCount,
         searchHasNext,
         requests,
         connection: client.state.connection

@@ -6,10 +6,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
+import * as clipboard from "@/lib/clipboard"
 import i18n, { initI18n } from "@/lib/i18n"
 
 import { createPluginCatalogStore } from "../catalog-store"
 import { pluginsStore } from "../instance"
+import type { PluginCatalogPage } from "../marketplace"
+import { PluginDetailPage } from "../plugin-detail-page"
 import { PluginsPage } from "../plugins-page"
 
 vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
@@ -103,6 +106,150 @@ function plugin(id: string, installed = false): PluginSummary {
   }
 }
 
+test.each([
+  ["openai-curated-remote", "https://example.com/plugins/share/example", "https://example.com/plugins/share/example"],
+  ["openai-primary-runtime", null, "https://chatgpt.com/plugins/share/example@openai-primary-runtime"]
+])("copies the %s plugin share link without installing", async (name, shareUrl, expectedUrl) => {
+  const summary = { ...plugin(`example@${name}`), name: "example" }
+  const entry = { plugin: summary, marketplace: { name, path: null, interface: null, plugins: [] } }
+  const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue()
+  const install = vi.fn()
+  const readPlugin = vi.fn(async () => ({
+    summary,
+    marketplaceName: name,
+    marketplacePath: null,
+    shareUrl,
+    description: null,
+    onboardingSkill: null,
+    appTemplates: [],
+    skills: [],
+    mcpServers: [],
+    apps: [],
+    hooks: [],
+    scheduledTasks: null
+  }))
+  pluginsStore.setState({ install, readPlugin })
+  const view = render(<PluginDetailPage entry={entry} onCatalog={() => {}} />)
+  await waitFor(() => expect(view.queryByRole("status")).toBeNull())
+  fireEvent.click(view.getByRole("button", { name: "More actions" }))
+  fireEvent.click(await view.findByRole("menuitem", { name: "Copy link" }))
+  expect(copy).toHaveBeenCalledWith(expectedUrl)
+  expect(install).not.toHaveBeenCalled()
+})
+
+test("plugin details show app and skill dialogs, a static MCP list, and at most five skills before expansion", async () => {
+  const target: PluginSummary = {
+    ...plugin("documents@local"),
+    keywords: ["office-suite"],
+    interface: {
+      displayName: "Documents",
+      shortDescription: "Create documents",
+      longDescription: "Create documents",
+      developerName: "Example team",
+      category: "Productivity",
+      capabilities: ["Edit"],
+      websiteUrl: "https://example.com",
+      privacyPolicyUrl: "https://example.com/privacy",
+      termsOfServiceUrl: "https://example.com/terms",
+      defaultPrompt: ["Draft a brief"],
+      brandColor: null,
+      composerIcon: null,
+      composerIconUrl: null,
+      logo: null,
+      logoDark: null,
+      logoUrl: null,
+      logoUrlDark: null,
+      screenshots: [],
+      screenshotUrls: []
+    }
+  }
+  const entry = { plugin: target, marketplace: { name: "local", path: "/local", interface: null, plugins: [] } }
+  const readAppTools = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce([
+      { name: "write_note", description: "Create a note.", isReadOnly: false },
+      { name: "read_note", description: "Read a note.", isReadOnly: true }
+    ])
+  pluginsStore.setState({
+    readAppTools,
+    readPlugin: async () => ({
+      summary: target,
+      marketplaceName: "local",
+      marketplacePath: "/local",
+      shareUrl: null,
+      description: null,
+      onboardingSkill: null,
+      appTemplates: [],
+      mcpServers: ["documents-mcp"],
+      apps: [
+        {
+          id: "notes",
+          name: "Notes",
+          description: "Access your notes.",
+          installUrl: "https://example.com/connect",
+          category: "Workspace"
+        }
+      ],
+      hooks: [],
+      scheduledTasks: null,
+      skills: Array.from({ length: 6 }, (_, index) => ({
+        name: `Skill ${index + 1}`,
+        description: `Description ${index + 1}`,
+        shortDescription: null,
+        interface: null,
+        path: null,
+        enabled: true
+      }))
+    })
+  })
+  const view = render(<PluginDetailPage entry={entry} onCatalog={() => {}} />)
+  expect(view.getByText("Example team · Create documents")).toBeVisible()
+  expect(view.queryByText(/^Create documents$/)).toBeNull()
+  const information = within(view.getByRole("region", { name: "Information" }))
+  expect(information.getByText("Productivity")).toBeVisible()
+  expect(information.getByText("Edit")).toBeVisible()
+  expect(information.getAllByRole("term").map((term) => term.textContent)).toEqual([
+    "Capabilities",
+    "Developer",
+    "Category",
+    "Version",
+    "Website",
+    "Privacy Policy",
+    "Terms of Service"
+  ])
+  expect(information.queryByText("office-suite")).toBeNull()
+  expect(information.getByRole("button", { name: "Website" }).textContent).toBe("")
+  fireEvent.click(await view.findByRole("button", { name: /Notes/ }))
+  const app = await view.findByRole("dialog", { name: "Notes App" })
+  expect(readAppTools).toHaveBeenCalledWith("notes")
+  expect(await within(app).findByRole("alert")).toHaveTextContent("Could not load app tools.")
+  expect(within(app).getByRole("button", { name: "Connect" })).toBeVisible()
+  fireEvent.click(within(app).getByRole("button", { name: "Retry" }))
+  expect(await within(app).findByText("Create a note.")).toBeVisible()
+  expect(within(app).getByText("Read a note.")).toBeVisible()
+  fireEvent.click(within(app).getByRole("button", { name: "Write 1" }))
+  expect(within(app).getByRole("button", { name: "Write 1" })).toHaveAttribute("aria-expanded", "false")
+  fireEvent.keyDown(app, { key: "Escape" })
+
+  const mcp = within(view.getByRole("region", { name: "MCP servers" }))
+  expect(mcp.getByText("documents-mcp")).toBeVisible()
+  expect(mcp.queryByRole("button")).toBeNull()
+  const skills = within(view.getByRole("region", { name: "Skills" }))
+  expect(skills.getAllByRole("button", { name: /^Skill / })).toHaveLength(5)
+  const more = skills.getByRole("button", { name: "Show 1 more" })
+  expect(more).toHaveAttribute("aria-expanded", "false")
+  fireEvent.click(more)
+  const skill = skills.getByRole("button", { name: /^Skill 6/ })
+  fireEvent.click(skill)
+  const preview = await view.findByRole("dialog", { name: "Skill 6" })
+  expect(within(preview).getByText("Description 6")).toBeVisible()
+  fireEvent.keyDown(preview, { key: "Escape" })
+  fireEvent.click(skills.getByRole("button", { name: "Show less" }))
+  expect(skill).not.toBeInTheDocument()
+  expect(view.queryByRole("button", { name: "Draft a brief" })).toBeNull()
+})
+
 test("the installed sidebar excludes official and policy installations but keeps disabled personal plugins", () => {
   const personal = plugin("Personal plugin", true)
   const disabled = { ...plugin("Disabled personal plugin", true), enabled: false }
@@ -124,7 +271,126 @@ test("the installed sidebar excludes official and policy installations but keeps
     expect(view.queryByRole("button", { name })).not.toBeInTheDocument()
 })
 
-test("bundled plugins remain visible and searchable when Codex provides no hidden metadata", async () => {
+test("the public homepage waits for its own request even when an official marketplace is already cached", async () => {
+  const home = Promise.withResolvers<PluginCatalogPage>()
+  const browsePlugins = vi.fn(() => home.promise)
+  const catalogPlugins = vi.fn(async () => ({ data: [], nextCursor: null }))
+  pluginsStore.setState({
+    pluginsLoading: true,
+    marketplaces: [
+      { name: "openai-bundled", path: "/bundled/marketplace.json", interface: null, plugins: [plugin("Old plugin")] }
+    ],
+    catalog: createPluginCatalogStore({
+      identity: async () => "account",
+      catalogPlugins,
+      browsePlugins,
+      searchPlugins: async () => ({ data: [], nextCursor: null })
+    })
+  })
+  const view = render(<PluginsPage cwd={null} active />)
+  expect(view.getByRole("status", { name: "Loading plugins…" })).toBeVisible()
+  await waitFor(() => expect(browsePlugins).toHaveBeenCalledOnce())
+  expect(catalogPlugins).not.toHaveBeenCalled()
+  expect(view.queryByRole("button", { name: "Old plugin" })).toBeNull()
+  act(() => pluginsStore.setState({ marketplaces: [] }))
+  await act(async () =>
+    home.resolve({
+      data: [],
+      nextCursor: null,
+      sections: [
+        {
+          id: "popular",
+          title: "Popular",
+          slug: "popular",
+          entries: [
+            { plugin: plugin("Public plugin"), marketplaceName: "openai-curated-remote", marketplacePath: null }
+          ]
+        }
+      ]
+    })
+  )
+  expect(view.getByRole("button", { name: "Popular" })).toBeVisible()
+  expect(view.getByRole("button", { name: "Public plugin" })).toBeVisible()
+  expect(view.queryByRole("status", { name: "Loading plugins…" })).toBeNull()
+  expect(view.queryByRole("button", { name: "Old plugin" })).toBeNull()
+
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
+  fireEvent.click(view.getByRole("button", { name: "Public" }))
+  expect(view.getByRole("button", { name: "Public plugin" })).toBeVisible()
+  expect(view.queryByRole("status", { name: "Loading plugins…" })).toBeNull()
+  await act(async () => {})
+  expect(browsePlugins).toHaveBeenCalledOnce()
+
+  const refreshed = Promise.withResolvers<PluginCatalogPage>()
+  browsePlugins.mockReturnValueOnce(refreshed.promise)
+  act(() => pluginsStore.setState({ pluginsLoading: false }))
+  fireEvent.click(view.getByRole("button", { name: "Refresh" }))
+  expect(view.getByRole("status", { name: "Loading plugins…" })).toBeVisible()
+  await waitFor(() => expect(browsePlugins).toHaveBeenCalledTimes(2))
+  await act(async () => refreshed.resolve({ data: [], nextCursor: null, sections: [] }))
+  expect(view.queryByRole("button", { name: "Public plugin" })).toBeNull()
+})
+
+test("category breadcrumbs return to the originating results or directly to the cached catalog", async () => {
+  const entry = { plugin: plugin("Design tools"), marketplaceName: "openai-curated-remote", marketplacePath: null }
+  const page = { data: [entry], nextCursor: null }
+  const browsePlugins = vi.fn(async () => ({
+    ...page,
+    sections: [{ id: "popular", slug: "popular", title: "Popular", entries: [entry] }]
+  }))
+  const categoryPlugins = vi.fn(async () => page)
+  const installed = plugin("Installed tool", true)
+  pluginsStore.setState({
+    catalog: createPluginCatalogStore({
+      identity: async () => "account",
+      browsePlugins,
+      categoryPlugins,
+      catalogPlugins: async () => page,
+      searchPlugins: async () => page
+    }),
+    installed: [{ plugin: installed, marketplace: { name: "local", path: "/local", interface: null, plugins: [] } }]
+  })
+  const view = render(<PluginsPage cwd={null} active />)
+  const breadcrumb = () => within(view.getByRole("navigation", { name: "Plugins" }))
+  const currentCrumb = (title: string) => expect(breadcrumb().getByText(title)).toHaveAttribute("aria-current", "page")
+  fireEvent.click(await view.findByRole("button", { name: "Popular" }))
+  currentCrumb("Popular")
+  const search = view.getByRole("textbox", { name: "Search plugins" })
+  fireEvent.change(search, { target: { value: "design" } })
+  await waitFor(() =>
+    expect(categoryPlugins).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "design" }))
+  )
+  fireEvent.click(await view.findByRole("button", { name: "Design tools" }))
+  currentCrumb("Design tools")
+  expect(
+    breadcrumb()
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+  ).toEqual(["Plugins", "Popular"])
+
+  fireEvent.click(breadcrumb().getByRole("button", { name: "Popular" }))
+  currentCrumb("Popular")
+  expect(search).toHaveValue("design")
+  fireEvent.click(await view.findByRole("button", { name: "Design tools" }))
+  fireEvent.click(breadcrumb().getByRole("button", { name: "Plugins" }))
+  expect(view.getByRole("button", { name: "Popular" })).toBeVisible()
+  expect(view.queryByRole("navigation", { name: "Plugins" })).toBeNull()
+  await act(async () => {})
+  expect(browsePlugins).toHaveBeenCalledOnce()
+
+  fireEvent.click(view.getByRole("button", { name: "Popular" }))
+  fireEvent.click(
+    within(view.getByRole("navigation", { name: "Installed" })).getByRole("button", { name: "Installed tool" })
+  )
+  currentCrumb("Installed tool")
+  expect(
+    breadcrumb()
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+  ).toEqual(["Plugins"])
+})
+
+test("public home search shows server results without directory controls or bundled plugins", async () => {
   const marketplace: PluginMarketplaceEntry = {
     name: "openai-bundled",
     path: "/bundled/marketplace.json",
@@ -134,20 +400,32 @@ test("bundled plugins remain visible and searchable when Codex provides no hidde
       name
     }))
   }
-  pluginsStore.setState({ marketplaces: [marketplace] })
+  pluginsStore.setState({
+    marketplaces: [marketplace],
+    catalog: createPluginCatalogStore({
+      identity: async () => "account",
+      catalogPlugins: async () => ({ data: [], nextCursor: null }),
+      searchPlugins: async () => ({
+        data: [
+          { plugin: plugin("Public computer tool"), marketplaceName: "openai-curated-remote", marketplacePath: null }
+        ],
+        nextCursor: null
+      })
+    })
+  })
   const view = render(<PluginsPage cwd={null} active />)
-  const section = must(view.getByRole("heading", { name: "Bundled catalog" }).closest("section"), "bundled section")
-  expect(within(section).getByText("3", { exact: true })).toBeInTheDocument()
-  for (const name of ["codex-app-tools", "unified-computer-use", "browser"])
-    expect(within(section).getByRole("button", { name })).toBeInTheDocument()
+  expect(await view.findByText("No plugins found")).toBeInTheDocument()
   fireEvent.change(view.getByPlaceholderText("Search plugins"), { target: { value: "computer" } })
-  await waitFor(() => expect(view.queryByRole("button", { name: "codex-app-tools" })).not.toBeInTheDocument())
-  const results = must(
-    (await view.findByRole("heading", { name: "Bundled catalog" })).closest("section"),
-    "search results"
-  )
-  expect(within(results).getByRole("button", { name: "unified-computer-use" })).toBeInTheDocument()
-  expect(within(results).getByText("1", { exact: true })).toBeInTheDocument()
+  expect(await view.findByRole("button", { name: "Public computer tool" })).toBeVisible()
+  expect(view.queryByRole("heading", { name: "Bundled catalog" })).toBeNull()
+  expect(view.queryByRole("button", { name: "unified-computer-use" })).toBeNull()
+  expect(view.queryByRole("button", { name: "Public" })).toBeNull()
+  expect(view.queryByRole("button", { name: "Personal" })).toBeNull()
+
+  fireEvent.change(view.getByPlaceholderText("Search plugins"), { target: { value: "" } })
+  expect(view.getByRole("button", { name: "Public" })).toBeVisible()
+  expect(view.getByRole("button", { name: "Personal" })).toBeVisible()
+  expect(await view.findByText("No plugins found")).toBeInTheDocument()
 })
 
 test("plugin controls and skill scopes follow a language change without remounting the page", async () => {
@@ -181,6 +459,7 @@ test("plugin controls and skill scopes follow a language change without remounti
   })
   const view = render(<PluginsPage cwd={null} active />)
   expect(view.getByRole("button", { name: "Plugins" })).toHaveAttribute("aria-current", "page")
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   expect(view.getByPlaceholderText("Search plugins")).toBeDefined()
   expect(view.getByLabelText("Installed", { selector: "svg" })).toBeDefined()
   expect(view.getByRole("button", { name: "Installing" })).toBeDefined()
@@ -193,7 +472,7 @@ test("plugin controls and skill scopes follow a language change without remounti
   expect(view.getByPlaceholderText("搜索插件")).toBeDefined()
   expect(view.queryByPlaceholderText("openai/plugins 或 git@github.com:org/repo.git")).toBeNull()
   expect(view.getByRole("button", { name: "升级" })).toBeDefined()
-  expect(view.getByRole("button", { name: "添加插件市场" })).toBeDefined()
+  expect(view.getByRole("button", { name: "添加" })).toBeDefined()
   expect(view.getAllByRole("button", { name: "安装" })).toHaveLength(2)
   expect(view.getByLabelText("已安装", { selector: "svg" })).toBeDefined()
   expect(view.getByRole("button", { name: "正在安装" })).toBeDefined()
@@ -383,6 +662,7 @@ test("details read the selected source, retry failures, and preserve the catalog
     })
   pluginsStore.setState({ marketplaces: [marketplace], readPlugin: read })
   const view = render(<PluginsPage cwd={null} active />)
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   fireEvent.change(view.getByPlaceholderText("Search plugins"), { target: { value: "Source" } })
   fireEvent.click(view.getByRole("button", { name: "Source plugin" }))
   expect(await view.findByRole("alert")).toHaveTextContent("Source unavailable")
@@ -416,6 +696,7 @@ test("install controls do not open details, and detail actions follow refreshed 
   const toggle = vi.fn().mockResolvedValue(undefined)
   pluginsStore.setState({ marketplaces: [marketplace], readPlugin: read, install, uninstall, setPluginEnabled: toggle })
   const view = render(<PluginsPage cwd={null} active />)
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   fireEvent.click(view.getByRole("button", { name: "Install" }))
   expect(install).toHaveBeenCalledWith({ plugin: target, marketplace })
   expect(read).not.toHaveBeenCalled()
@@ -488,8 +769,16 @@ test("adding a marketplace retains the source after failure and closes only afte
     .mockRejectedValueOnce(new Error("Source offline"))
     .mockResolvedValueOnce({ marketplaceName: "example", alreadyAdded: false })
   pluginsStore.setState({ addMarketplace: add })
-  const view = render(<PluginsPage cwd={null} active />)
-  fireEvent.click(view.getByRole("button", { name: "Add a marketplace" }))
+  const create = vi.fn()
+  const view = render(<PluginsPage cwd={null} active onCreatePlugin={create} />)
+  fireEvent.click(view.getByRole("button", { name: "Add" }))
+  const menu = await view.findByRole("menu")
+  expect(within(menu).getAllByRole("menuitem")).toHaveLength(2)
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Create plugin" }))
+  expect(create).toHaveBeenCalledOnce()
+  await waitFor(() => expect(view.queryByRole("menu")).toBeNull())
+  fireEvent.click(view.getByRole("button", { name: "Add" }))
+  fireEvent.click(await view.findByRole("menuitem", { name: "Add a marketplace" }))
   const dialog = await view.findByRole("dialog")
   fireEvent.change(within(dialog).getByLabelText("Source"), { target: { value: "org/catalog" } })
   fireEvent.click(within(dialog).getByRole("button", { name: "Add marketplace" }))
@@ -501,11 +790,21 @@ test("adding a marketplace retains the source after failure and closes only afte
   expect(add).toHaveBeenLastCalledWith({ source: "org/catalog" })
 })
 
+test("the Skills toolbar opens skill creation from its own action", () => {
+  const createSkill = vi.fn()
+  const view = render(<PluginsPage cwd={null} active onCreateSkill={createSkill} />)
+  expect(view.queryByRole("button", { name: "Create skill" })).toBeNull()
+  fireEvent.click(view.getByRole("button", { name: "Skills" }))
+  fireEvent.click(view.getByRole("button", { name: "Create skill" }))
+  expect(createSkill).toHaveBeenCalledOnce()
+})
+
 test("load errors remain actionable from installed plugins and skills", () => {
   pluginsStore.setState({ pluginsError: "Catalog offline", skillsError: "Catalog offline" })
   const view = render(<PluginsPage cwd={null} active />)
   for (const name of ["Plugins", "Skills"]) {
     fireEvent.click(view.getByRole("button", { name }))
+    if (name === "Plugins") fireEvent.click(view.getByRole("button", { name: "Personal" }))
     expect(view.getByRole("alert")).toHaveTextContent("Catalog offline")
     expect(view.getByRole("button", { name: "Retry" })).toBeEnabled()
   }
@@ -800,6 +1099,7 @@ test("a marketplace error is confined to plugins and does not hide cached skills
     ]
   })
   const view = render(<PluginsPage cwd={null} active />)
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   expect(view.getByRole("alert")).toHaveTextContent("Remote catalog offline")
   fireEvent.click(view.getByRole("button", { name: "Skills" }))
   expect(view.queryByRole("alert")).toBeNull()
@@ -819,20 +1119,27 @@ test("remote failures retain local plugins and retry without hiding the director
     .mockRejectedValueOnce(new Error("Service unavailable"))
     .mockResolvedValueOnce({ data: [], nextCursor: null })
   pluginsStore.setState({
-    marketplaces: [local],
+    marketplaces: [local, { ...local, name: "openai-bundled", plugins: [plugin("Cached official plugin")] }],
     catalog: createPluginCatalogStore({
       identity: async () => "account",
-      catalogPlugins: browse,
+      catalogPlugins: async () => ({ data: [], nextCursor: null }),
+      browsePlugins: browse,
       searchPlugins: async () => ({ data: [], nextCursor: null })
     })
   })
   const view = render(<PluginsPage cwd={null} active />)
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   expect(view.getByRole("button", { name: "Local tool" })).toBeInTheDocument()
+  fireEvent.click(view.getByRole("button", { name: "Public" }))
   const alert = await view.findByRole("alert")
   expect(alert).toHaveTextContent("Service unavailable")
+  expect(view.queryByRole("button", { name: "Cached official plugin" })).toBeNull()
   fireEvent.click(within(alert).getByRole("button", { name: "Retry" }))
   await waitFor(() => expect(view.queryByRole("alert")).not.toBeInTheDocument())
   expect(browse).toHaveBeenCalledTimes(2)
+  expect(await view.findByText("No plugins found")).toBeVisible()
+  expect(view.queryByRole("button", { name: "Cached official plugin" })).toBeNull()
+  fireEvent.click(view.getByRole("button", { name: "Personal" }))
   expect(view.getByRole("button", { name: "Local tool" })).toBeInTheDocument()
 })
 

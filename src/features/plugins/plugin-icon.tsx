@@ -96,6 +96,24 @@ export function pluginIconSrc(name: string): string {
   return `#plugin-${ICON_NAMES[hash % ICON_NAMES.length]}`
 }
 
+export function PluginIconTile({
+  name,
+  info,
+  className = "size-9"
+}: {
+  name: string
+  info?: PluginSummary["interface"]
+  className?: string
+}) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background ${className}`}
+    >
+      <PluginIcon name={name} info={info} className="size-full object-contain" />
+    </span>
+  )
+}
+
 export function PluginIcon({
   name,
   info,

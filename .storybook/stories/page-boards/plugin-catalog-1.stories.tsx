@@ -10,5 +10,5 @@ const meta = preview.meta({
   title: "页面/负一屏/自定义/插件/目录布局/默认状态"
 })
 
-export const UnifiedCatalog = meta.story({ ...source.UnifiedCatalog.input, name: "插件与技能目录" })
+export const UnifiedCatalog = meta.story({ ...source.UnifiedCatalog.input, name: "公开与个人插件" })
 export const Narrow = meta.story({ ...source.Narrow.input, name: "窄窗口" })

@@ -1,7 +1,7 @@
 import { VibemonQuickReply, VibemonWindow } from "@alwith/module-auth/vibemon/react"
 import { isFormElicitation } from "@alwith/module-chat/client"
 import type { SessionSummary } from "@alwith/module-chat/client"
-import { exportDraft } from "@alwith/module-chat/conversation"
+import { type ComposerDraft, exportDraft, importDraft } from "@alwith/module-chat/conversation"
 import type { FormAction } from "@alwith/module-chat/conversation"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
@@ -32,9 +32,11 @@ import { AppStatusBar } from "../../src/features/layout/components/app-status-ba
 import { LeadingNavigation } from "../../src/features/layout/components/leading-navigation"
 import { MainSidebarLayout } from "../../src/features/layout/components/main-sidebar-layout"
 import { CommandPalette } from "../../src/features/palette/command-palette"
+import { pluginCreatorDraft } from "../../src/features/plugins/plugin-creator"
 import { PluginDetailPage } from "../../src/features/plugins/plugin-detail-page"
 import { PluginIconDefinitions } from "../../src/features/plugins/plugin-icon"
 import { PluginsPage } from "../../src/features/plugins/plugins-page"
+import { skillCreatorDraft } from "../../src/features/plugins/skill-creator"
 import { ArchivedChatsPage } from "../../src/features/sessions/archived-chats-page"
 import { SessionSidebar } from "../../src/features/sessions/session-sidebar"
 import { HotkeysDialog } from "../../src/features/settings/hotkeys-dialog"
@@ -42,6 +44,7 @@ import { SettingsPage } from "../../src/features/settings/settings-page"
 import { VibemonCenter } from "../../src/features/vibemon/vibemon-center"
 import { useWorkspace, WorkspaceHeaderContext } from "../../src/features/workspace/context"
 import { FileWorkspace } from "../../src/features/workspace/file-workspace"
+import i18n from "../../src/lib/i18n"
 import { useProviders } from "../../src/lib/use-providers"
 import { PROJECT_DIRECTORY } from "../fixtures/catalog"
 import { type ChatTransfer, openChatWindow, previewPreferences, resetChatWindow } from "../fixtures/chat-window"
@@ -176,9 +179,10 @@ export function ProductPreview({
       setPage("chat")
     })()
   }
-  const newChat = (directory?: string | null) => {
+  const newChat = (directory?: string | null, input?: ComposerDraft) => {
     void resetMainDraft(directory === undefined ? (session?.cwd ?? cwd) : directory)
       .then((target) => {
+        if (input) importDraft(DRAFT_SESSION_ID, input)
         setCwd(target)
         setSelectedId(null)
         setGeneration((value) => value + 1)
@@ -294,7 +298,7 @@ export function ProductPreview({
                   selectedId={selectedId}
                   onSelect={select}
                   onNewChat={() => newChat()}
-                  onNewProjectChat={newChat}
+                  onNewProjectChat={(directory) => newChat(directory)}
                   onSearch={() => setPaletteOpen(true)}
                   onOpenWindow={() => void openChatWindow()}
                   onOpenSettings={() => setPage("settings")}
@@ -338,6 +342,10 @@ export function ProductPreview({
                         cwd={cwd}
                         active
                         onOpenCatalog={() => setPage("plugins")}
+                        onCreatePlugin={() =>
+                          newChat(undefined, pluginCreatorDraft(i18n.t("plugins.createPrompt"), null))
+                        }
+                        onCreateSkill={() => newChat(undefined, skillCreatorDraft(i18n.t))}
                         extensions={{
                           active: page === "extensions",
                           onOpen: () => setPage("extensions"),
@@ -354,7 +362,7 @@ export function ProductPreview({
                     {page === "pluginDetail" && (
                       <>
                         <PluginIconDefinitions />
-                        <PluginDetailPage entry={pluginEntry(2)} onBack={() => setPage("plugins")} />
+                        <PluginDetailPage entry={pluginEntry(2)} onCatalog={() => setPage("plugins")} />
                       </>
                     )}
                     {page === "archives" && <ArchivedChatsPage />}

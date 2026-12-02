@@ -25,6 +25,60 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+test("the public homepage survives query cache eviction and keeps only the current account", async () => {
+  let identity = "first"
+  const requests: (string | null | undefined)[] = []
+  const store = createStore({
+    identity: async () => identity,
+    catalogPlugins: async () => page([], null),
+    searchPlugins: async () => page([], null),
+    browsePlugins: async ({ accountId } = {}) => {
+      requests.push(accountId)
+      return { ...page([], null), sections: [] }
+    }
+  })
+  const { loadHome, load, clear } = store.getState()
+  await Promise.all([loadHome(), loadHome()])
+  const firstHome = store.getState().home
+  for (let index = 0; index < 9; index++) await load(String(index), ["/other"])
+  clear()
+  await loadHome()
+  expect(store.getState().home).toBe(firstHome)
+  expect(requests).toEqual(["first"])
+  identity = "second"
+  await loadHome()
+  identity = "first"
+  await loadHome()
+  expect(requests).toEqual(["first", "second", "first"])
+})
+
+test("invalidating the public homepage aborts its in-flight request and discards late results", async () => {
+  let identity = "first"
+  const started = deferred<AbortSignal | undefined>()
+  const old = deferred<PluginSearchResponse>()
+  const second = { id: "second", title: "Second account", slug: null, entries: [] }
+  const store = createStore({
+    identity: async () => identity,
+    catalogPlugins: async () => page([], null),
+    searchPlugins: async () => page([], null),
+    browsePlugins: async ({ accountId, signal } = {}) => {
+      if (accountId === "second") return { ...page([], null), sections: [second] }
+      started.resolve(signal)
+      return old.promise
+    }
+  })
+  const { loadHome, clearHome } = store.getState()
+  const pending = loadHome()
+  const signal = await started.promise
+  identity = "second"
+  clearHome()
+  expect(signal?.aborted).toBe(true)
+  await loadHome()
+  old.resolve({ ...page([], null), sections: [] })
+  await pending
+  expect(store.getState().home?.sections).toEqual([second])
+})
+
 test("loads one page, deduplicates appended entries and reuses a visited query", async () => {
   const requests: unknown[] = []
   const api: Omit<PluginCatalogApi, "identity"> = {

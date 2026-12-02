@@ -10,7 +10,7 @@ import { createPluginsStore as createStore, installParams, type PluginsApi } fro
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }))
 
 function createPluginsStore(api: ReturnType<typeof fakeApi>) {
-  return createStore(api, api)
+  return createStore(api, api, async () => [])
 }
 
 function plugin(id: string, installed: boolean): PluginSummary {
@@ -163,6 +163,29 @@ describe("plugins store", () => {
       marketplacePath: "/m/marketplace.json",
       pluginName: "z"
     })
+  })
+
+  test("a stale installed snapshot is reread without installing twice or announcing success early", async () => {
+    const api = fakeApi()
+    const store = createPluginsStore(api)
+    await store.getState().refresh()
+    const marketplace = store.getState().marketplaces[0]
+    const readInstalled = api.installedPlugins
+    const stale = await readInstalled()
+    const fresh = deferred<Awaited<ReturnType<PluginsApi["installedPlugins"]>>>()
+    const installed = vi.spyOn(api, "installedPlugins").mockResolvedValueOnce(stale).mockReturnValueOnce(fresh.promise)
+    const install = vi.spyOn(api, "installPlugin")
+    const operation = store.getState().install({ plugin: plugin("beta", false), marketplace })
+    await vi.waitFor(() => expect(installed).toHaveBeenCalledTimes(2))
+    expect(store.getState().busyIds.beta).toBe("installing")
+    expect(toast.success).not.toHaveBeenCalled()
+    fresh.resolve(await readInstalled())
+    await operation
+    expect(install).toHaveBeenCalledOnce()
+    expect(installed).toHaveBeenCalledTimes(2)
+    expect(store.getState().installed.some(({ plugin }) => plugin.id === "beta")).toBe(true)
+    expect(store.getState().busyIds).toEqual({})
+    expect(toast.success).toHaveBeenCalledOnce()
   })
 
   test("uninstall drops the plugin from installed", async () => {

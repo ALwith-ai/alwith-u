@@ -11,3 +11,4 @@ const meta = preview.meta({
 })
 
 export const Marketplace = meta.story({ ...source.Marketplace.input, name: "插件市场" })
+export const CreatePlugin = meta.story({ ...source.CreatePlugin.input, name: "创建插件草稿" })
