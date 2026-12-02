@@ -1,4 +1,5 @@
 import { addPrompt, CodexClient, createSession } from "@alwith/module-chat/client"
+import { filterSlashCommands } from "@alwith/module-chat/completion-filter"
 import {
   Composer as SharedComposer,
   type ComposerProps,
@@ -358,7 +359,23 @@ async function slash(query = "/") {
   return input
 }
 
-test.each(["/", "输入框/命令", "正文/rev", "/rev", "/unmatched"])(
+test("command search matches titles, IDs and aliases at word boundaries", () => {
+  const commands = [
+    { name: "review", title: "Code Review", id: "inspect-diff", searchAliases: ["changes"], description: "audit" },
+    { name: "$figma:figma-generate-diagram" },
+    { name: "$figma-a-a-a-a" },
+    { name: "$alpha-alpha-alpha-alpha-alpha" }
+  ]
+  const names = (query: string) => filterSlashCommands(commands, query).map((item) => item.payload)
+  expect(names("cr")).toEqual(["review"])
+  expect(names("id")).toEqual(["review"])
+  expect(names("chang")).toEqual(["review"])
+  expect(names("audit")).toEqual([])
+  expect(names("rvw")).toEqual([])
+  expect(names("aaaaa")).toEqual(["$alpha-alpha-alpha-alpha-alpha"])
+})
+
+test.each(["/", "输入框 /命令", "正文 /rev", "/rev", "/unmatched"])(
   "Enter sends literal text with an open slash menu: %s",
   async (text) => {
     vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
@@ -371,7 +388,7 @@ test.each(["/", "输入框/命令", "正文/rev", "/rev", "/unmatched"])(
   }
 )
 
-test.each(["Please /rev", "帮我/rev", "First line\n/rev"])(
+test.each(["Please /rev", "帮我 /rev", "First line\n/rev"])(
   "slash completion replaces the query after prose: %s",
   async (text) => {
     vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
@@ -390,17 +407,17 @@ test("a skill selected after prose keeps its real invocation when switching edit
   vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
   const submit = vi.fn(async () => {})
   render(<Composer session={session} onSubmit={submit} />)
-  const input = await slash("帮我/dep")
+  const input = await slash("帮我 /dep")
   fireEvent.keyDown(input, { key: "ArrowDown" })
   fireEvent.keyDown(input, { key: "Enter" })
-  await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("帮我$deploy "))
+  await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("帮我 $deploy "))
   expect(screen.getByRole("textbox").querySelector("[data-inline-skill]")).toHaveTextContent("deploy")
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
-  await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: "帮我$deploy" }]))
+  await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: "帮我 $deploy" }]))
 })
 
-test.each(["https://example.com/rev", "src/rev", "/tmp/rev"])(
-  "URLs and paths do not open command completion: %s",
+test.each(["https://example.com/rev", "src/rev", "/tmp/rev", "帮我/rev", "(/rev"])(
+  "command completion requires the beginning of the draft or whitespace before the slash: %s",
   (text) => {
     render(<Composer session={session} />)
     const input = screen.getByRole("textbox") as HTMLTextAreaElement
@@ -411,6 +428,23 @@ test.each(["https://example.com/rev", "src/rev", "/tmp/rev"])(
       fireEvent.select(input)
     })
     expect(screen.queryByRole("listbox")).toBeNull()
+  }
+)
+
+test.each([" ", "\t", "\n", "　", ",", "，", "。", "@", "/", "\\", "🙂"])(
+  "typing %j after a command query closes the picker and preserves the draft",
+  async (separator) => {
+    vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
+    render(<Composer session={session} />)
+    const input = await slash("/rev")
+    const value = "/rev" + separator
+    fireEvent.change(input, { target: { value } })
+    act(() => {
+      input.setSelectionRange(value.length, value.length)
+      fireEvent.select(input)
+    })
+    expect(screen.queryByRole("listbox")).toBeNull()
+    expect(input).toHaveValue(value)
   }
 )
 
@@ -631,21 +665,53 @@ test("file completion shows the filename and keeps only one resource reference",
       capabilities: { _meta: { codex: { fuzzyFileSearch: true } } }
     }
   })
-  const search = vi
-    .spyOn(client, "fuzzyFileSearch")
-    .mockResolvedValue({
-      files: [
-        { root: "/tmp", path: "src/example.ts", file_name: "example.ts", match_type: "file", score: 1, indices: null }
-      ]
-    })
+  const search = vi.spyOn(client, "fuzzyFileSearch").mockResolvedValue({
+    files: [
+      { root: "/tmp", path: "src/example.ts", file_name: "example.ts", match_type: "file", score: 1, indices: null },
+      {
+        root: "/tmp",
+        path: "src/figma-figma-generate-diagram.ts",
+        file_name: "figma-figma-generate-diagram.ts",
+        match_type: "file",
+        score: 1,
+        indices: null
+      }
+    ]
+  })
   const submit = vi.fn(async () => {})
   try {
     render(<Composer session={session} onSubmit={submit} />)
     const input = screen.getByRole("textbox") as HTMLTextAreaElement
     act(() => input.focus())
+    fireEvent.change(input, { target: { value: "Read @aaaaa" } })
+    act(() => {
+      input.setSelectionRange(11, 11)
+      fireEvent.select(input)
+    })
+    await waitFor(() => expect(search).toHaveBeenCalledWith(expect.objectContaining({ query: "aaaaa" })))
+    await screen.findByText("没有匹配的文件")
+    expect(screen.queryByRole("option", { name: /diagram/ })).toBeNull()
     fireEvent.change(input, { target: { value: "Read @example" } })
     act(() => input.setSelectionRange(13, 13))
-    const option = await screen.findByRole("option", { name: /example.ts.*src\/example.ts/ })
+    const name = /example.ts.*src\/example.ts/
+    await screen.findByRole("option", { name })
+    for (const separator of ["，", "　", "/", "🙂"]) {
+      const value = "Read @example" + separator
+      fireEvent.change(input, { target: { value } })
+      act(() => {
+        input.setSelectionRange(value.length, value.length)
+        fireEvent.select(input)
+      })
+      expect(screen.queryByRole("listbox")).toBeNull()
+      expect(input).toHaveValue(value)
+      fireEvent.change(input, { target: { value: "Read @example" } })
+      act(() => {
+        input.setSelectionRange(13, 13)
+        fireEvent.select(input)
+      })
+      await screen.findByRole("option", { name })
+    }
+    const option = screen.getByRole("option", { name })
     expect(option.firstElementChild?.nextElementSibling).toHaveTextContent("example.ts")
     fireEvent.mouseDown(option)
     await waitFor(() => expect(input).toHaveValue("Read "))
