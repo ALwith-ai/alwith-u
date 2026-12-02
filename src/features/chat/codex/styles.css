@@ -1,5 +1,12 @@
 @import "@alwith/module-chat/styles.css";
 
+@media (max-width: 1024px), (max-height: 768px) {
+  [data-slot="dialog-content"]:has(> [data-stream-style="codexUI"] > .codex-patch-view) {
+    height: calc(100dvh - 64px);
+    max-width: min(1400px, calc(100% - 32px));
+  }
+}
+
 .chat-composer-toolbar > div > :last-child {
   container: composer-actions / inline-size;
 }
