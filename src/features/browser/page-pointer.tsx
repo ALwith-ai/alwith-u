@@ -1,6 +1,6 @@
 import { type DraftPort, RevisionDraft } from "@alwith/module-voice/chat"
 import { invoke } from "@tauri-apps/api/core"
-import { ArrowUp } from "lucide-react"
+import { ArrowUp, Loader2Icon } from "lucide-react"
 import { type CSSProperties, type PointerEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -108,9 +108,10 @@ function RemarkInput({
         size="icon-sm"
         className="rounded-full"
         aria-label={t("browser.pointSend")}
+        aria-busy={sending}
         disabled={sending || text.trim() === ""}
       >
-        <ArrowUp />
+        {sending ? <Loader2Icon className="animate-spin" /> : <ArrowUp />}
       </Button>
     </form>
   )

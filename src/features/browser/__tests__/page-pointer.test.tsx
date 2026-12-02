@@ -84,20 +84,30 @@ test("a remark goes to the browser's conversation and leaves pointing active", a
   clickPage(layer, { clientX: 150, clientY: 125 })
   const box = await screen.findByRole("textbox", { name: "说说这里要怎样" })
   expect(invoke).toHaveBeenLastCalledWith("cef_guest_point", { label: "guest-1", x: 0.15, y: 0.25, describe: true })
+  const sendButton = screen.getByRole("button", { name: "发送" })
+  const acceptance = Promise.withResolvers<string>()
+  prompt.mockReturnValueOnce(acceptance.promise)
   fireEvent.change(box, { target: { value: "改成蓝色" } })
-  fireEvent.submit(box.closest("form")!)
-  await waitFor(() => expect(box).not.toBeInTheDocument())
-  expect(prompt).toHaveBeenCalledWith("browser-chat", [
-    { type: "text", text: "改成蓝色" },
-    {
-      type: "resource",
-      resource: {
-        uri: "https://shop.example/",
-        mimeType: "text/plain",
-        text: "指着“Buy now”\npage: https://shop.example/\ntab: guest-1\nselector: css=#buy"
+  fireEvent.click(sendButton)
+  expect(sendButton).toBeDisabled()
+  expect(sendButton).toHaveAttribute("aria-busy", "true")
+  expect(sendButton.querySelector(".animate-spin")).toBeInTheDocument()
+  await waitFor(() =>
+    expect(prompt).toHaveBeenCalledExactlyOnceWith("browser-chat", [
+      { type: "text", text: "改成蓝色" },
+      {
+        type: "resource",
+        resource: {
+          uri: "https://shop.example/",
+          mimeType: "text/plain",
+          text: "指着“Buy now”\npage: https://shop.example/\ntab: guest-1\nselector: css=#buy"
+        }
       }
-    }
-  ])
+    ])
+  )
+  expect(sendButton.querySelector(".animate-spin")).toBeInTheDocument()
+  await act(async () => acceptance.resolve("message-1"))
+  expect(box).not.toBeInTheDocument()
   expect(useBrowserQuickChat.getState()).toMatchObject({ expanded: false, revealSessionId: null })
   expect(onClose).not.toHaveBeenCalled()
   expect(layer).toHaveFocus()
@@ -182,9 +192,13 @@ test("nothing is sent without words, and a failed remark stays to be sent again"
   expect(prepare).not.toHaveBeenCalled()
   prompt.mockRejectedValueOnce(new Error("offline"))
   fireEvent.change(box, { target: { value: "改成蓝色" } })
+  const sendButton = screen.getByRole("button", { name: "发送" })
   fireEvent.submit(box.closest("form")!)
+  expect(sendButton).toHaveAttribute("aria-busy", "true")
   await waitFor(() => expect(prompt).toHaveBeenCalledOnce())
-  await waitFor(() => expect(box).not.toBeDisabled())
+  await waitFor(() => expect(sendButton).toBeEnabled())
+  expect(sendButton).toHaveAttribute("aria-busy", "false")
+  expect(sendButton.querySelector(".animate-spin")).not.toBeInTheDocument()
   expect(box).toHaveValue("改成蓝色")
 })
 
