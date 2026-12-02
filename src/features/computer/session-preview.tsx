@@ -1,21 +1,34 @@
 import { commands, type ComputerPreview_Serialize, events } from "@alwith/module-computer/commands"
 import { isTauri } from "@tauri-apps/api/core"
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { useStore } from "zustand"
 
-import { client } from "@/lib/client"
 import { text } from "@/lib/text"
 
+import { floatingPendingComputerCalls, pendingComputerCalls } from "./pending-calls"
 import { ComputerPreviewCard } from "./preview-card"
 
-/** Ephemeral frames are scoped to a visible conversation, never added to its history. */
+// Native allows one subscription per webview. A delayed subscribe must not replace a newer one.
+let subscribing = Promise.resolve()
+
 export function SessionPreview({ sessionId }: { sessionId: string }) {
+  const desktop = isTauri()
+  const calls =
+    desktop && getCurrentWebviewWindow().label === "chat" ? floatingPendingComputerCalls : pendingComputerCalls
+  const pending = useStore(calls, (sessions) => sessions.includes(sessionId))
+  return desktop && pending ? <ActivePreview key={sessionId} sessionId={sessionId} /> : null
+}
+
+/** Ephemeral frames are scoped to a visible conversation, never added to its history. */
+function ActivePreview({ sessionId }: { sessionId: string }) {
   const [preview, setPreview] = useState<ComputerPreview_Serialize | null>(null)
   const [stopping, setStopping] = useState(false)
   useEffect(() => {
-    if (!isTauri()) return
     const subscriptionId = crypto.randomUUID()
     let disposed = false
+    let subscribed = false
     let unlisten: (() => void) | undefined
     const subscribe = async () => {
       unlisten = await events["computer:preview"].listen(({ payload }) => {
@@ -27,8 +40,14 @@ export function SessionPreview({ sessionId }: { sessionId: string }) {
         unlisten()
         return
       }
-      await commands.subscribe({ sessionId, subscriptionId })
-      if (disposed) await commands.unsubscribe({ subscriptionId })
+      const request = subscribing.then(async () => {
+        if (disposed) return
+        await commands.subscribe({ sessionId, subscriptionId })
+        if (disposed) await commands.unsubscribe({ subscriptionId })
+        else subscribed = true
+      })
+      subscribing = request.catch(() => {})
+      await request
     }
     void subscribe().catch((error: unknown) => {
       if (!disposed) toast.error(text(error))
@@ -36,14 +55,14 @@ export function SessionPreview({ sessionId }: { sessionId: string }) {
     return () => {
       disposed = true
       unlisten?.()
-      void commands.unsubscribe({ subscriptionId }).catch(() => {})
+      if (subscribed) void commands.unsubscribe({ subscriptionId }).catch(() => {})
     }
   }, [sessionId])
   if (preview?.activity.sessionId !== sessionId || preview.activity.phase === "idle") return null
   const stop = async () => {
     setStopping(true)
     try {
-      await client.cancel(sessionId)
+      await commands.stopSession({ sessionId })
     } catch (error) {
       toast.error(text(error))
     } finally {

@@ -3,6 +3,8 @@ import { defineApplicationTool } from "@alwith/module-chat/client"
 import { commands, isNativeError } from "@alwith/module-computer/commands"
 import { invoke } from "@tauri-apps/api/core"
 
+import { trackComputerCall } from "./pending-calls"
+
 const nativeComputerTool = Symbol("nativeComputerTool")
 
 type Definition = Pick<
@@ -35,11 +37,13 @@ export async function createComputerApplicationTools(
         const stop = () => void commands.stopSession({ sessionId }).catch(console.error)
         signal.addEventListener("abort", stop, { once: true })
         try {
-          const result = await invoke<ApplicationToolResult>("plugin:alwith-computer|call_application_tool", {
-            sessionId,
-            name,
-            arguments: args
-          })
+          const result = await trackComputerCall(sessionId, () =>
+            invoke<ApplicationToolResult>("plugin:alwith-computer|call_application_tool", {
+              sessionId,
+              name,
+              arguments: args
+            })
+          )
           signal.throwIfAborted()
           return result
         } catch (error) {

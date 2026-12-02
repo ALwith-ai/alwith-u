@@ -8,6 +8,7 @@ vi.mock("@alwith/module-computer/commands", async (importOriginal) => ({
 }))
 
 import { createComputerApplicationTools } from "../application-tools"
+import { pendingComputerCalls } from "../pending-calls"
 
 test("computer application tools preserve the native schema and route results to the requesting session", async () => {
   const schema = { type: "object", properties: { app: { type: "string" } }, required: ["app"] }
@@ -32,12 +33,17 @@ test("computer application tools preserve the native schema and route results to
   })
   expect(native.stopSession).not.toHaveBeenCalled()
 
-  native.invoke.mockRejectedValueOnce({ code: "disabled", message: "Enable computer use in Settings" })
-  expect(await tool.execute(args, context)).toEqual({
+  const failed = Promise.withResolvers<never>()
+  native.invoke.mockReturnValueOnce(failed.promise)
+  const pending = tool.execute(args, context)
+  expect(pendingComputerCalls.getState()).toEqual([context.sessionId])
+  failed.reject({ code: "disabled", message: "Enable computer use in Settings" })
+  expect(await pending).toEqual({
     isError: true,
     content: [{ type: "text", text: "Enable computer use in Settings" }],
     structuredContent: { code: "disabled", message: "Enable computer use in Settings" }
   })
+  expect(pendingComputerCalls.getState()).toEqual([])
 })
 
 test("a discovery failure during resume preserves the last successful driver tool contract", async () => {

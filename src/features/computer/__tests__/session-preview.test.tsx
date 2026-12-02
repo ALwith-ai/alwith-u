@@ -6,14 +6,19 @@ const native = vi.hoisted(() => ({
   subscribe: vi.fn<(request: { subscriptionId: string }) => Promise<unknown>>(),
   unsubscribe: vi.fn(),
   listen: vi.fn<(handler: (event: { payload: unknown }) => void) => Promise<() => void>>(),
+  stopSession: vi.fn(),
   cancel: vi.fn(),
+  stop: vi.fn(),
   focus: vi.fn(),
   unlisten: vi.fn()
 }))
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
 vi.mock("@alwith/module-computer/commands", () => ({
   commands: {
     focus: native.focus,
+    stopSession: native.stopSession,
+    stop: native.stop,
     subscribe: native.subscribe,
     unsubscribe: native.unsubscribe
   },
@@ -21,13 +26,16 @@ vi.mock("@alwith/module-computer/commands", () => ({
 }))
 vi.mock("@/lib/client", () => ({ client: { cancel: native.cancel } }))
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+import { pendingComputerCalls, trackComputerCall } from "../pending-calls"
 import { SessionPreview } from "../session-preview"
+
 beforeEach(() => {
   vi.resetAllMocks()
   native.subscribe.mockResolvedValue(undefined)
   native.unsubscribe.mockResolvedValue(undefined)
   native.listen.mockResolvedValue(native.unlisten)
-  native.cancel.mockResolvedValue(undefined)
+  native.stopSession.mockResolvedValue(undefined)
+  pendingComputerCalls.setState(["a", "b"], true)
 })
 afterEach(cleanup)
 async function emit(sessionId: string, phase: string, subscriptionId?: string, refreshing = false) {
@@ -87,7 +95,9 @@ test("queued panel cancels its own session without stopping global authority", a
   await emit("b", "queued")
   expect(screen.queryByRole("img")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.cancelQueue" }))
-  await waitFor(() => expect(native.cancel).toHaveBeenCalledExactlyOnceWith("b"))
+  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({ sessionId: "b" }))
+  expect(native.cancel).not.toHaveBeenCalled()
+  expect(native.stop).not.toHaveBeenCalled()
 })
 
 test("preview supports collapse, expansion and stopping from the enlarged view", async () => {
@@ -100,7 +110,42 @@ test("preview supports collapse, expansion and stopping from the enlarged view",
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.enlarge" }))
   expect(screen.getByRole("dialog")).toBeInTheDocument()
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "computer.preview.stop" }))
-  await waitFor(() => expect(native.cancel).toHaveBeenCalledExactlyOnceWith("a"))
+  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({ sessionId: "a" }))
+  expect(native.cancel).not.toHaveBeenCalled()
+  expect(native.stop).not.toHaveBeenCalled()
+})
+
+test("the preview follows this session's pending calls even when native retains the lease", async () => {
+  pendingComputerCalls.setState([], true)
+  render(<SessionPreview sessionId="a" />)
+  expect(native.subscribe).not.toHaveBeenCalled()
+
+  const other = Promise.withResolvers<void>()
+  const otherCall = trackComputerCall("b", () => other.promise)
+  expect(native.subscribe).not.toHaveBeenCalled()
+
+  const first = Promise.withResolvers<void>()
+  const second = Promise.withResolvers<void>()
+  let calls: Promise<void>[]
+  act(() => {
+    calls = [trackComputerCall("a", () => first.promise), trackComputerCall("a", () => second.promise)]
+  })
+  await emit("a", "active")
+  const subscriptionId = native.subscribe.mock.lastCall![0].subscriptionId
+  expect(screen.getByRole("img")).toBeInTheDocument()
+  await act(async () => {
+    first.resolve()
+    await calls[0]
+  })
+  expect(screen.getByRole("img")).toBeInTheDocument()
+  await act(async () => {
+    second.resolve()
+    await calls[1]
+  })
+  expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument()
+  expect(native.unsubscribe).toHaveBeenCalledWith({ subscriptionId })
+  other.resolve()
+  await otherCall
 })
 
 test("clicking the preview focuses its own session and observed revision", async () => {

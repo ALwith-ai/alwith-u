@@ -5,6 +5,8 @@ import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import type { EventCallback, EventName } from "@tauri-apps/api/event"
 import { expect, test, vi } from "vitest"
 
+import { floatingPendingComputerCalls, trackComputerCall } from "@/features/computer/pending-calls"
+
 import { type ChatEvents, RemoteChatClient, serveChatClient } from "../chat-window-client"
 import { DesktopCodexClient } from "../desktop-client"
 
@@ -12,6 +14,30 @@ const initialFiles = vi.hoisted(() => vi.fn())
 vi.mock("../initial-file-results", () => ({ initialFileResults: initialFiles }))
 const inputModes = vi.hoisted(() => ({ delete: vi.fn<(id: string) => Promise<void>>() }))
 vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: inputModes.delete }))
+
+test("floating chat receives in-flight computer calls when it opens and when they finish", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  const response = Promise.withResolvers<void>()
+  const call = trackComputerCall("computer-session", () => response.promise)
+  try {
+    await remote.connect()
+    expect(floatingPendingComputerCalls.getState()).toEqual(["computer-session"])
+    response.resolve()
+    await call
+    await vi.waitFor(() => expect(floatingPendingComputerCalls.getState()).toEqual([]))
+  } finally {
+    response.resolve()
+    await call
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+  }
+})
 
 test("floating authentication recovery logs in through main and reopens the same conversation", async () => {
   const fake = createFakeAgent()

@@ -1288,7 +1288,7 @@
       "queueTitle": "Waiting for computer",
       "active": "Using computer",
       "queued": "Waiting for computer · Position {{position}}",
-      "stop": "Stop",
+      "stop": "Stop computer use",
       "cancelQueue": "Cancel queue",
       "expand": "Expand preview",
       "collapse": "Collapse preview",
