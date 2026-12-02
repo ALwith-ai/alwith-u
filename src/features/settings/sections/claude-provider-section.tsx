@@ -131,9 +131,7 @@ export function ClaudeProviderSection({
               aria-busy={running}
               onClick={() => void run(claudeLogin, snapshot.revision)}
             >
-              <span data-icon="inline-start" className="flex size-4 shrink-0 items-center justify-center">
-                {running && <Spinner />}
-              </span>
+              {running && <Spinner data-icon="inline-start" />}
               <span>{t("provider.subscription.signIn")}</span>
             </Button>
           </Empty>

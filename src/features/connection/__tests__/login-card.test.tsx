@@ -30,6 +30,7 @@ test.each(["connection.signIn", "connection.signInDevice"])(
     )
     render(<LoginCard methods={methods} signIn={signIn} />)
     const button = screen.getByRole("button", { name: label })
+    expect(button.querySelector('[data-icon="inline-start"]')).toBeNull()
     fireEvent.click(button)
     expect(button).toHaveAttribute("aria-busy", "true")
     expect(button).toHaveTextContent(label)
@@ -39,6 +40,7 @@ test.each(["connection.signIn", "connection.signInDevice"])(
     expect(signIn).toHaveBeenCalledOnce()
     await act(async () => finish())
     expect(button).toHaveAttribute("aria-busy", "false")
+    expect(button.querySelector('[data-icon="inline-start"]')).toBeNull()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
     for (const action of screen.getAllByRole("button")) expect(action).toBeEnabled()
   }

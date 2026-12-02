@@ -69,9 +69,7 @@ export function LoginCard({
             aria-busy={busy === method.methodId}
             onClick={() => (method.methodId === "api-key" ? setApiKeyOpen(true) : void login(method.methodId))}
           >
-            <span data-icon="inline-start" className="flex size-4 shrink-0 items-center justify-center">
-              {busy === method.methodId && <Spinner />}
-            </span>
+            {busy === method.methodId && <Spinner data-icon="inline-start" />}
             <span>{methodLabel(method, t)}</span>
           </Button>
         ))}

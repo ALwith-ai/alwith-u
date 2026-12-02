@@ -47,13 +47,17 @@ test("signed out, the card offers the browser sign-in and waits for it", async (
   expect(view.container).toContainOneByText("Use your Claude Pro or Max plan.")
   expect(view.queryByRole("button", { name: "Sign out" })).toBeNull()
   expect(providers.claudeUsage).not.toHaveBeenCalled()
-  fireEvent.click(view.getByRole("button", { name: "Sign in with Claude" }))
+  const button = view.getByRole("button", { name: "Sign in with Claude" })
+  expect(button.querySelector('[data-icon="inline-start"]')).toBeNull()
+  fireEvent.click(button)
   expect(providers.claudeLogin).toHaveBeenCalledExactlyOnceWith(4)
   expect(view.container).toContainOneByText("Waiting for the browser…")
   // The spinner is part of the name while the browser is awaited.
   expect(view.getByRole("button", { name: /Sign in with Claude/ })).toBeDisabled()
+  expect(view.getByRole("status", { name: "Loading" })).toBeInTheDocument()
   await act(async () => pending.resolve(applied(5)))
   expect(view.getByRole("button", { name: "Sign in with Claude" })).toBeEnabled()
+  expect(button.querySelector('[data-icon="inline-start"]')).toBeNull()
 })
 
 test("signed in, the card names the account and plan, lists each limit and signs out", async () => {
