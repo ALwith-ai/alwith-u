@@ -147,6 +147,7 @@
   "patchedDependencies": {
     "vite@8.4.0": "patches/vite@8.4.0.patch",
     "@nyssance/cef-rs@158.0.26": "patches/@nyssance%2Fcef-rs@158.0.26.patch",
+    "@nyssance/tauri-runtime-cef@158.1.4": "patches/@nyssance%2Ftauri-runtime-cef@158.1.4.patch",
   },
   "overrides": {
     "effect": "^4.0.6",

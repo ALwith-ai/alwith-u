@@ -356,6 +356,125 @@ describe("browser chrome", () => {
     )
   })
 
+  test.skipIf(process.platform !== "darwin")(
+    "native editing shortcuts reach the focused guest editor once",
+    async () => {
+      const { target } = await a("browser_open", { url: `${origin}/edit` })
+      const guest = async (expression: string) => (await a("browser_evaluate", { target, expression })).result
+      const draftState = (name: string) => guest(`document.querySelector('#draft').dataset.${name}`)
+      const pressEdit = async (key: string) => {
+        await waitFor(async () => {
+          try {
+            await rpc("press", { window: "main", key: `Meta+${key}`, completion: "native" })
+            return true
+          } catch (error) {
+            // Hasgard may observe the preceding modifier before macOS processes its key-up.
+            if (String(error).includes("modifiers remain held") && String(error).includes('"injected":false'))
+              return false
+            throw error
+          }
+        }, "Command remained held")
+      }
+      try {
+        // Cancel the clipboard events after observing them so the fixture never uses their data.
+        await guest(`(() => {
+        const draft = document.querySelector('#draft')
+        draft.value = 'draft text'
+        for (const type of ['cut', 'copy', 'paste']) {
+          draft.dataset[type] = '0'
+          draft.addEventListener(type, (event) => {
+            event.preventDefault()
+            if (event.isTrusted) draft.dataset[type] = String(Number(draft.dataset[type]) + 1)
+          })
+        }
+        draft.addEventListener('keydown', (event) => {
+          if (event.metaKey && event.code === draft.dataset.block) {
+            event.preventDefault()
+            draft.dataset.blocked = event.code
+          }
+        })
+        return true
+      })()`)
+        const [x, y] = await guest(`(() => {
+        const box = document.querySelector('#draft').getBoundingClientRect()
+        return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)]
+      })()`)
+        for (const type of ["mousePressed", "mouseReleased"])
+          await a("browser_cdp", {
+            target,
+            method: "Input.dispatchMouseEvent",
+            params: { type, x, y, button: "left", clickCount: 1 }
+          })
+        assert.equal(await guest("document.activeElement.id"), "draft")
+        await guest("document.activeElement.setSelectionRange(3, 3); true")
+        await pressEdit("a")
+        await waitFor(
+          async () =>
+            (await guest(
+              "document.activeElement.selectionStart === 0 && document.activeElement.selectionEnd === 10"
+            )) === true,
+          "Select all did not reach the page"
+        )
+        for (const [key, type] of [
+          ["c", "copy"],
+          ["v", "paste"],
+          ["x", "cut"]
+        ] as const) {
+          await pressEdit(key)
+          await waitFor(async () => (await draftState(type)) === "1", `No native ${type}`)
+          const code = `Key${key.toUpperCase()}`
+          await guest(`document.activeElement.dataset.block = '${code}'`)
+          await pressEdit(key)
+          await waitFor(async () => (await draftState("blocked")) === code, `The page could not cancel ${type}`)
+          assert.equal(await draftState(type), "1")
+        }
+
+        await guest(`(() => {
+        const draft = document.querySelector('#draft')
+        const frame = document.createElement('iframe')
+        frame.id = 'next-editor'
+        frame.srcdoc = '<input value="other text">'
+        frame.addEventListener('load', () => {
+          const next = frame.contentDocument.querySelector('input')
+          next.dataset.paste = '0'
+          next.addEventListener('paste', (event) => {
+            event.preventDefault()
+            next.dataset.paste = String(Number(next.dataset.paste) + 1)
+          })
+          draft.addEventListener('keydown', (event) => {
+            if (event.metaKey && event.code === 'KeyV') {
+              next.focus()
+              next.setSelectionRange(2, 2)
+            }
+          })
+          draft.dataset.focusTestReady = 'true'
+        }, { once: true })
+        document.body.append(frame)
+        return true
+      })()`)
+        await waitFor(async () => (await draftState("focusTestReady")) === "true", "The next editor did not load")
+        await pressEdit("v")
+        await waitFor(async () => (await guest("document.activeElement.id")) === "next-editor", "Focus did not move")
+        await pressEdit("a")
+        await waitFor(
+          async () =>
+            (await guest(`(() => {
+          const next = document.querySelector('#next-editor').contentDocument.activeElement
+          return next.selectionStart === 0 && next.selectionEnd === next.value.length
+        })()`)) === true,
+          "Select all did not reach the new editor"
+        )
+        assert.equal(
+          await guest("document.querySelector('#next-editor').contentDocument.querySelector('input').dataset.paste"),
+          "0",
+          "The pending paste reached a different frame"
+        )
+      } finally {
+        await a("browser_close", { target })
+      }
+    }
+  )
+
   test("a text field gets an editing menu, and a menu left alone goes away", async () => {
     await evaluate(
       "document.querySelector('#draft').value = 'draft text'; document.querySelector('#draft').select(); true"
