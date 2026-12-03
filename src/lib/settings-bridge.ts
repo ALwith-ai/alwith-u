@@ -4,12 +4,12 @@
 // two windows talk over events, as ALwith Desktop's windows do.
 
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
-import type { AccountReadResponse, RateLimitSnapshot } from "@alwith/module-chat/client"
+import type { AccountReadResponse, PendingAction, RateLimitSnapshot } from "@alwith/module-chat/client"
 import { emitTo, listen } from "@tauri-apps/api/event"
 import * as React from "react"
 import { toast } from "sonner"
 
-import type { PendingAction } from "@alwith/module-chat/client"
+import type { ResetCreditAttempt, ResetCreditOutcome, ResetCredits } from "./codex-rate-limit-reset"
 
 export type SettingsEvents = { listen: typeof listen; emitTo: typeof emitTo }
 const nativeEvents: SettingsEvents = { listen, emitTo }
@@ -21,7 +21,11 @@ export type SettingsAgent = {
   actions: PendingAction[]
 } | null
 /** `null` while the agent is not connected or does not expose the account methods. */
-export type SettingsAccount = { account: AccountReadResponse; rateLimits: RateLimitSnapshot | null } | null
+export type SettingsAccount = {
+  account: AccountReadResponse
+  rateLimits: RateLimitSnapshot | null
+  resetCredits?: ResetCredits | null
+} | null
 
 const REQUEST_AGENT = "settings:request-agent"
 const AGENT = "settings:agent"
@@ -35,8 +39,9 @@ type AuthRequest = { id: string } & (
   | { action: "login"; methodId: string; extra: Record<string, unknown> }
   | { action: "logout" }
   | { action: "respond"; actionId: string; answer: acp.RequestPermissionResponse | acp.CreateElicitationResponse }
+  | { action: "reset-rate-limits"; attempt: ResetCreditAttempt }
 )
-type AuthResult = { id: string; error: string | null }
+type AuthResult = { id: string; error: string | null; resetOutcome?: ResetCreditOutcome }
 const ACCOUNT_ERROR = "settings:account-error"
 
 /** Main window: answers the settings window's requests. */
@@ -47,6 +52,7 @@ export function serveSettingsBridge(
     logout: () => Promise<void>
     login: (methodId: string, extra: Record<string, unknown>) => Promise<void>
     respond: (actionId: string, answer: acp.RequestPermissionResponse | acp.CreateElicitationResponse) => void
+    resetRateLimits: (attempt: ResetCreditAttempt) => Promise<ResetCreditOutcome>
     /** Account + rate limits from the agent; `null` when unavailable. */
     account: () => Promise<SettingsAccount>
     /** Rolling rate-limit updates; the callback receives each snapshot. */
@@ -65,7 +71,9 @@ export function serveSettingsBridge(
   let lastAccount: SettingsAccount = null
   let revision = 0
   let disposed = false
-  const publishAccount = async () => {
+  let changingAccount = 0
+  let resetting = false
+  const publishAccount = async (invalidateResetCredits = false) => {
     const current = ++revision
     try {
       const account = await options.account()
@@ -74,6 +82,10 @@ export function serveSettingsBridge(
       await emitTo("settings", ACCOUNT, lastAccount)
     } catch (error) {
       if (disposed || current !== revision) return
+      if (invalidateResetCredits && lastAccount?.resetCredits) {
+        lastAccount = { ...lastAccount, resetCredits: null }
+        await emitTo("settings", ACCOUNT, lastAccount)
+      }
       await emitTo("settings", ACCOUNT_ERROR, error instanceof Error ? error.message : String(error))
     }
   }
@@ -90,7 +102,17 @@ export function serveSettingsBridge(
       AUTH_REQUEST,
       ({ payload: request }) =>
         void (async () => {
+          const changesAccount = request.action === "login" || request.action === "logout"
+          const resetsLimits = request.action === "reset-rate-limits"
+          let admitted = false
           try {
+            if ((resetting && (resetsLimits || changesAccount)) || (resetsLimits && changingAccount > 0)) {
+              throw new Error("A Codex account operation is in progress")
+            }
+            if (changesAccount) changingAccount++
+            if (resetsLimits) resetting = true
+            admitted = true
+            let resetOutcome: ResetCreditOutcome | undefined
             switch (request.action) {
               case "login":
                 await options.login(request.methodId, request.extra)
@@ -103,18 +125,28 @@ export function serveSettingsBridge(
               case "respond":
                 options.respond(request.actionId, request.answer)
                 break
+              case "reset-rate-limits":
+                try {
+                  resetOutcome = await options.resetRateLimits(request.attempt)
+                } finally {
+                  await publishAccount(true)
+                }
+                break
             }
-            if (request.action === "login" || request.action === "logout") {
+            if (changesAccount) {
               void Promise.all([emitTo("main", ACCOUNT_CHANGED, null), emitTo("chat", ACCOUNT_CHANGED, null)]).catch(
                 (error: unknown) => console.error("Account change notification failed", error)
               )
             }
-            await emitTo("settings", AUTH_RESULT, { id: request.id, error: null } satisfies AuthResult)
+            await emitTo("settings", AUTH_RESULT, { id: request.id, error: null, resetOutcome } satisfies AuthResult)
           } catch (error) {
             await emitTo("settings", AUTH_RESULT, {
               id: request.id,
               error: error instanceof Error ? error.message : String(error)
             } satisfies AuthResult)
+          } finally {
+            if (admitted && changesAccount) changingAccount--
+            if (admitted && resetsLimits) resetting = false
           }
         })()
     )
@@ -185,7 +217,7 @@ export function useSettingsAgent(): SettingsAgent | undefined {
 }
 
 /** Settings window: asks the main window to sign out of Codex. */
-async function requestAuth(request: AuthRequest, { listen, emitTo }: SettingsEvents): Promise<void> {
+async function requestAuth(request: AuthRequest, { listen, emitTo }: SettingsEvents): Promise<AuthResult> {
   let resolve!: (result: AuthResult) => void
   const promise = new Promise<AuthResult>((done) => {
     resolve = done
@@ -195,21 +227,34 @@ async function requestAuth(request: AuthRequest, { listen, emitTo }: SettingsEve
   })
   try {
     await emitTo("main", AUTH_REQUEST, request)
-    const { error } = await promise
-    if (error !== null) throw new Error(error)
+    const result = await promise
+    if (result.error !== null) throw new Error(result.error)
+    return result
   } finally {
     stop()
   }
 }
 
 export function createSettingsAuthClient(events: SettingsEvents) {
+  const auth = async (request: AuthRequest): Promise<void> => {
+    await requestAuth(request, events)
+  }
   return {
-    requestSignOut: () => requestAuth({ id: crypto.randomUUID(), action: "logout" }, events),
+    requestSignOut: () => auth({ id: crypto.randomUUID(), action: "logout" }),
     requestSignIn: (methodId: string, extra: Record<string, unknown>) =>
-      requestAuth({ id: crypto.randomUUID(), action: "login", methodId, extra }, events),
+      auth({ id: crypto.randomUUID(), action: "login", methodId, extra }),
     requestActionResponse: (actionId: string, answer: acp.RequestPermissionResponse | acp.CreateElicitationResponse) =>
-      requestAuth({ id: crypto.randomUUID(), action: "respond", actionId, answer }, events)
+      auth({ id: crypto.randomUUID(), action: "respond", actionId, answer }),
+    requestResetRateLimits: async (attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> => {
+      const { resetOutcome } = await requestAuth(
+        { id: crypto.randomUUID(), action: "reset-rate-limits", attempt },
+        events
+      )
+      if (resetOutcome === undefined) throw new Error("Codex usage reset returned no outcome")
+      return resetOutcome
+    }
   }
 }
 
-export const { requestSignOut, requestSignIn, requestActionResponse } = createSettingsAuthClient(nativeEvents)
+export const { requestSignOut, requestSignIn, requestActionResponse, requestResetRateLimits } =
+  createSettingsAuthClient(nativeEvents)

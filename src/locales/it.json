@@ -195,6 +195,12 @@
     "explorerHiddenDescription": "Mostra file e cartelle nascosti il cui nome inizia con un punto (.)"
   },
   "usage": {
+    "reset": {
+      "full": "Ripristino completo",
+      "redeem": "Ripristina",
+      "confirm": "Usare un credito di ripristino per l’account ChatGPT attuale?",
+      "redeeming": "Ripristino in corso…"
+    },
     "usage": "Utilizzo",
     "resetsAt": "Si azzera {{time}}",
     "notSignedIn": "Non connesso",

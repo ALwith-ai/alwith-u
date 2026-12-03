@@ -194,6 +194,12 @@
     "explorerHiddenDescription": "Afficher les fichiers et dossiers cachés dont le nom commence par un point (.)"
   },
   "usage": {
+    "reset": {
+      "full": "Réinitialisation complète",
+      "redeem": "Réinitialiser",
+      "confirm": "Utiliser un crédit de réinitialisation pour le compte ChatGPT actuel ?",
+      "redeeming": "Réinitialisation…"
+    },
     "usage": "Utilisation",
     "resetsAt": "Réinitialisation {{time}}",
     "notSignedIn": "Non connecté",

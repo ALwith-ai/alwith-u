@@ -193,6 +193,12 @@
     "explorerHiddenDescription": "Versteckte Dateien und Ordner anzeigen, deren Namen mit einem Punkt (.) beginnen"
   },
   "usage": {
+    "reset": {
+      "full": "Vollständige Zurücksetzung",
+      "redeem": "Zurücksetzen",
+      "confirm": "Ein Guthaben zum Zurücksetzen der Limits für das aktuelle ChatGPT-Konto verwenden?",
+      "redeeming": "Wird zurückgesetzt…"
+    },
     "usage": "Nutzung",
     "resetsAt": "Zurücksetzung {{time}}",
     "notSignedIn": "Nicht angemeldet",

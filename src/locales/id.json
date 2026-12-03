@@ -188,6 +188,12 @@
     "explorerHiddenDescription": "Tampilkan file dan direktori tersembunyi yang namanya diawali titik (.)"
   },
   "usage": {
+    "reset": {
+      "full": "Reset penuh",
+      "redeem": "Reset",
+      "confirm": "Gunakan satu kredit reset untuk akun ChatGPT saat ini?",
+      "redeeming": "Mereset…"
+    },
     "usage": "Penggunaan",
     "resetsAt": "Atur ulang {{time}}",
     "notSignedIn": "Belum masuk",

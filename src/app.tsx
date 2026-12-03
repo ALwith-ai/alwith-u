@@ -85,6 +85,7 @@ import {
 import { serveChatClient } from "@/lib/chat-window-client"
 import { useMainWindowSurface } from "@/lib/chat-window-state"
 import { client, markRead, useApp, useSession, watchRunStates } from "@/lib/client"
+import { rateLimitResetClient, resetCreditsOf } from "@/lib/codex-rate-limit-reset"
 import { prepareLauncher, serveLauncher, summonLauncher } from "@/lib/launcher-window"
 import { watchForNotifications } from "@/lib/notifications"
 import { type Preferences, savePreference } from "@/lib/preferences"
@@ -586,13 +587,27 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
         pluginsStore.getState().catalog.getState().clearHome()
       },
       respond: (actionId, answer) => client.respond(actionId, answer),
+      resetRateLimits: async ({ accountKey, ...attempt }) => {
+        const resetClient = rateLimitResetClient(client)
+        if (!resetClient) throw new Error("Codex usage reset is unavailable")
+        const [account, usage] = await Promise.all([client.readAccount(), resetClient.readRateLimitsResponse()])
+        if (resetCreditsOf(account, usage)?.accountKey !== accountKey) throw new Error("The ChatGPT account changed")
+        return (await resetClient.consumeRateLimitResetCredit(attempt)).outcome
+      },
       account: async () => {
         if (client.state.connection !== "ready" || !hasAccount(client.state.agent)) return null
-        const [account, rateLimits] = await Promise.all([
-          client.readAccount(),
-          client.readRateLimits().catch(() => null)
-        ])
-        return { account, rateLimits }
+        const account = client.readAccount()
+        const resetClient = rateLimitResetClient(client)
+        if (resetClient) {
+          const [identity, usage] = await Promise.all([account, resetClient.readRateLimitsResponse().catch(() => null)])
+          return {
+            account: identity,
+            rateLimits: usage?.rateLimits ?? null,
+            resetCredits: usage ? resetCreditsOf(identity, usage) : null
+          }
+        }
+        const [identity, rateLimits] = await Promise.all([account, client.readRateLimits().catch(() => null)])
+        return { account: identity, rateLimits }
       },
       onRateLimits: (listener) => client.onRateLimits(listener)
     })

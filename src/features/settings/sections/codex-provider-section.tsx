@@ -15,6 +15,7 @@ import { ActionCard } from "@/features/chat/action-card"
 import { LoginCard } from "@/features/connection/login-card"
 import {
   requestActionResponse,
+  requestResetRateLimits,
   requestSignIn,
   requestSignOut,
   type SettingsAccount,
@@ -22,6 +23,7 @@ import {
   useSettingsAgent
 } from "@/lib/settings-bridge"
 
+import { CodexUsageReset } from "./codex-usage-reset"
 import { SettingGroup, SettingLabel } from "./shared"
 
 /** Desktop's `UsageLimitRow`: label, a long bar, "n% remaining", then the reset time under it. */
@@ -165,6 +167,14 @@ export function CodexProviderSection() {
               .finally(() => setSigningOut(false))
           }}
         />
+        {account?.resetCredits && (
+          <CodexUsageReset
+            key={account.resetCredits.accountKey}
+            credits={account.resetCredits}
+            disabled={agent == null || signingOut}
+            redeem={requestResetRateLimits}
+          />
+        )}
         {account != null && !account.account.account && agent && (
           <LoginCard methods={agent.authMethods} signIn={requestSignIn} />
         )}

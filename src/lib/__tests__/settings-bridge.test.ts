@@ -56,9 +56,18 @@ test("settings authenticates through main and refreshes the account after login 
       respond: (id, answer) => {
         calls.push([id, answer])
       },
+      resetRateLimits: (attempt) => {
+        calls.push(attempt)
+        return Promise.resolve("reset")
+      },
       account: () =>
         Promise.resolve({
-          account: { account: signedIn ? { type: "apiKey" } : null, requiresOpenaiAuth: true, workspaceRouting: null, userId: null },
+          account: {
+            account: signedIn ? { type: "apiKey" } : null,
+            requiresOpenaiAuth: true,
+            workspaceRouting: null,
+            userId: null
+          },
           rateLimits: null
         }),
       onRateLimits: () => () => {}
@@ -74,6 +83,15 @@ test("settings authenticates through main and refreshes the account after login 
   })
   await client.requestActionResponse("request-1", { action: "accept" })
   expect(calls[1]).toEqual(["request-1", { action: "accept" }])
+  const attempt = { accountKey: "test-account", idempotencyKey: "one-attempt", creditId: "credit-1" }
+  const start = bus.messages.length
+  await expect(client.requestResetRateLimits(attempt)).resolves.toBe("reset")
+  expect(calls[2]).toEqual(attempt)
+  expect(bus.messages.slice(start).map(({ event }) => event)).toEqual([
+    "settings:auth-request",
+    "settings:account",
+    "settings:auth-result"
+  ])
   await client.requestSignOut()
   expect(signedIn).toBe(false)
   expect(bus.count("settings:auth-result")).toBe(0)
@@ -95,6 +113,7 @@ test("overlapping requests match their own results and errors release listeners"
           finish.set(method, () => (method === "bad" ? reject(new Error("Login rejected")) : resolve()))
         }),
       respond: () => {},
+      resetRateLimits: () => Promise.resolve("noCredit"),
       account: () => Promise.resolve(null),
       onRateLimits: () => () => {}
     },

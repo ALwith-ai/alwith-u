@@ -544,6 +544,18 @@
     "remaining": "剩余 {{percent}}%",
     "used": "已用 {{percent}}%",
     "resetsAt": "{{time}} 重置",
+    "reset": {
+      "title": "使用限额重置",
+      "description": "使用一次重置额度，可恢复 Codex 的 5 小时限额、每周限额，或同时恢复两者。",
+      "available": "可用 {{count}} 次",
+      "full": "完全重置",
+      "expires": "将于 {{time}} 到期",
+      "redeem": "重置",
+      "confirm": "为当前 ChatGPT 账户使用一次重置额度？",
+      "redeeming": "正在重置…",
+      "nothingToReset": "当前使用限额已满。",
+      "noCredit": "当前没有可用的重置额度。"
+    },
     "windowHours": "{{count}} 小时",
     "windowDays": "{{count}} 天",
     "notSignedIn": "未登录",

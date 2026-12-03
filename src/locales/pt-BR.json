@@ -195,6 +195,12 @@
     "explorerHiddenDescription": "Mostrar arquivos e pastas ocultos cujos nomes começam com um ponto (.)"
   },
   "usage": {
+    "reset": {
+      "full": "Redefinição completa",
+      "redeem": "Redefinir",
+      "confirm": "Usar um crédito de redefinição para a conta atual do ChatGPT?",
+      "redeeming": "Redefinindo…"
+    },
     "usage": "Uso",
     "resetsAt": "Reinicia {{time}}",
     "notSignedIn": "Não conectado",
