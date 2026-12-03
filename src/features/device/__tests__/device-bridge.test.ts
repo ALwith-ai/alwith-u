@@ -3,6 +3,8 @@ import { emit } from "@tauri-apps/api/event"
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
 import { afterEach, expect, test, vi } from "vitest"
 
+import { devicePresentation } from "../presentation"
+
 afterEach(() => {
   clearMocks()
   Reflect.deleteProperty(globalThis, "isTauri")
@@ -42,4 +44,13 @@ test("subscription failures are surfaced to the pane", async () => {
   const stop = deviceBridge("a").subscribe(vi.fn(), error)
   await vi.waitFor(() => expect(error).toHaveBeenCalledWith(failure))
   stop()
+})
+
+test("the panel's native view receives readable errors from rejected device commands", async () => {
+  const failure = { code: "failed", message: "Simulator display connection timed out" }
+  mockIPC(() => Promise.reject(failure))
+  const native = devicePresentation(deviceBridge("a")).bridge.nativeView!
+  const rejected = native.supported("ios")
+  await expect(rejected).rejects.toMatchObject({ message: failure.message, cause: failure })
+  await expect(rejected.catch(String)).resolves.toContain(failure.message)
 })
