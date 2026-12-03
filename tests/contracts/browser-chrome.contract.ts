@@ -3,7 +3,16 @@ import assert from "node:assert/strict"
 
 import { afterAll, afterEach, beforeAll, describe, test } from "vitest"
 
-import { type BrowserTools, conversations, ipc, reportFailure, requireBrowserFixture, ui, waitFor } from "./lib/app"
+import {
+  type BrowserTools,
+  conversations,
+  ipc,
+  reportFailure,
+  requireBrowserFixture,
+  rpc,
+  ui,
+  waitFor
+} from "./lib/app"
 
 // 1x1 red PNG.
 const icon = Buffer.from(
@@ -309,19 +318,28 @@ describe("browser chrome", () => {
     addressBeforeMenu = await shownAddress()
     const [linkX, linkY] = await rightClick("#next")
     await waitFor(async () => String(await menuItems()).includes("copy:"), "No context menu for a link")
-    // A page that can be pointed at offers that first, then what belongs to the link.
     assert.deepEqual(JSON.parse(String(await menuItems())).slice(0, 3), ["say", `open:${origin}/b`, `copy:${origin}/b`])
-    const placed = JSON.parse(
-      String(
-        await panel(
-          `const surface = panel.querySelector('embed').getBoundingClientRect(); const menu = document.querySelector('span[data-slot=dropdown-menu-trigger]').getBoundingClientRect(); return JSON.stringify([menu.left - surface.left, menu.top - surface.top])`
-        )
-      )
-    )
-    assert.ok(
-      Math.abs(placed[0] - linkX) <= 1 && Math.abs(placed[1] - linkY) <= 1,
-      `The menu is not where the user pointed: ${String(placed)} for ${linkX},${linkY}`
-    )
+    const placement = () =>
+      panel(`
+        const surface = panel.querySelector('embed').getBoundingClientRect();
+        const anchor = document.querySelector('span[data-slot=dropdown-menu-trigger]').getBoundingClientRect();
+        return [anchor.left, anchor.top, surface.left, surface.top]
+      `)
+    const [left, top, surfaceLeft, surfaceTop] = await placement()
+    assert.ok(Math.abs(left - surfaceLeft - linkX) <= 1 && Math.abs(top - surfaceTop - linkY) <= 1)
+    // Move the workspace after opening the menu so CDP input does not affect this positioning check.
+    const transform = await panel(`
+      const original = panel.style.transform;
+      panel.style.transform = 'translate3d(64px, 40px, 0)';
+      return original
+    `)
+    try {
+      const [menuLeft, menuTop, movedLeft, movedTop] = await placement()
+      assert.deepEqual([movedLeft - surfaceLeft, movedTop - surfaceTop], [64, 40])
+      assert.deepEqual([menuLeft, menuTop], [left, top], "The workspace moved the viewport-relative menu anchor")
+    } finally {
+      await panel(`panel.style.transform = ${JSON.stringify(transform)}; return true`)
+    }
     tabsBeforeMenu = await tabCount()
     await choose(`open:${origin}/b`)
     await waitFor(async () => (await tabCount()) === tabsBeforeMenu + 1, "The link did not open in a new tab")

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -236,7 +237,8 @@ export function PageContextMenu({
     if (empty) onDismiss()
   }, [empty, onDismiss])
   if (empty) return null
-  return (
+  // The anchor and backdrop use viewport coordinates, even inside a transformed workspace.
+  return createPortal(
     <>
       {/* A press on the page would go to the page and leave the menu open; this takes it instead. */}
       <div className="fixed inset-0 z-40" onPointerDown={onDismiss} onContextMenu={(event) => event.preventDefault()} />
@@ -271,6 +273,7 @@ export function PageContextMenu({
           />
         </DropdownMenuContent>
       </DropdownMenu>
-    </>
+    </>,
+    document.body
   )
 }
