@@ -18,6 +18,7 @@ import { join, resolve } from "node:path"
 import { stageChromeBridge } from "@alwith/module-browser/stage"
 import { stageChatEngine } from "@alwith/module-chat/stage"
 import { stageNativeModule } from "@alwith/module-desktop-shell/stage"
+import { stageDeviceResources } from "@alwith/module-device/stage"
 import { stageTerminal } from "@alwith/module-terminal/stage"
 import { stageNative as stageNativeEnterprise } from "@alwith/native-enterprise/stage"
 import { stageRuntime } from "@alwith/runtime/stage"
@@ -133,6 +134,7 @@ const MODULES = [
 const nativeDirectory = join(root, "src-tauri/resources/native")
 const staged = [
   ...MODULES.flatMap((module) => stageNativeModule(import.meta.url, module, triple, nativeDirectory, licenses)),
+  ...stageDeviceResources(triple, nativeDirectory),
   // The terminal stages its library and, on macOS, the program that starts shells. Older releases
   // of the module return the library alone.
   ...[stageTerminal(triple, nativeDirectory)].flat().map((path) => ({ path, signing: "resign" as const })),
