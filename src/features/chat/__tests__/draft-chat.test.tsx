@@ -16,7 +16,7 @@ import * as chatWindow from "@/lib/chat-window"
 import { client, useApp, useSession } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 import type { Preferences } from "@/lib/preferences"
-import { type ProviderSnapshot, resolveSessionModel } from "@/lib/providers"
+import { gatewayModelId, type ProviderSnapshot, resolveSessionModel } from "@/lib/providers"
 import { mockOf } from "@/test/mock-of"
 
 import { ChatView } from "../chat-view"
@@ -33,6 +33,7 @@ Object.assign(globalThis, { TransformStream, ReadableStream, WritableStream })
 await initI18n("en")
 // DraftChat reads U's theme through the conversation host, as under the application's ThemeProvider.
 const render = (ui: ReactElement) => renderView(ui, { wrapper: ThemeProvider })
+const authHelp = "Sign in to ChatGPT or configure a model provider in Settings."
 const providers: ProviderSnapshot = {
   revision: 1,
   appliedRevision: 1,
@@ -1152,6 +1153,106 @@ test("choosing a gateway in a prepared draft preserves input and sends on a newl
   }
 })
 
+test.each([false, true])(
+  "an authentication failure leaves applied providers selectable and preserves input: existing draft=%s",
+  async (existing) => {
+    const { real, fake, restore } = await environment()
+    const provider = {
+      id: "custom_recovery",
+      name: "Recovery provider",
+      baseUrl: "https://example.test",
+      models: [{ api_id: "recovery-model", label: "Recovery model" }]
+    }
+    const model = gatewayModelId(provider.id, provider.models[0]!.api_id)
+    fake.gateways.set(provider.id, {
+      providerId: "openai",
+      apiType: "openai",
+      baseUrl: provider.baseUrl,
+      _meta: { codex: { id: provider.id, name: provider.name }, alwith: { models: [{ id: model }] } }
+    })
+    const snapshot: ProviderSnapshot = {
+      ...providers,
+      providers: {
+        deepseek: { configured: true, region: null, base_url: null, modelIds: [] }
+      },
+      customProviders: [provider]
+    }
+    const attachment = {
+      id: "draft-image",
+      type: "file" as const,
+      mediaType: "image/png",
+      filename: "draft.png",
+      url: "data:image/png;base64,aW1hZ2U="
+    }
+    importDraft(DRAFT_SESSION_ID, {
+      text: "keep this question",
+      mentions: ["/tmp/source.ts"],
+      attachments: [attachment],
+      modelId: null
+    })
+    const props = {
+      owner: "main" as const,
+      onCwdChange: () => {},
+      onCreated: vi.fn<(id: string) => void>(),
+      onSendingChange: () => {},
+      onNewChat: () => {},
+      providerSnapshot: snapshot
+    }
+    const view = render(
+      <DraftChat
+        {...props}
+        cwd={existing ? "/tmp/original" : "/needs-auth"}
+        providerSnapshot={existing ? snapshot : { ...snapshot, revision: 2, status: "pending" }}
+      />
+    )
+    try {
+      if (existing) {
+        await waitFor(() => expect(view.getByRole("button", { name: "Send" })).toBeEnabled())
+        view.rerender(<DraftChat {...props} cwd="/needs-auth" />)
+      }
+      if (!existing) {
+        expect(await view.findByRole("status")).toHaveTextContent(authHelp)
+        expect(view.queryByText("Authentication required")).not.toBeInTheDocument()
+        fireEvent.click(view.getByTestId("model-trigger"))
+        expect(view.queryByRole("menuitemradio")).not.toBeInTheDocument()
+        view.rerender(<DraftChat {...props} cwd="/needs-auth" />)
+      }
+      await waitFor(() => expect(view.getByTestId("model-trigger")).toBeEnabled())
+      expect(view.queryByRole("status")).not.toBeInTheDocument()
+      expect(view.getByRole("button", { name: "Send" })).toBeDisabled()
+      fireEvent.click(view.getByTestId("model-trigger"))
+      const models = view.getAllByRole("menuitemradio")
+      expect(models.map((item) => item.textContent)).toEqual(["Recovery model"])
+
+      const started = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      fake.newSessionDelay.current = () => {
+        started.resolve()
+        return release.promise
+      }
+      fireEvent.click(view.getByRole("menuitemradio", { name: "Recovery model" }))
+      try {
+        await started.promise
+        expect(view.queryByRole("status")).not.toBeInTheDocument()
+        expect(view.getByRole("button", { name: "Send" })).toBeDisabled()
+      } finally {
+        await act(() => Promise.try(() => release.resolve()))
+      }
+      await waitFor(() => expect(view.getByRole("button", { name: "Send" })).toBeEnabled())
+      expect(view.queryByRole("status")).not.toBeInTheDocument()
+      expect(view.getByRole("textbox")).toHaveValue("keep this question")
+      const [id] = must(props.onCreated.mock.lastCall, "recovered draft")
+      expect(real.session(id).cwd).toBe("/needs-auth")
+      expect(fake.modelHints.get(id)).toBe(model)
+      expect(drafts.get(id)?.mentions).toEqual(["/tmp/source.ts"])
+      expect(drafts.get(id)?.attachments).toEqual([attachment])
+    } finally {
+      await act(() => Promise.try(() => view.unmount()))
+      restore()
+    }
+  }
+)
+
 test("a queued directory failure retains the last successful replacement and its input", async () => {
   const { fake, real, restore } = await environment()
   importDraft(DRAFT_SESSION_ID, { text: "keep this input", mentions: [], attachments: [], modelId: null })
@@ -1184,7 +1285,7 @@ test("a queued directory failure retains the last successful replacement and its
     expect(view.container.querySelector(".chat-project-picker .lucide-folder-closed")).toBeVisible()
     view.rerender(<DraftChat {...props} cwd="/needs-auth" />)
     await act(() => Promise.try(() => must(release, "pending session creation")()))
-    await waitFor(() => expect(view.getByRole("status")).toHaveTextContent("Authentication required"))
+    await waitFor(() => expect(view.getByRole("status")).toHaveTextContent(authHelp))
     expect(view.container.querySelector(".chat-project-picker")).toHaveAttribute("aria-busy", "false")
     expect(view.container.querySelector(".chat-project-picker .lucide-loader-circle")).toBeNull()
     expect(selected).not.toBe(original)
@@ -1253,7 +1354,7 @@ test("a failed project change preserves the real draft and leaves the project pi
     await waitFor(() => expect(selected).not.toBeNull())
     const original = must<string>(selected, "selected draft")
     view.rerender(<DraftChat {...props} cwd="/needs-auth" />)
-    await waitFor(() => expect(view.getByRole("status")).toHaveTextContent("Authentication required"))
+    await waitFor(() => expect(view.getByRole("status")).toHaveTextContent(authHelp))
     expect(real.state.draftSessions[original]).toBe("main")
     expect(fake.deleted.has(original)).toBe(false)
     expect(view.getByRole("button", { name: "old-project" }).hasAttribute("disabled")).toBe(false)

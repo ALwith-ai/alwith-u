@@ -226,6 +226,7 @@
     },
     "model": {
       "configureModels": "自定义模型配置",
+      "signInOrConfigure": "请登录 ChatGPT，或在设置中配置模型供应商。",
       "fastMode": "快速",
       "unsupported": "不支持",
       "unsupportedHint": "当前模型不支持快速模式",

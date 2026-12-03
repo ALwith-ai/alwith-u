@@ -226,6 +226,7 @@
     },
     "model": {
       "configureModels": "Configure models",
+      "signInOrConfigure": "Sign in to ChatGPT or configure a model provider in Settings.",
       "fastMode": "Fast mode",
       "unsupported": "Not supported",
       "unsupportedHint": "This model does not support fast mode",

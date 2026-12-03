@@ -1,6 +1,6 @@
 // A draft owns a real ACP session before the first send, as in Desktop.
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
-import { createSession, type PromptOptions } from "@alwith/module-chat/client"
+import { createSession, isAuthenticationRequired, type PromptOptions } from "@alwith/module-chat/client"
 import type { DraftOwner } from "@alwith/module-chat/client"
 import { ConversationBody, drafts, importDraft, ModelMenu, SessionActions } from "@alwith/module-chat/conversation"
 import { invoke } from "@tauri-apps/api/core"
@@ -9,8 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import { dispatchCollection, reportCollection } from "@/features/collection/store"
 import { client, useApp, useSession } from "@/lib/client"
-import type { ProviderSnapshot } from "@/lib/providers"
-import { applyProvidersWhenIdle } from "@/lib/providers"
+import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"
 
 import { ChatActionsMenu } from "./chat-actions-menu"
@@ -26,6 +25,27 @@ import { ChatDirectoryContext } from "./file-actions"
 import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./folder-chat"
 
 export const DRAFT_SESSION_ID = "draft"
+
+function recoveryModelGroups(snapshot: ProviderSnapshot | null) {
+  // Pending and failed snapshots include saved settings that the agent has yet to apply.
+  if (snapshot?.status !== "applied" || snapshot.appliedRevision !== snapshot.revision) return []
+  return providerGroups(snapshot).flatMap((group) => {
+    const provider = snapshot.providers[group.id]
+    if (provider?.configured === false) return []
+    const ids = provider?.modelIds ?? group.models.map((model) => model.id)
+    if (ids.length === 0) return []
+    return [
+      {
+        groupId: group.id,
+        name: group.name,
+        options: ids.map((id) => ({
+          value: gatewayModelId(group.id, id),
+          name: group.models.find((model) => model.id === id)?.label ?? id
+        }))
+      }
+    ]
+  })
+}
 
 export function DraftChat({
   owner,
@@ -135,7 +155,7 @@ export function DraftChat({
     void providerSnapshot?.status
     let active = true
     setPreparing(true)
-    setError(null)
+    setError((previous: unknown) => (model !== null && isAuthenticationRequired(previous) ? previous : null))
     const pending = (async (): Promise<string | null> => {
       await client.connect()
       const directory = quickChat
@@ -166,7 +186,10 @@ export function DraftChat({
     preparation.current = pending
     void pending.then(
       () => {
-        if (active) setPreparing(false)
+        if (active) {
+          setError(null)
+          setPreparing(false)
+        }
       },
       (failure: unknown) => {
         if (active) {
@@ -258,6 +281,19 @@ export function DraftChat({
       preparing={preparing}
     />
   )
+  const recoveryGroups = isAuthenticationRequired(error) ? recoveryModelGroups(providerSnapshot) : null
+  let statusMessage: string | null = null
+  if (recoveryGroups?.length === 0) {
+    statusMessage = t("chat.model.signInOrConfigure")
+  } else if (recoveryGroups === null && !preparing) {
+    if (error !== null) statusMessage = text(error)
+    else if (connection !== "ready") statusMessage = t("connection.disconnected")
+  }
+  const selectModel = (value: string) => {
+    if (value === model) return
+    setPreparing(true)
+    setModel(value)
+  }
   return (
     <ChatHostProvider>
       <div data-chat-drop-zone className="flex h-full min-h-0 flex-col">
@@ -279,9 +315,9 @@ export function DraftChat({
         ) : (
           <ChatWelcome cwd={cwd} />
         )}
-        {!preparing && (error !== null || connection !== "ready") && (
+        {statusMessage !== null && (
           <div className="mx-auto w-full max-w-3xl px-6 py-2 text-sm" role="status">
-            {error !== null ? text(error) : t("connection.disconnected")}
+            {statusMessage}
           </div>
         )}
         {id !== null && <SessionActions sessionId={id} />}
@@ -292,7 +328,24 @@ export function DraftChat({
           allowPendingInput
           preparing={preparing}
           modelSelector={
-            session ? (
+            recoveryGroups !== null ? (
+              <ModelMenu
+                {...chatModelMenu}
+                sessionId={session?.id ?? DRAFT_SESSION_ID}
+                options={[
+                  {
+                    configId: "model",
+                    category: "model",
+                    type: "select",
+                    name: t("chat.model.model"),
+                    currentValue: model ?? "",
+                    options: recoveryGroups
+                  }
+                ]}
+                disabled={inputDisabled || preparing || connection !== "ready"}
+                onModelChange={selectModel}
+              />
+            ) : session ? (
               <ModelMenu
                 {...chatModelMenu}
                 sessionId={session.id}
@@ -306,10 +359,7 @@ export function DraftChat({
                   session.restoring ||
                   session.readOnly
                 }
-                onModelChange={(value) => {
-                  setPreparing(true)
-                  setModel(value)
-                }}
+                onModelChange={selectModel}
               />
             ) : undefined
           }
