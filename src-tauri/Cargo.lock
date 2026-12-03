@@ -329,9 +329,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-mobile"
-version = "0.6.2"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1237e272207d2151208a398092af071963c0d883250b1b756b3a6b7511b1d82"
+checksum = "71a438e6e25a4bc2ca3f81b68e3c21fe4f5d8879654f2ebe8084b1bf83bf1a25"
 dependencies = [
  "alwith-native-client 0.6.2",
  "log",

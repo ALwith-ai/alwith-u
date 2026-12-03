@@ -96,3 +96,51 @@ test("identifies trusted devices and revokes only after confirmation", async () 
   expect(host.revoke).toHaveBeenCalledWith({ deviceId: "phone-12345678" })
   expect(screen.queryByText("My phone")).not.toBeInTheDocument()
 })
+
+test("keeps the reported device name above the model name sent by the phone", async () => {
+  host.devices.mockResolvedValue([
+    { deviceId: "phone-6997a50e", name: "iPhone", model: "iPhone 11 Pro Max", pairedAt: 1796261794000 }
+  ])
+  render(<MobileSection />)
+  await flush()
+  const row = screen.getByRole("listitem")
+  const [name, model] = within(row).getAllByRole("paragraph")
+  expect(name).toHaveTextContent(/^iPhone$/)
+  expect(model).toHaveTextContent(/^iPhone 11 Pro Max · 6997a50e$/)
+  fireEvent.click(within(row).getByRole("button", { name: "Unpair" }))
+  expect(within(screen.getByRole("alertdialog")).getByRole("heading")).toHaveTextContent("Unpair “iPhone”?")
+})
+
+test("keeps a custom device name alongside the reported model", async () => {
+  host.devices.mockResolvedValue([
+    { deviceId: "phone-12345678", name: "My phone", model: "iPhone 12", pairedAt: 1700000000000 }
+  ])
+  render(<MobileSection />)
+  await flush()
+  const row = screen.getByRole("listitem")
+  expect(within(row).getByText("My phone", { exact: true })).toBeVisible()
+  expect(within(row).getByText("iPhone 12 · 12345678", { exact: true })).toBeVisible()
+})
+
+test("preserves the original title fallback when the phone reports no name", async () => {
+  host.devices.mockResolvedValue([
+    { deviceId: "phone-12345678", name: "", model: "iPhone13,2", pairedAt: 1700000000000 }
+  ])
+  render(<MobileSection />)
+  await flush()
+  const [title, model] = within(screen.getByRole("listitem")).getAllByRole("paragraph")
+  expect(title).toHaveTextContent(/^iPhone13,2$/)
+  expect(model).toHaveTextContent(/^iPhone13,2 · 12345678$/)
+})
+
+test.each([
+  { name: "iPhone", model: "iPhone99,1" },
+  { name: "iPad", model: "iPad (iPad99,1)" }
+])("displays the stored model verbatim for $name", async ({ name, model }) => {
+  host.devices.mockResolvedValue([{ deviceId: "phone-12345678", name, model, pairedAt: 1700000000000 }])
+  render(<MobileSection />)
+  await flush()
+  const row = screen.getByRole("listitem")
+  expect(within(row).getByText(name, { exact: true })).toBeVisible()
+  expect(within(row).getByText(`${model} · 12345678`, { exact: true })).toBeVisible()
+})
