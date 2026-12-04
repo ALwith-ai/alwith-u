@@ -25,8 +25,8 @@ function eventBus() {
     },
     emitTo: (_target, event, payload) => {
       return Promise.try(() => {
-        messages.push({ event, payload })
-        for (const handler of listeners.get(event) ?? []) handler({ event, id: 0, payload })
+        messages.push(JSON.parse(JSON.stringify({ event, payload })))
+        for (const handler of listeners.get(event) ?? []) handler(JSON.parse(JSON.stringify({ event, id: 0, payload })))
       })
     }
   }

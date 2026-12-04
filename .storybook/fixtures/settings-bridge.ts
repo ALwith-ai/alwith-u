@@ -1,6 +1,7 @@
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 
+import type { ResetCreditAttempt, ResetCreditOutcome } from "../../src/lib/codex-rate-limit-reset"
 import type { SettingsAccount, SettingsAgent } from "../../src/lib/settings-bridge"
 import { client } from "./client"
 
@@ -74,6 +75,10 @@ export async function requestSignOut(): Promise<void> {
   await resetAccount(false)
 }
 export async function requestActionResponse(): Promise<void> {}
+// Preview accounts do not grant reset credits.
+export async function requestResetRateLimits(_attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
+  return "noCredit"
+}
 export function serveSettingsBridge(): () => void {
   return () => {}
 }
