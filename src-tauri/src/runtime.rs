@@ -542,7 +542,8 @@ pub async fn runtime_send(
                 agent,
                 session,
                 value,
-                confirmed.map(|_| enterprise_generation),
+                alwith_enterprise_client::gate::confirms_model(&request.method, params)
+                    .then_some(enterprise_generation),
             );
         }
     }

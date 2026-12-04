@@ -340,7 +340,7 @@ mod tests {
         assert!(
             gate.check_request(
                 "sessionResume",
-                &json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}})
+                &json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":"gpt-6"}]})
             )
             .is_ok()
         );

@@ -145,6 +145,7 @@
     },
   },
   "patchedDependencies": {
+    "@alwith/enterprise-client@0.6.5": "patches/@alwith%2Fenterprise-client@0.6.5.patch",
     "vite@8.4.0": "patches/vite@8.4.0.patch",
     "@nyssance/tauri-runtime-cef@158.1.4": "patches/@nyssance%2Ftauri-runtime-cef@158.1.4.patch",
     "@nyssance/cef-rs@158.0.26": "patches/@nyssance%2Fcef-rs@158.0.26.patch",

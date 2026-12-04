@@ -1,0 +1,286 @@
+diff --git a/rust/src/gate.rs b/rust/src/gate.rs
+index 01b4bf7..7eafd2a 100644
+--- a/rust/src/gate.rs
++++ b/rust/src/gate.rs
+@@ -78,10 +78,20 @@ impl Gate {
+         if requested.is_some_and(|model| self.account.is_none() || !self.models.contains(model)) {
+             return Err("The selected ALwith account model is unavailable. Select another model before sending.".into());
+         }
+-        if session.and_then(|id| self.routes.get(id)).is_some_and(|route| {
+-            self.account.is_none() || route.generation != self.generation || !self.models.contains(&route.model)
+-        }) {
+-            return Err("The ALwith account changed. Select a model before sending.".into());
++        if let Some(route) = session.and_then(|id| self.routes.get(id)) {
++            if self.account.is_none() || route.generation != 0 && route.generation != self.generation {
++                return Err("The ALwith account changed. Select a model before sending.".into());
++            }
++            if route.generation == 0 || !self.models.contains(&route.model) {
++                let reason = if self.models.is_empty() {
++                    "Enterprise authorization or its model catalog is unavailable."
++                } else {
++                    "The previous model was removed from the enterprise catalog."
++                };
++                return Err(format!(
++                    "The selected ALwith account model is unavailable. {reason} Select another model before sending."
++                ));
++            }
+         }
+         Ok(())
+     }
+@@ -91,6 +101,10 @@ impl Gate {
+     }
+     /// Record the model a session runs on; `generation` is the one its request was admitted under.
+     pub fn observe(&mut self, session: &str, agent: &str, model: &str, generation: Option<u64>) {
++        // A response admitted under an earlier account cannot overwrite a newer selection.
++        if generation.is_some_and(|generation| generation != self.generation) {
++            return;
++        }
+         if is_model(model) {
+             if generation.is_some() || !self.routes.contains_key(session) {
+                 self.routes.insert(
+@@ -114,11 +128,6 @@ impl Gate {
+         if !(method == "session/set_config_option" || lifecycle || EXECUTION.contains(&method)) {
+             return Ok(self.generation);
+         }
+-        let explicit_resume = matches!(method, "sessionResume" | "session/resume")
+-            && (body
+-                .pointer("/_meta/alwith/accountModelSelection")
+-                .or_else(|| body.pointer("/meta/alwith/accountModelSelection"))
+-                == Some(&Value::Bool(true)));
+         let requested = if selection {
+             body["value"].as_str()
+         } else if lifecycle {
+@@ -126,11 +135,19 @@ impl Gate {
+         } else {
+             None
+         };
+-        // Prompt metadata is not a model selection. Only the adapter's explicit model option
+-        // can authorize an old session under a new account.
+-        if explicit_resume && requested.is_none() {
++        let resuming = matches!(method, "sessionResume" | "session/resume");
++        let legacy_resume = resuming
++            && body
++                .pointer("/_meta/alwith/accountModelSelection")
++                .and_then(Value::as_bool)
++                .or_else(|| body.pointer("/meta/alwith/accountModelSelection").and_then(Value::as_bool))
++                == Some(true);
++        if legacy_resume && requested.is_none() {
+             return Err("Explicit model recovery requires a model".into());
+         }
++        let explicit_resume = resuming && requested.is_some() && (model_option(body).is_some() || legacy_resume);
++        // New model options are explicit selections. Legacy metadata still needs its recovery marker.
++        // Neither form can reauthorize a route through an execution request.
+         self.check(
+             requested.filter(|model| is_model(model)),
+             if selection || explicit_resume { None } else { body["sessionId"].as_str() },
+@@ -152,8 +169,28 @@ fn unwrap<'a>(method: &'a str, params: &'a Value) -> (&'a str, &'a Value) {
+         (method, params)
+     }
+ }
++fn model_option(body: &Value) -> Option<&Value> {
++    body["configOptions"].as_array()?.iter().find(|option| option["configId"] == "model")
++}
++
+ fn selected(body: &Value) -> Option<&str> {
+-    body.pointer("/_meta/alwith/model").or_else(|| body.pointer("/meta/alwith/model")).and_then(Value::as_str)
++    if let Some(option) = model_option(body) {
++        // A present model option owns the selection, including invalid values rejected by ACP.
++        return (option["type"] == "id")
++            .then_some(&option["value"])
++            .and_then(Value::as_str)
++            .filter(|model| !model.is_empty());
++    }
++    body.pointer("/_meta/alwith/model")
++        .and_then(Value::as_str)
++        .or_else(|| body.pointer("/meta/alwith/model").and_then(Value::as_str))
++        .filter(|model| !model.is_empty())
++}
++
++/// Whether a successful response confirms a model under the request's admitted generation.
++pub fn confirms_model(method: &str, params: &Value) -> bool {
++    let (method, body) = unwrap(method, params);
++    (method == "session/set_config_option" && body["configId"] == "model") || LIFECYCLE.contains(&method)
+ }
+ 
+ #[cfg(test)]
+@@ -214,18 +251,174 @@ mod tests {
+         gate.observe("session", "codex", &model(), Some(generation));
+         gate.invalidate().unwrap();
+         let prompt = json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}});
+-        for method in EXECUTION {
+-            assert!(gate.check_request(method, &prompt).is_err(), "{method}");
+-            assert!(
+-                gate.check_request("acpRequest", &json!({"method":method,"params":prompt})).is_err(),
+-                "raw {method}"
+-            );
++        for body in [
++            prompt.clone(),
++            json!({"sessionId":"session","meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}}),
++            json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":"gpt-6"}]}),
++        ] {
++            for method in EXECUTION {
++                assert!(gate.check_request(method, &body).is_err(), "{method}");
++                assert!(!confirms_model(method, &body), "{method}");
++                assert!(
++                    gate.check_request("acpRequest", &json!({"method":method,"params":body})).is_err(),
++                    "raw {method}"
++                );
++                assert!(!confirms_model("acpRequest", &json!({"method":method,"params":body})), "raw {method}");
++            }
+         }
+         let selection = json!({"sessionId":"session","configId":"model","value":"gpt-6"});
+         assert!(gate.check_request("session/set_config_option", &selection).is_ok());
+         assert!(gate.check_request("sessionResume", &json!({"sessionId":"session"})).is_err());
+         assert!(gate.check_request("sessionResume", &prompt).is_ok());
++        let recovery =
++            json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":"gpt-6"}]});
++        assert!(gate.check_request("sessionResume", &recovery).is_ok());
+         assert!(gate.uses("prompt", &json!({"sessionId":"session"})));
+         assert!(!gate.uses("prompt", &json!({"sessionId":"other"})));
+     }
++
++    fn ready() -> Gate {
++        let mut gate = Gate::default();
++        let generation = gate.bind("account".into()).unwrap();
++        gate.commit(generation, BTreeSet::from([model()])).unwrap();
++        gate.observe("session", "codex", &model(), Some(generation));
++        gate
++    }
++
++    #[test]
++    fn lifecycle_selection_supports_new_options_and_both_metadata_aliases() {
++        let gate = ready();
++        for body in [
++            json!({"configOptions":[{"configId":"model","type":"id","value":model()}]}),
++            json!({"_meta":{"alwith":{"model":model()}}}),
++            json!({"meta":{"alwith":{"model":model()}}}),
++            json!({"configOptions":null,"_meta":null,"meta":{"alwith":{"model":model()}}}),
++            json!({"configOptions":[{"configId":"effort","type":"id","value":"high"}],"_meta":{"alwith":{"model":model()}}}),
++            json!({"_meta":{"alwith":{"model":null}},"meta":{"alwith":{"model":model()}}}),
++        ] {
++            for method in LIFECYCLE {
++                assert_eq!(selected(&body), Some(model().as_str()));
++                assert!(gate.check_request(method, &body).is_ok(), "{method}: {body}");
++                assert!(gate.uses(method, &body));
++                assert!(confirms_model(method, &body));
++                let raw = json!({"method":method,"params":body});
++                assert!(gate.check_request("acpRequest", &raw).is_ok());
++                assert!(gate.uses("acpRequest", &raw));
++                assert!(confirms_model("acpRequest", &raw));
++            }
++        }
++    }
++
++    #[test]
++    fn new_and_legacy_resume_confirm_the_current_account_and_can_leave_enterprise() {
++        for selected_model in [model(), "gpt-6".into()] {
++            for body in [
++                json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":selected_model}]}),
++                json!({"sessionId":"session","_meta":{"alwith":{"model":selected_model,"accountModelSelection":true}}}),
++                json!({"sessionId":"session","meta":{"alwith":{"model":selected_model,"accountModelSelection":true}}}),
++                json!({"sessionId":"session","configOptions":null,"_meta":{"alwith":{"model":null,"accountModelSelection":null}},"meta":{"alwith":{"model":selected_model,"accountModelSelection":true}}}),
++            ] {
++                for wrapped in [false, true] {
++                    let mut gate = ready();
++                    let current = gate.bind("new-account".into()).unwrap();
++                    gate.commit(current, BTreeSet::from([model()])).unwrap();
++                    let (method, request) = if wrapped {
++                        ("acpRequest", json!({"method":"session/resume","params":body}))
++                    } else {
++                        ("sessionResume", body.clone())
++                    };
++                    let admitted = gate.check_request(method, &request).unwrap();
++                    gate.observe("session", "codex", &selected_model, None);
++                    assert!(gate.check(None, Some("session")).is_err());
++                    gate.observe("session", "codex", &selected_model, Some(admitted));
++                    assert!(gate.check_request("prompt", &json!({"sessionId":"session"})).is_ok());
++                    assert_eq!(gate.routes.contains_key("session"), is_model(&selected_model));
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn legacy_resume_requires_its_explicit_marker_and_a_nonempty_model() {
++        let mut gate = ready();
++        gate.invalidate().unwrap();
++        for body in [
++            json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6"}}}),
++            json!({"sessionId":"session","meta":{"alwith":{"model":"gpt-6","accountModelSelection":false}}}),
++            json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6","accountModelSelection":false}},"meta":{"alwith":{"accountModelSelection":true}}}),
++            json!({"sessionId":"session","_meta":{"alwith":{"accountModelSelection":true}}}),
++            json!({"sessionId":"session","_meta":{"alwith":{"model":null,"accountModelSelection":true}}}),
++            json!({"sessionId":"session","meta":{"alwith":{"model":"","accountModelSelection":true}}}),
++        ] {
++            for method in ["sessionResume", "session/resume"] {
++                assert!(gate.check_request(method, &body).is_err(), "{method}: {body}");
++                assert!(gate.check_request("acpRequest", &json!({"method":method,"params":body})).is_err());
++            }
++        }
++    }
++
++    #[test]
++    fn config_model_options_take_precedence_without_downgrading_invalid_options() {
++        let gate = Gate::default();
++        let forbidden = json!({"configOptions":[{"configId":"model","type":"id","value":model()}],"_meta":{"alwith":{"model":"gpt-6"}}});
++        assert!(gate.uses("session/new", &forbidden));
++        assert!(gate.check_request("session/new", &forbidden).is_err());
++        let ordinary = json!({"configOptions":[{"configId":"model","type":"id","value":"gpt-6"}],"_meta":{"alwith":{"model":model()}}});
++        assert!(!gate.uses("session/new", &ordinary));
++        assert!(gate.check_request("session/new", &ordinary).is_ok());
++        let valid = json!({"configOptions":[{"configId":"model","type":"id","value":model()}],"meta":{"alwith":{"model":"gpt-6"}}});
++        assert!(ready().check_request("session/new", &valid).is_ok());
++        for option in [
++            json!({"configId":"model","type":"id","value":null}),
++            json!({"configId":"model","type":"id","value":""}),
++            json!({"configId":"model","type":"boolean","value":true}),
++        ] {
++            let body = json!({"sessionId":"session","configOptions":[option],"_meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}});
++            assert!(selected(&body).is_none());
++            assert!(gate.check_request("session/resume", &body).is_err());
++        }
++    }
++
++    #[test]
++    fn unavailable_enterprise_models_remain_blocked_in_both_encodings() {
++        for legacy in [false, true] {
++            let body = if legacy {
++                json!({"sessionId":"session","_meta":{"alwith":{"model":model(),"accountModelSelection":true}}})
++            } else {
++                json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":model()}]})
++            };
++            let mut gate = ready();
++            gate.commit(gate.generation, BTreeSet::new()).unwrap();
++            assert!(gate.check_request("session/resume", &body).is_err());
++            gate.invalidate().unwrap();
++            assert!(gate.check_request("session/resume", &body).is_err());
++        }
++    }
++
++    #[test]
++    fn stale_confirmations_cannot_replace_or_remove_a_current_route() {
++        let mut gate = ready();
++        let previous = gate.generation;
++        let current = gate.bind("new-account".into()).unwrap();
++        gate.commit(current, BTreeSet::from([model()])).unwrap();
++        gate.observe("session", "codex", &model(), Some(current));
++        for reported in [model(), "gpt-6".into()] {
++            gate.observe("session", "codex", &reported, Some(previous));
++            assert_eq!(gate.routes["session"].generation, current);
++            assert_eq!(gate.routes["session"].model, model());
++            assert!(gate.check(None, Some("session")).is_ok());
++        }
++    }
++
++    #[test]
++    fn catalog_revocation_and_account_changes_have_distinct_errors() {
++        let mut gate = ready();
++        gate.commit(gate.generation, BTreeSet::new()).unwrap();
++        let message = gate.check(None, Some("session")).unwrap_err();
++        assert!(message.contains("authorization or its model catalog is unavailable"));
++        gate.commit(gate.generation, BTreeSet::from([model()])).unwrap();
++        assert!(gate.check(None, Some("session")).unwrap_err().contains("removed from the enterprise catalog"));
++        gate.invalidate().unwrap();
++        assert!(gate.check(None, Some("session")).unwrap_err().contains("account changed"));
++    }
+ }
