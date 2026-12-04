@@ -8,6 +8,7 @@ import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { TextEditorProps } from "@alwith/module-editor"
 import { type FsAdapter, normalizePath, type WriteOptions } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
+import { error as logError } from "@tauri-apps/plugin-log"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { type ReactNode, StrictMode, useLayoutEffect, useState } from "react"
@@ -244,6 +245,195 @@ test("remount restores pinned files, active file and expanded folders without dr
     "false"
   )
 })
+test.each([0, 1, 3])("opening runtime.rs with 20 historical tabs and %i removed files", async (removed) => {
+  const paths = Array.from({ length: 20 }, (_, index) => `/a/history-${index}.rs`)
+  for (const path of [...paths, "/a/runtime.rs"]) {
+    await adapter.writeFile(path, new TextEncoder().encode(`contents of ${path}`), { mode: "create" })
+  }
+  localStorage.setItem(
+    "workspace:/a",
+    JSON.stringify({
+      tabs: paths.map((path) => ({ path, pinned: true })),
+      tabLayout: {
+        tabs: paths.map((path) => ({ kind: "file", path })),
+        activeIndex: paths.length - 1
+      },
+      activePath: paths.at(-1),
+      expanded: ["/a"],
+      showIgnored: false,
+      iconTheme: "vscode-icons"
+    })
+  )
+  for (const path of paths.slice(0, removed)) await adapter.remove(path)
+  const errors = vi.spyOn(toast, "error")
+  function OpenRuntime() {
+    const workspace = required(useWorkspace())
+    return <button onClick={() => void workspace.openFile("/a/runtime.rs", "/a")}>Open runtime.rs</button>
+  }
+  render(
+    <Surface cwd="/a">
+      <OpenRuntime />
+    </Surface>
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Open runtime.rs" }))
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue("contents of /a/runtime.rs"))
+  expect(screen.getByRole("tab", { name: "runtime.rs" })).toHaveAttribute("aria-selected", "true")
+  expect(errors).not.toHaveBeenCalled()
+  await waitFor(() => {
+    const saved = JSON.parse(required(localStorage.getItem("workspace:/a"))) as {
+      tabs: { path: string }[]
+      tabLayout: { tabs: { path?: string }[] }
+    }
+    for (const path of paths.slice(0, removed)) {
+      expect(saved.tabs.some((tab) => tab.path === path)).toBe(false)
+      expect(saved.tabLayout.tabs.some((tab) => tab.path === path)).toBe(false)
+    }
+  })
+  for (const path of paths.slice(removed)) {
+    expect(screen.getByRole("tab", { name: path.split("/").at(-1)! })).toBeInTheDocument()
+  }
+})
+
+test.each(["deleted", "directory", "during-read"])("restoring an unavailable active history tab: %s", async (mode) => {
+  const paths = ["/a/one.txt", "/a/old.txt", "/a/next.txt"]
+  await adapter.writeFile(paths[1]!, new TextEncoder().encode("old"), {
+    mode: "create"
+  })
+  await adapter.writeFile(paths[2]!, new TextEncoder().encode("next"), {
+    mode: "create"
+  })
+  localStorage.setItem(
+    "workspace:/a",
+    JSON.stringify({
+      tabs: paths.map((path) => ({ path, pinned: true })),
+      tabLayout: {
+        tabs: paths.map((path) => ({ kind: "file", path })),
+        activeIndex: 1
+      },
+      activePath: paths[1],
+      expanded: ["/a"],
+      showIgnored: false,
+      iconTheme: "vscode-icons"
+    })
+  )
+  if (mode === "during-read") {
+    const read = adapter.readFile.bind(adapter)
+    vi.spyOn(adapter, "readFile").mockImplementation(async (path) => {
+      if (path === paths[1]) await adapter.remove(path)
+      return read(path)
+    })
+  } else {
+    await adapter.remove(paths[1]!)
+    if (mode === "directory") await adapter.createDirectory(paths[1]!)
+  }
+  const errors = vi.spyOn(toast, "error")
+  render(<Surface cwd="/a" />)
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue("next"))
+  expect(screen.getByRole("tab", { name: "next.txt" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.queryByRole("tab", { name: "old.txt" })).toBeNull()
+  expect(errors).not.toHaveBeenCalled()
+  await waitFor(() => expect(localStorage.getItem("workspace:/a")).not.toContain("old.txt"))
+})
+
+test.each(["stat", "readFile"] as const)(
+  "failed historical %s retains paths across saves and retries after remount",
+  async (operation) => {
+    const paths = ["/a/blocked.txt", "/a/other-blocked.txt", "/a/one.txt"]
+    for (const path of paths.slice(0, 2))
+      await adapter.writeFile(path, new TextEncoder().encode("recovered"), {
+        mode: "create"
+      })
+    localStorage.setItem(
+      "workspace:/a",
+      JSON.stringify({
+        tabs: paths.map((path) => ({ path, pinned: true })),
+        tabLayout: {
+          tabs: paths.map((path) => ({ kind: "file", path })),
+          activeIndex: 0
+        },
+        activePath: paths[0],
+        expanded: ["/a"],
+        showIgnored: false,
+        iconTheme: "vscode-icons"
+      })
+    )
+    const stat = adapter.stat.bind(adapter)
+    const read = adapter.readFile.bind(adapter)
+    const failure =
+      operation === "stat"
+        ? vi.spyOn(adapter, "stat").mockImplementation(async (path) => {
+            if (path.includes("blocked")) throw new Error("Permission denied")
+            return stat(path)
+          })
+        : vi.spyOn(adapter, "readFile").mockImplementation(async (path) => {
+            if (path.includes("blocked")) throw new Error("Permission denied")
+            return read(path)
+          })
+    const errors = vi.spyOn(toast, "error")
+    const view = render(<Surface cwd="/a" />)
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue("first"))
+    expect(errors).toHaveBeenCalledTimes(1)
+    expect(errors.mock.calls[0]![0]).toContain("/a/blocked.txt")
+    expect(errors.mock.calls[0]![0]).toContain("/a/other-blocked.txt")
+    expect(errors.mock.calls[0]![0]).toContain("Permission denied")
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining("workspace.restore /a/blocked.txt"))
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining("Permission denied"))
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }))
+    await waitFor(() => {
+      const saved = JSON.parse(required(localStorage.getItem("workspace:/a"))) as {
+        tabs: { path: string }[]
+        tabLayout: { tabs: { path?: string }[] }
+      }
+      expect(saved.tabs.map(({ path }) => path)).toEqual(expect.arrayContaining(paths))
+      expect(saved.tabLayout.tabs.flatMap((tab) => (tab.path ? [tab.path] : []))).toEqual(paths)
+    })
+    view.unmount()
+    failure.mockRestore()
+    errors.mockClear()
+    render(<Surface cwd="/a" />)
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    expect(await screen.findByRole("tab", { name: "blocked.txt" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "other-blocked.txt" })).toBeInTheDocument()
+    expect(errors).not.toHaveBeenCalled()
+  }
+)
+
+test("an entirely deleted history opens a new tab without an error", async () => {
+  localStorage.setItem(
+    "workspace:/a",
+    JSON.stringify({
+      tabs: [{ path: "/a/deleted.txt", pinned: true }],
+      tabLayout: {
+        tabs: [{ kind: "file", path: "/a/deleted.txt" }],
+        activeIndex: 0
+      },
+      activePath: "/a/deleted.txt",
+      expanded: ["/a"],
+      showIgnored: false,
+      iconTheme: "vscode-icons"
+    })
+  )
+  const errors = vi.spyOn(toast, "error")
+  render(<Surface cwd="/a" />)
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  expect(await screen.findByRole("tab", { name: "New tab" })).toHaveAttribute("aria-selected", "true")
+  expect(errors).not.toHaveBeenCalled()
+})
+
+test("explicitly opening a stale tree entry reports its path and logs the original failure", async () => {
+  const errors = vi.spyOn(toast, "error")
+  render(<Surface cwd="/a" />)
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  const row = await screen.findByRole("treeitem", { name: "one.txt" })
+  await adapter.remove("/a/one.txt")
+  fireEvent.click(row)
+  await waitFor(() => expect(errors).toHaveBeenCalledWith("Open /a/one.txt: File is unavailable"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("Open /a/one.txt: File is unavailable"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("Caused by:"))
+})
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()

@@ -48,10 +48,10 @@ import { driveFileSystem } from "@/features/drive/filesystem"
 import { rebaseDrivePins } from "@/features/drive/pinned"
 import { DriveTreeActions } from "@/features/drive/tree-actions"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
+import { errorMessage, logBackgroundError, reportActionError } from "@/lib/background-errors"
 import { client } from "@/lib/client"
 import { openExternal, openExternalEntry, openHtmlInBrowser, openLocalPath, revealInFileManager } from "@/lib/open"
 import { isMac } from "@/lib/platform"
-import { text } from "@/lib/text"
 import "@alwith/module-file-tree/styles.css"
 import "@alwith/module-editor/styles.css"
 import { DesktopCanvasContext as CanvasContext } from "@alwith/module-desktop-shell/react"
@@ -110,8 +110,9 @@ import { moveWorkspaceFiles, type WorkspaceMoveOutcome } from "./move-workspace-
 import { resolvePreviewResource } from "./preview-resources"
 import { createTreeOpener } from "./tree-opener"
 import { useEditorPreferences } from "./use-editor-preferences"
+import { availableHistory, retainFailedHistory } from "./workspace-history"
 import { openWorkspaceScope, workspaceTask } from "./workspace-lifecycle"
-import { createWorkspaceStateStore, type IconTheme, type WorkspaceState } from "./workspace-state"
+import { createWorkspaceStateStore, type IconTheme } from "./workspace-state"
 import "@alwith/module-editor/previews/styles.css"
 
 const loadMonaco = () => import("./monaco-editor")
@@ -129,7 +130,7 @@ type PreviewFiles = Pick<Workspace, "root" | "fs">
 const emptyEditorSnapshot = (): null => null
 const noEditorSubscription = (): (() => void) => () => {}
 function report(error: unknown): void {
-  toast.error(text(error))
+  reportActionError("workspace", error)
 }
 export function FileWorkspace({
   cwd,
@@ -195,9 +196,18 @@ export function FileWorkspace({
   const [sharingPath, setSharingPath] = useState<string | null>(null)
   const [condenseJob, setCondenseJob] = useState<Job | undefined>()
   const [condenseScope, setCondenseScope] = useState<CondenseScope | null>(null)
-  const [moveTarget, setMoveTarget] = useState<{ path: string; kind: "file" | "directory" } | null>(null)
-  const [publishSources, setPublishSources] = useState<{ owner: Workspace; paths: readonly string[] } | null>(null)
-  const [moveSources, setMoveSources] = useState<{ owner: Workspace; paths: readonly string[] } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<{
+    path: string
+    kind: "file" | "directory"
+  } | null>(null)
+  const [publishSources, setPublishSources] = useState<{
+    owner: Workspace
+    paths: readonly string[]
+  } | null>(null)
+  const [moveSources, setMoveSources] = useState<{
+    owner: Workspace
+    paths: readonly string[]
+  } | null>(null)
   const condenseHost = useMemo(
     () => ({
       readSnooze: (id: RemoteId): Promise<number | null> => {
@@ -259,7 +269,10 @@ export function FileWorkspace({
     navigateCanvas?.("chat")
   }, [chatRevealRequest, navigateCanvas])
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
-  const [navigation, setNavigation] = useState<{ path: string; position: FilePosition } | null>(null)
+  const [navigation, setNavigation] = useState<{
+    path: string
+    position: FilePosition
+  } | null>(null)
   const editorSnapshot = useSyncExternalStore(
     workspace ? workspace.editor.subscribe : noEditorSubscription,
     workspace ? workspace.editor.getSnapshot : emptyEditorSnapshot
@@ -399,22 +412,36 @@ export function FileWorkspace({
           adapter: createTauriAdapter({ root, collaborationOwner }),
           reportError: report
         })
+        const statEditorFile = async (transaction: FsTransaction, path: string) =>
+          containsPath(root, path) ? transaction.stat(path) : (await previewFiles({ root, fs }, path)).fs.stat(path)
+        const editorFileOperation = async <T,>(path: string, operation: string, work: () => Promise<T>): Promise<T> => {
+          try {
+            return await work()
+          } catch (error) {
+            throw new Error(`${operation} ${path}: ${errorMessage(error)}`, {
+              cause: error
+            })
+          }
+        }
         const editorFiles = (transaction: FsTransaction): FsTransaction => ({
           ...transaction,
-          stat: async (path) =>
-            containsPath(root, path) ? transaction.stat(path) : (await previewFiles({ root, fs }, path)).fs.stat(path),
+          stat: (path) => editorFileOperation(path, "Stat", () => statEditorFile(transaction, path)),
           readFile: async (path) =>
-            containsPath(root, path)
-              ? transaction.readFile(path)
-              : (await previewFiles({ root, fs }, path)).fs.readFile(path),
+            editorFileOperation(path, "Read", async () =>
+              containsPath(root, path)
+                ? transaction.readFile(path)
+                : (await previewFiles({ root, fs }, path)).fs.readFile(path)
+            ),
           createUrl: async (path) =>
-            containsPath(root, path)
-              ? transaction.createUrl(path)
-              : (await previewFiles({ root, fs }, path)).fs.createUrl(path)
+            editorFileOperation(path, "Preview", async () =>
+              containsPath(root, path)
+                ? transaction.createUrl(path)
+                : (await previewFiles({ root, fs }, path)).fs.createUrl(path)
+            )
         })
         const editor = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            createEditorController({
+          Effect.sync(() => {
+            const controller = createEditorController({
               fs: {
                 ...fs,
                 ...editorFiles(fs),
@@ -433,7 +460,11 @@ export function FileWorkspace({
                 return result === null ? "cancel" : (result as CloseDecision)
               }
             })
-          ),
+            return {
+              ...controller,
+              open: (path: string) => editorFileOperation(path, "Open", () => controller.open(path))
+            }
+          }),
           (editor) =>
             Effect.sync(() => editor.dispose()).pipe(
               Effect.ensuring(workspaceTask(async () => (await loadMonaco()).releaseMonaco(editor)).pipe(Effect.orDie))
@@ -469,13 +500,37 @@ export function FileWorkspace({
         yield* workspaceTask(() => tree.refresh())
         signal.throwIfAborted()
         if (saved?.showIgnored) yield* workspaceTask(() => tree.setShowIgnored(true))
+        const unavailable = new Set<string>()
+        const pendingHistory = new Set<string>()
+        const restoreErrors: string[] = []
         for (const tab of saved?.tabs ?? []) {
           signal.throwIfAborted()
-          const document = yield* workspaceTask(() => editor.open(tab.path)).pipe(
+          const document = yield* workspaceTask(async () => {
+            const stat = await statEditorFile(fs, tab.path)
+            signal.throwIfAborted()
+            if (stat?.kind !== "file") {
+              unavailable.add(tab.path)
+              return null
+            }
+            return editor.open(tab.path)
+          }).pipe(
             Effect.catch((error) =>
-              Effect.sync(() => {
+              workspaceTask(async () => {
                 signal.throwIfAborted()
-                report(error)
+                // A file may disappear between the initial stat and the editor's read.
+                try {
+                  const stat = await statEditorFile(fs, tab.path)
+                  signal.throwIfAborted()
+                  if (stat?.kind !== "file") {
+                    unavailable.add(tab.path)
+                    return null
+                  }
+                } catch {
+                  signal.throwIfAborted()
+                }
+                pendingHistory.add(tab.path)
+                logBackgroundError(`workspace.restore ${tab.path}`, error)
+                restoreErrors.push(`${tab.path}: ${errorMessage(error)}`)
                 return null
               })
             )
@@ -484,7 +539,9 @@ export function FileWorkspace({
           if (document && tab.pinned) editor.pin(document.id)
         }
         signal.throwIfAborted()
-        const active = editor.getSnapshot().documents.find((doc) => doc.path === saved?.activePath)
+        if (restoreErrors.length > 0) toast.error(restoreErrors.join("\n"))
+        const restored = saved ? availableHistory(saved, new Set([...unavailable, ...pendingHistory])) : null
+        const active = editor.getSnapshot().documents.find((doc) => doc.path === restored?.activePath)
         if (active) yield* workspaceTask(() => editor.open(active.path))
         signal.throwIfAborted()
         yield* Effect.acquireRelease(
@@ -507,7 +564,7 @@ export function FileWorkspace({
           (stop) => Effect.sync(stop)
         )
         const tabs = yield* Effect.acquireRelease(
-          Effect.sync(() => createFileTabs(editor, saved?.tabLayout)),
+          Effect.sync(() => createFileTabs(editor, restored?.tabLayout)),
           (tabs) => Effect.sync(() => tabs.dispose())
         )
         const created = {
@@ -532,14 +589,21 @@ export function FileWorkspace({
         const persistState = () => {
           const snapshot = editor.getSnapshot(),
             treeSnapshot = tree.getSnapshot()
-          const state: WorkspaceState = {
-            tabs: snapshot.documents.map((doc) => ({ path: doc.path, pinned: doc.pinned })),
-            activePath: snapshot.documents.find((doc) => doc.id === snapshot.activeId)?.path ?? null,
-            expanded,
-            showIgnored: treeSnapshot.showIgnored,
-            iconTheme: created.iconTheme,
-            tabLayout: created.tabs.serialize()
-          }
+          const state = retainFailedHistory(
+            {
+              tabs: snapshot.documents.map((doc) => ({
+                path: doc.path,
+                pinned: doc.pinned
+              })),
+              activePath: snapshot.documents.find((doc) => doc.id === snapshot.activeId)?.path ?? null,
+              expanded,
+              showIgnored: treeSnapshot.showIgnored,
+              iconTheme: created.iconTheme,
+              tabLayout: created.tabs.serialize()
+            },
+            saved,
+            pendingHistory
+          )
           const next = JSON.stringify(state)
           if (next === serialized) return
           serialized = next
