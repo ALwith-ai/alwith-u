@@ -46,9 +46,15 @@ export function errorMessage(error: unknown): string {
     if (value === null || typeof value !== "object" || seen.has(value)) return undefined
     seen.add(value)
     const fields = value as Record<string, unknown>
+    // Generic JSON-RPC errors carry the actionable failure in data.
+    if (fields.code === -32603 && (fields.message === "Internal error" || fields.reason === "Internal error")) {
+      const detail = message(fields.data)
+      if (detail) return detail
+    }
     return (
       message(fields.message) ??
       message(fields.detail) ??
+      message(fields.details) ??
       message(fields.error) ??
       message(fields.cause) ??
       message(fields.data)

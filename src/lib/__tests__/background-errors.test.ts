@@ -1,3 +1,4 @@
+import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { RuntimeRequestError } from "@alwith/api"
 import { error as logError } from "@tauri-apps/plugin-log"
 import { toast } from "sonner"
@@ -7,6 +8,31 @@ import { errorDetails, errorMessage, logBackgroundError, reportBackgroundError }
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 beforeEach(() => vi.clearAllMocks())
+
+test("goal failures expose the cause across Runtime and ACP error boundaries", async () => {
+  const details = "cannot update goal for thread test-session: no goal exists"
+  const data = { details }
+  const failures = [
+    RequestError.internalError(data),
+    new RuntimeRequestError("acpRequest", { code: -32603, message: "Internal error", data }),
+    { code: -32603, message: "Internal error", data }
+  ]
+  const { reportActionError } = await import("../background-errors")
+  for (const failure of failures) {
+    reportActionError("chat/action", failure)
+    expect(toast.error).toHaveBeenLastCalledWith(details)
+  }
+})
+
+test("generic errors without details remain readable and specific messages take precedence", () => {
+  expect(errorMessage(RequestError.internalError())).toBe("Internal error")
+  expect(errorMessage({ code: -32603, message: "Please reconnect", data: { details: "transport closed" } })).toBe(
+    "Please reconnect"
+  )
+  const circular = { code: -32603, message: "Internal error", data: {} }
+  circular.data = circular
+  expect(errorMessage(circular)).toBe("Internal error")
+})
 
 test("background logging preserves the cause without showing a notice", () => {
   logBackgroundError(
