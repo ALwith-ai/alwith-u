@@ -7,6 +7,7 @@ import { expect, test, vi } from "vitest"
 
 import { floatingPendingComputerCalls, trackComputerCall } from "@/features/computer/pending-calls"
 
+import * as backgroundErrors from "../background-errors"
 import { type ChatEvents, RemoteChatClient, serveChatClient } from "../chat-window-client"
 import { DesktopCodexClient } from "../desktop-client"
 
@@ -209,7 +210,7 @@ test("floating draft refreshes project context through its connected main owner"
     expect(refresh).toHaveBeenLastCalledWith(true)
     expect(context.chatDirectory).toBe("/Users/mac/Documents/ALwith")
     expect(remote.state.projectContext).toEqual(owner.state.projectContext)
-    const id = await remote.prepareDraft("chat", undefined)
+    const id = await remote.prepareDraft("chat", undefined, null, false, "chat", undefined)
     expect(remote.session(id).cwd).toBe(context.chatDirectory)
     expect(owner.state.draftSessions[id]).toBe("chat")
     const created = await remote.newSession()
@@ -221,6 +222,107 @@ test("floating draft refreshes project context through its connected main owner"
     expect(refresh).toHaveBeenLastCalledWith()
   } finally {
     refresh.mockRestore()
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+  }
+})
+
+test("JSON forwarding preserves optional arguments, explicit nulls, false and nested prompt metadata", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  try {
+    await remote.connect()
+    const prepare = vi.spyOn(owner, "prepareDraft").mockResolvedValue("draft")
+    await remote.prepareDraft("chat", undefined, undefined, undefined, undefined, undefined)
+    expect(prepare).toHaveBeenLastCalledWith("chat", undefined, undefined, undefined, undefined, undefined)
+    await remote.prepareDraft("chat", "/tmp/project", null, false, "chat", "project")
+    expect(prepare).toHaveBeenLastCalledWith("chat", "/tmp/project", null, false, "chat", "project")
+
+    const fork = vi.spyOn(owner, "fork").mockResolvedValue("fork")
+    await remote.fork("session", "/tmp/project", undefined)
+    expect(fork).toHaveBeenCalledWith("session", "/tmp/project", undefined)
+
+    const prompt = vi.spyOn(owner, "prompt").mockResolvedValue("receipt")
+    await remote.prompt("session", [], undefined)
+    expect(prompt).toHaveBeenLastCalledWith("session", [], undefined)
+    const options = { meta: { alwith: { inputMode: null, enabled: false, text: "", count: 0 } } }
+    await remote.prompt("session", [{ type: "text", text: "Hello" }], options)
+    expect(prompt).toHaveBeenLastCalledWith("session", [{ type: "text", text: "Hello" }], options)
+
+    const list = vi.spyOn(owner, "listSessions").mockResolvedValue(undefined)
+    await remote.listSessions(undefined)
+    expect(list).toHaveBeenLastCalledWith(undefined)
+    await remote.listSessions()
+    expect(list).toHaveBeenLastCalledWith()
+
+    const quick = vi.spyOn(owner, "createQuickChat").mockResolvedValue("quick")
+    await remote.createQuickChat(undefined)
+    expect(quick).toHaveBeenCalledWith(undefined)
+    const project = vi.spyOn(owner, "createProjectChat").mockResolvedValue("project")
+    await remote.createProjectChat("project", "/tmp/project", undefined)
+    expect(project).toHaveBeenCalledWith("project", "/tmp/project", undefined)
+
+    const apps = vi.spyOn(owner, "installedApps").mockResolvedValue({ apps: [] })
+    await remote.installedApps(undefined)
+    expect(apps).toHaveBeenCalledWith(undefined)
+
+    const config = vi.spyOn(owner, "setConfig").mockResolvedValue(undefined)
+    await remote.setConfig("session", "enabled", false)
+    expect(config).toHaveBeenCalledWith("session", "enabled", false, "chat")
+  } finally {
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+  }
+})
+
+test("floating opens preserve explicit request options without moving an independent session into its slot", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  try {
+    await remote.connect()
+    const id = await owner.newSession("/tmp/independent")
+    const open = vi.spyOn(owner, "open")
+    const options = { systemPrompt: "Keep the explicit context", meta: { alwith: { context: null } } }
+    await remote.open(id, "/tmp/independent", options)
+    expect(open).toHaveBeenLastCalledWith(id, "/tmp/independent", options)
+    expect(owner.state.sessionWindows[id]).toBe("main")
+    await remote.open(id, "/tmp/independent")
+    expect(open).toHaveBeenLastCalledWith(id, "/tmp/independent", "chat")
+    expect(owner.state.sessionWindows[id]).toBe("chat")
+  } finally {
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+  }
+})
+
+test("floating archived-list requests forward pagination options to the main owner", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  try {
+    await remote.connect()
+    const list = vi.spyOn(owner, "listArchived").mockResolvedValue(undefined)
+    await remote.listArchived({ reset: true })
+    expect(list).toHaveBeenLastCalledWith({ reset: true })
+    await remote.listArchived(undefined)
+    expect(list).toHaveBeenLastCalledWith(undefined)
+    await remote.listArchived()
+    expect(list).toHaveBeenLastCalledWith()
+  } finally {
     remote.disconnect()
     stop()
     owner.disconnect()
@@ -277,7 +379,8 @@ function eventBus(): ChatEvents {
     },
     emitTo: (_target, event, payload) => {
       return Promise.try(() => {
-        for (const callback of handlers.get(event) ?? []) callback({ event, id: 0, payload: structuredClone(payload) })
+        for (const callback of handlers.get(event) ?? [])
+          callback(JSON.parse(JSON.stringify({ event, id: 0, payload })))
       })
     }
   }
@@ -410,6 +513,171 @@ test("a slow floating window coalesces queued projections to the latest state", 
     await vi.waitFor(() => expect(remote.state.connectionError).toBe("latest-99"))
     expect(deliveries - before).toBe(2)
   } finally {
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+  }
+})
+
+test.each([
+  { acknowledge: false, closeHost: false },
+  { acknowledge: true, closeHost: false },
+  { acknowledge: true, closeHost: true }
+])(
+  "floating compaction before the prompt receipt: $acknowledge / host closes: $closeHost",
+  async ({ acknowledge, closeHost }) => {
+    const fake = createFakeAgent()
+    const owner = new CodexClient(() => Promise.resolve(new FakeHubPort(() => fake.app)), {
+      agentId: "codex",
+      launch: { engine: "codex" }
+    })
+    const bus = eventBus()
+    const transport: ChatEvents = {
+      ...bus,
+      emitTo: async (target, event, payload) => {
+        // Version 26.12.5 has no transport receipt; preserve that case as the regression reproducer.
+        if (!acknowledge && event === "chat:client-received") return
+        await bus.emitTo(target, event, payload)
+      }
+    }
+    const stop = await serveChatClient(owner, transport)
+    const remote = new RemoteChatClient(transport)
+    const started = Promise.withResolvers<void>()
+    const finish = Promise.withResolvers<void>()
+    const log = vi.spyOn(backgroundErrors, "logBackgroundError").mockImplementation(() => {})
+    const prompt = vi.spyOn(owner, "prompt").mockImplementation(async (sessionId) => {
+      await fake.pushUpdate(sessionId, {
+        sessionUpdate: "compaction_update",
+        compactionId: "compact-before-insert",
+        status: "in_progress"
+      })
+      started.resolve()
+      await finish.promise
+      await fake.pushUpdate(sessionId, {
+        sessionUpdate: "compaction_update",
+        compactionId: "compact-before-insert",
+        status: "completed"
+      })
+      return "after-compaction"
+    })
+    let sending: Promise<unknown> | undefined
+    try {
+      await remote.connect()
+      const id = await remote.newSession("/tmp/compacting-chat")
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      let settled = false
+      sending = remote.prompt(id, [{ type: "text", text: "Continue after compaction" }]).then(
+        (result) => {
+          settled = true
+          return result
+        },
+        (error: unknown) => {
+          settled = true
+          return error
+        }
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      await Promise.race([
+        started.promise,
+        sending.then((result) => {
+          throw new Error(`Prompt settled before compaction: ${String(result)}`)
+        })
+      ])
+      await vi.advanceTimersByTimeAsync(180_000)
+      expect(remote.session(id).items).toEqual(
+        expect.arrayContaining([expect.objectContaining({ kind: "compaction", status: "in_progress" })])
+      )
+      if (!acknowledge) {
+        expect(settled).toBe(true)
+        await expect(sending).resolves.toMatchObject({
+          message: "Main window did not answer the chat request (prompt)"
+        })
+        expect(log).toHaveBeenCalledWith("chat-window/request-timeout", expect.objectContaining({ method: "prompt" }))
+      } else if (closeHost) {
+        expect(settled).toBe(false)
+        expect(log).not.toHaveBeenCalled()
+        stop()
+        await expect(sending).resolves.toMatchObject({ message: "Chat window disconnected" })
+      } else {
+        expect(settled).toBe(false)
+        expect(log).not.toHaveBeenCalled()
+        finish.resolve()
+        await expect(sending).resolves.toBe("after-compaction")
+      }
+    } finally {
+      finish.resolve()
+      await sending
+      remote.disconnect()
+      stop()
+      owner.disconnect()
+      prompt.mockRestore()
+      log.mockRestore()
+      vi.useRealTimers()
+    }
+  }
+)
+
+test("an unanswered floating request records its method and request identity", async () => {
+  vi.useFakeTimers()
+  const log = vi.spyOn(backgroundErrors, "logBackgroundError").mockImplementation(() => {})
+  const remote = new RemoteChatClient(eventBus())
+  try {
+    const result = remote.connect().catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(120_000)
+    const error = await result
+    expect(error).toMatchObject({
+      message: "Main window did not answer the chat request (connect)",
+      method: "connect",
+      data: { requestId: expect.any(String), timeoutMs: 120_000 }
+    })
+    expect(log).toHaveBeenCalledWith("chat-window/request-timeout", error)
+  } finally {
+    remote.disconnect()
+    log.mockRestore()
+    vi.useRealTimers()
+  }
+})
+
+test("floating replies do not wait for unrelated main-window updates to stop", async () => {
+  const fake = createFakeAgent()
+  const owner = new CodexClient(() => Promise.resolve(new FakeHubPort(() => fake.app)), {
+    agentId: "codex",
+    launch: { engine: "codex" }
+  })
+  const bus = eventBus()
+  const nextDelivery = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  let streaming = false
+  let deliveries = 0
+  const transport: ChatEvents = {
+    ...bus,
+    emitTo: async (target, event, payload) => {
+      await bus.emitTo(target, event, payload)
+      if (event === "chat:client-state" && streaming) {
+        owner.store.setState({ sessionList: [...owner.state.sessionList] })
+        if (++deliveries === 2) {
+          nextDelivery.resolve()
+          await release.promise
+        }
+      }
+    }
+  }
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  let request: Promise<unknown> | undefined
+  try {
+    await remote.connect()
+    streaming = true
+    let answered = false
+    request = remote.readRateLimits().then(() => {
+      answered = true
+    })
+    await nextDelivery.promise
+    await vi.waitFor(() => expect(answered).toBe(true), { timeout: 500 })
+  } finally {
+    streaming = false
+    release.resolve()
+    await request
     remote.disconnect()
     stop()
     owner.disconnect()

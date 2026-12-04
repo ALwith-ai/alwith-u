@@ -18,7 +18,7 @@ function addListener(store: Map<string, Set<Handler>>, event: EventName, handler
 }
 
 async function dispatch(listeners: Iterable<Handler>, event: string, payload: unknown): Promise<void> {
-  for (const handler of listeners) await handler({ event, id: 0, payload })
+  for (const handler of listeners) await handler(JSON.parse(JSON.stringify({ event, id: 0, payload })))
 }
 
 const listen = <T>(event: EventName, handler: EventCallback<T>): Promise<() => void> =>

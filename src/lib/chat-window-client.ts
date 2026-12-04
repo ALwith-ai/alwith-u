@@ -6,13 +6,14 @@ import { type AppState, CodexClient, macProjectPaths } from "@alwith/module-chat
 import { emitTo, listen } from "@tauri-apps/api/event"
 
 import { floatingPendingComputerCalls, pendingComputerCalls } from "@/features/computer/pending-calls"
-import { errorMessage } from "@/lib/background-errors"
+import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { isMac } from "@/lib/platform"
 import { asError } from "@/lib/text"
 
 export type ChatEvents = { listen: typeof listen; emitTo: typeof emitTo }
 const events: ChatEvents = { listen, emitTo }
 const REQUEST = "chat:client-request"
+const RECEIVED = "chat:client-received"
 const RESPONSE = "chat:client-response"
 const STATE = "chat:client-state"
 const LIMITS = "chat:client-limits"
@@ -58,7 +59,9 @@ const METHODS = [
   "delete"
 ] as const
 type Method = (typeof METHODS)[number]
-type Request = { connectionId: string; id: string; method: Method; args: unknown[] }
+// Object properties preserve omitted arguments across JSON without conflating them with null.
+type Request = { connectionId: string; id: string; method: Method; args: { value?: unknown }[] }
+type Received = Pick<Request, "connectionId" | "id">
 type Response = { connectionId: string; id: string; result?: unknown; error?: { message: string; code?: number } }
 type Projection = {
   connectionId: string
@@ -81,17 +84,19 @@ export async function serveChatClient(
   let revision = 0
   let previous: AppState | null = null
   let publishing: Promise<void> | null = null
-  let dirty = false
+  let scheduled: Promise<void> | null = null
   const publish = (): Promise<void> => {
     if (disposed || connectionId === null) return Promise.resolve()
-    dirty = true
-    if (publishing !== null) return publishing
-    const next = Promise.resolve().then(async () => {
-      while (dirty && !disposed && connectionId !== null) {
-        dirty = false
+    if (scheduled !== null) return scheduled
+    // Each caller waits for the snapshot containing its completed action, not for
+    // every later update in other conversations to drain from the delivery queue.
+    const next = (publishing ?? Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        scheduled = null
         const identity = connectionId
         const state = owner.state
-        if (disposed || identity !== connectionId) return
+        if (disposed || identity === null) return
         const patch: Partial<AppState> = {}
         for (const key of Object.keys(state) as (keyof AppState)[]) {
           if (key !== "sessions" && (previous === null ? true : state[key] !== previous[key]))
@@ -115,19 +120,18 @@ export async function serveChatClient(
         }
         await transport.emitTo("chat", STATE, payload)
         if (identity === connectionId) previous = state
-      }
-    })
-    // A failed delivery must not poison future updates. The next update sends a full snapshot.
-    publishing = next
+      })
       .catch((error: unknown) => {
+        // A failed delivery must not poison later snapshots.
         previous = null
         throw error
       })
-      .finally(() => {
-        publishing = null
-        if (dirty && !disposed && connectionId !== null) return publish()
-      })
-    return publishing
+    publishing = scheduled = next
+    const settled = () => {
+      if (publishing === next) publishing = null
+    }
+    void next.then(settled, settled)
+    return next
   }
 
   const stop = await transport.listen<Request>(
@@ -138,6 +142,11 @@ export async function serveChatClient(
         let startedSession: string | undefined
         try {
           if (!METHODS.includes(request.method) || !Array.isArray(request.args)) throw new Error("Invalid chat action")
+          const args = request.args.map((argument) => {
+            if (typeof argument !== "object" || argument === null || Array.isArray(argument))
+              throw new Error("Invalid chat argument")
+            return argument.value
+          })
           if (request.method === "connect") {
             if (connectionId !== null && connectionId !== request.connectionId) {
               for (const [sessionId, unsubscribe] of realtime) {
@@ -149,8 +158,14 @@ export async function serveChatClient(
             connectionId = request.connectionId
             previous = null
           } else if (request.connectionId !== connectionId) throw new Error("Chat window connection expired")
+          // Transport receipt is separate from the agent's prompt receipt: compaction
+          // and other pre-turn work may legitimately delay message insertion.
+          await transport.emitTo("chat", RECEIVED, {
+            connectionId: request.connectionId,
+            id: request.id
+          } satisfies Received)
           if (request.method === "startRealtime") {
-            const sessionId = request.args[0]
+            const sessionId = args[0]
             if (typeof sessionId !== "string") throw new Error("Invalid voice session")
             if (realtime.has(sessionId)) throw new Error("A voice call already owns this session")
             const identity = connectionId
@@ -167,11 +182,8 @@ export async function serveChatClient(
               })
             )
           }
-          // JSON arrays encode an omitted directory as null; restore it before calling the typed client.
-          if (request.method === "prepareDraft" && request.args[1] === null) request.args[1] = undefined
-          if (request.method === "newSession" && request.args[0] === null) request.args[0] = undefined
           const action = Reflect.get(owner, request.method) as (...args: unknown[]) => unknown
-          const result = await action.apply(owner, request.args)
+          const result = await action.apply(owner, args)
           if (disposed || connectionId !== request.connectionId) return
           await publish()
           await transport.emitTo("chat", RESPONSE, { connectionId, id: request.id, result } satisfies Response)
@@ -229,7 +241,7 @@ export class RemoteChatClient extends CodexClient {
   private readonly limitsListeners = new Set<(limits: RateLimitSnapshot) => void>()
   private readonly pending = new Map<
     string,
-    { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+    { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> | null }
   >()
 
   constructor(transport: ChatEvents = events) {
@@ -256,12 +268,19 @@ export class RemoteChatClient extends CodexClient {
   private async initialize(): Promise<void> {
     const identity = this.connectionId
     const stops = await Promise.all([
+      this.transport.listen<Received>(RECEIVED, ({ payload }) => {
+        if (payload.connectionId !== this.connectionId) return
+        const pending = this.pending.get(payload.id)
+        if (!pending || pending.timer === null) return
+        clearTimeout(pending.timer)
+        pending.timer = null
+      }),
       this.transport.listen<Response>(RESPONSE, ({ payload }) => {
         if (payload.connectionId !== this.connectionId) return
         const pending = this.pending.get(payload.id)
         if (!pending) return
         this.pending.delete(payload.id)
-        clearTimeout(pending.timer)
+        if (pending.timer !== null) clearTimeout(pending.timer)
         if (payload.error) pending.reject(Object.assign(new Error(payload.error.message), { code: payload.error.code }))
         else pending.resolve(payload.result)
       }),
@@ -301,14 +320,24 @@ export class RemoteChatClient extends CodexClient {
   ): Promise<Awaited<ReturnType<CodexClient[M]>>> {
     const id = crypto.randomUUID()
     return new Promise((resolve, reject) => {
-      // This is a failure deadline, never a delay used to guess readiness. Do not retry writes.
+      // Bound delivery to main, not execution by the agent. Never retry writes on a lost receipt.
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new Error("Main window did not answer the chat request"))
+        const error = Object.assign(new Error(`Main window did not answer the chat request (${method})`), {
+          method,
+          data: { requestId: id, timeoutMs: 120_000 }
+        })
+        logBackgroundError("chat-window/request-timeout", error)
+        reject(error)
       }, 120_000)
       this.pending.set(id, { resolve: (value) => resolve(value as Awaited<ReturnType<CodexClient[M]>>), reject, timer })
       void this.transport
-        .emitTo("main", REQUEST, { connectionId: this.connectionId, id, method, args } satisfies Request)
+        .emitTo("main", REQUEST, {
+          connectionId: this.connectionId,
+          id,
+          method,
+          args: args.map((value) => ({ value }))
+        } satisfies Request)
         .catch((error: unknown) => {
           clearTimeout(timer)
           this.pending.delete(id)
@@ -326,7 +355,7 @@ export class RemoteChatClient extends CodexClient {
     this.connectionId = crypto.randomUUID()
     for (const stop of this.stopListeners.splice(0)) stop()
     for (const pending of this.pending.values()) {
-      clearTimeout(pending.timer)
+      if (pending.timer !== null) clearTimeout(pending.timer)
       pending.reject(new Error("Chat window disconnected"))
     }
     this.pending.clear()
@@ -396,6 +425,9 @@ export class RemoteChatClient extends CodexClient {
   override listSessions(...args: Parameters<CodexClient["listSessions"]>): Promise<void> {
     return this.request("listSessions", args)
   }
+  override listArchived(...args: Parameters<CodexClient["listArchived"]>): Promise<void> {
+    return this.request("listArchived", args)
+  }
   override prepareDraft(...args: Parameters<CodexClient["prepareDraft"]>): Promise<string> {
     return this.request("prepareDraft", args)
   }
@@ -424,7 +456,7 @@ export class RemoteChatClient extends CodexClient {
     return this.request("fork", args)
   }
   override open(...args: Parameters<CodexClient["open"]>): Promise<void> {
-    return this.request("open", [args[0], args[1], "chat"])
+    return this.request("open", [args[0], args[1], typeof args[2] === "object" ? args[2] : "chat"])
   }
   override activityReply(...args: Parameters<CodexClient["activityReply"]>): Promise<string | null> {
     return this.request("activityReply", args)
