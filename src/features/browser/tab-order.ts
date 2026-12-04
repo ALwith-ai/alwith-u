@@ -25,10 +25,12 @@ export function pinTab<T extends Ordered>(tabs: readonly T[], id: string, pinned
   return [...others.slice(0, boundary), { ...tab, pinned }, ...others.slice(boundary)]
 }
 
-/** A copy of a tab, placed right after it. */
+/** Put a copy after its source, or after the pinned tabs if the copy is unpinned. */
 export function insertAfter<T extends Ordered>(tabs: readonly T[], id: string, created: T): T[] {
   const index = tabs.findIndex((tab) => tab.id === id)
-  return index === -1 ? [...tabs, created] : [...tabs.slice(0, index + 1), created, ...tabs.slice(index + 1)]
+  if (index === -1) return [...tabs, created]
+  const after = tabs[index]!.pinned && !created.pinned ? tabs.findLastIndex((tab) => tab.pinned) : index
+  return [...tabs.slice(0, after + 1), created, ...tabs.slice(after + 1)]
 }
 
 /**

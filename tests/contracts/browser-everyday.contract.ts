@@ -520,6 +520,19 @@ describe("everyday browsing", () => {
     )
     await ui(`${chip}.click(), true`)
     await waitFor(async () => (await titles()).length === 3, "A group's tabs did not come back")
+    await tabMenu("first", "复制标签页")
+    await waitFor(
+      async () => (await titles()).join() === "first,first,third,second",
+      "A grouped copy did not open next to its source"
+    )
+    assert.equal(
+      await ui(
+        `(() => { const tabs = ${strip}; const group = tabs[0].dataset.browserTabGroupMember; return Boolean(group) && tabs[1].dataset.browserTabGroupMember === group && tabs[1].getAttribute('aria-selected') === 'true' })()`
+      ),
+      true,
+      "The selected copy did not stay in its source's group"
+    )
+    await ui(`${strip}[1].querySelector('button[aria-label^="关闭标签"]').click(), true`)
     await tabMenu("first", "从标签组中移除")
     await waitFor(async () => (await titles()).join() === "third,first,second", "A tab did not leave its group")
     await closeTabs()

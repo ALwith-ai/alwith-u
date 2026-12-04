@@ -361,36 +361,38 @@ export function BrowserWorkspace({
     })
     onConsumeChatLinks?.(chatLinks.map((link) => link.id))
   }, [chatLinks, onConsumeChatLinks])
-  const close = (match: { id?: string; label?: string }) =>
+  const closeTabs = (collect: (tabs: readonly Tab[]) => readonly Tab[]) =>
     setState((state) => {
-      const index = state.tabs.findIndex((tab) => (match.id ? tab.id === match.id : tab.label === match.label))
-      if (index === -1) return state
-      const removed = state.tabs[index]!
-      const tabs = state.tabs.filter((tab) => tab.id !== removed.id)
-      const next = state.selected === removed.id ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? "") : state.selected
+      const removed = collect(state.tabs)
+      if (removed.length === 0) return state
+      const ids = new Set(removed.map((tab) => tab.id))
+      const tabs = state.tabs.filter((tab) => !ids.has(tab.id))
+      const selectedIndex = state.tabs.findIndex((tab) => tab.id === state.selected)
+      const next = ids.has(state.selected)
+        ? (state.tabs.slice(selectedIndex + 1).find((tab) => !ids.has(tab.id))?.id ?? tabs.at(-1)?.id ?? "")
+        : state.selected
       // Only an ordinary page can come back: a conversation's tab is reopened by its conversation.
-      const closed =
-        !bound(removed) && !removed.private && removed.url && /^https?:\/\//i.test(removed.url)
-          ? [
-              ...state.closed,
-              {
-                url: removed.url,
-                title: removed.title,
-                history: removed.history
-              }
-            ].slice(-closedLimit)
-          : state.closed
+      const closed = [
+        ...state.closed,
+        ...removed.flatMap((tab) =>
+          !bound(tab) && !tab.private && tab.url && /^https?:\/\//i.test(tab.url)
+            ? [{ url: tab.url, title: tab.title, history: tab.history }]
+            : []
+        )
+      ].slice(-closedLimit)
       return select(
         {
           ...state,
           tabs,
           closed,
           selected: next,
-          opened: state.opened.filter((id) => id !== removed.id)
+          opened: state.opened.filter((id) => !ids.has(id))
         },
         next
       )
     })
+  const close = (match: { id: string } | { label: string }) =>
+    closeTabs((tabs) => tabs.filter((tab) => ("id" in match ? tab.id === match.id : tab.label === match.label)))
   const run = (command: BrowserCommand, from?: string) => {
     const source = from ?? current.current.selected
     if (isPaneCommand(command)) {
@@ -705,9 +707,7 @@ export function BrowserWorkspace({
                             tabs.map((value) => (value.group === group.id ? { ...value, group: undefined } : value))
                           )
                       }}
-                      onClose={() => {
-                        for (const member of tabs) if (member.group === group.id) close({ id: member.id })
-                      }}
+                      onClose={() => closeTabs((tabs) => tabs.filter((member) => member.group === group.id))}
                     />
                   )}
                   {!group?.collapsed && (
@@ -822,22 +822,25 @@ export function BrowserWorkspace({
                           disabled={!tab.url || bound(tab)}
                           onClick={() =>
                             setState((state) => {
+                              const source = state.tabs.find((entry) => entry.id === tab.id)
+                              if (!source?.url || bound(source)) return state
                               const created: Tab = {
                                 id: crypto.randomUUID(),
-                                title: tab.title,
-                                initialUrl: tab.url,
+                                title: source.title,
+                                initialUrl: source.url,
                                 // A private tab's history ends with it.
-                                ...(!tab.private && {
-                                  initialHistory: tab.history,
-                                  history: tab.history
+                                ...(!source.private && {
+                                  initialHistory: source.history,
+                                  history: source.history
                                 }),
-                                url: tab.url,
-                                private: tab.private
+                                url: source.url,
+                                private: source.private,
+                                group: source.group
                               }
                               return select(
                                 {
                                   ...state,
-                                  tabs: insertAfter(state.tabs, tab.id, created)
+                                  tabs: insertAfter(state.tabs, source.id, created)
                                 },
                                 created.id
                               )
@@ -932,6 +935,32 @@ export function BrowserWorkspace({
                         <ContextMenuSeparator />
                         <ContextMenuItem onClick={() => close({ id: tab.id })}>
                           {t("browser.closeTabItem")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          disabled={tabs.length === 1}
+                          onClick={() =>
+                            closeTabs((tabs) =>
+                              tabs.some((entry) => entry.id === tab.id)
+                                ? tabs.filter((entry) => entry.id !== tab.id)
+                                : []
+                            )
+                          }
+                        >
+                          {t("browser.closeOtherTabs")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          disabled={index === tabs.length - 1}
+                          onClick={() =>
+                            closeTabs((tabs) => {
+                              const index = tabs.findIndex((entry) => entry.id === tab.id)
+                              return index === -1 ? [] : tabs.slice(index + 1)
+                            })
+                          }
+                        >
+                          {t("browser.closeTabsToRight")}
+                        </ContextMenuItem>
+                        <ContextMenuItem onClick={() => closeTabs((tabs) => tabs)}>
+                          {t("browser.closeAllTabs")}
                         </ContextMenuItem>
                       </ContextMenuContent>
                     </ContextMenu>

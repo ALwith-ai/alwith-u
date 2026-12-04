@@ -1,9 +1,10 @@
 import "./language"
 import { type DesktopCanvas, DesktopCanvasContext } from "@alwith/module-desktop-shell/react"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 
 import { BrowserWorkspace } from "../browser-workspace"
+import { saveTabs } from "../tab-store"
 vi.mock("../browser-quick-chat", () => ({
   BrowserQuickChat: ({ active }: { active: boolean }) => <div data-testid="quick-chat" data-active={active} />
 }))
@@ -16,6 +17,8 @@ vi.mock("../browser-pane", () => ({
   )
 }))
 const props = { active: true, maximized: false, onMaximize: vi.fn(), onClose: vi.fn() }
+
+afterEach(() => localStorage.clear())
 
 test("revealing an open browser returns to its canvas region without recreating its page", async () => {
   const navigate = vi.fn()
@@ -151,6 +154,35 @@ test("a group identifies its tabs and reveals its chip with the selected first t
   expect(within(list).getAllByRole("tab")).toHaveLength(2)
 })
 
+test("duplicating a grouped tab keeps the selected copy next to its source in the same group", async () => {
+  saveTabs(
+    [
+      { url: "https://first.example/", title: "First", bound: false, group: "work" },
+      { url: "https://second.example/", title: "Second", bound: false, group: "work" },
+      { url: "https://other.example/", title: "Other", bound: false }
+    ],
+    0,
+    localStorage,
+    [{ id: "work", title: "Work", color: 1 }]
+  )
+  render(<BrowserWorkspace {...props} />)
+  const list = within(screen.getByRole("tablist"))
+  const source = list.getByRole("tab", { name: "First" })
+  fireEvent.contextMenu(source, { clientX: 60, clientY: 60 })
+  fireEvent.click(await screen.findByRole("menuitem", { name: "复制标签页" }))
+
+  const copy = list.getByRole("tab", { name: "First", selected: true })
+  expect(list.getAllByRole("tab")).toEqual([
+    source,
+    copy,
+    list.getByRole("tab", { name: "Second" }),
+    list.getByRole("tab", { name: "Other" })
+  ])
+  expect(copy).toHaveAccessibleDescription("标签组 Work")
+  fireEvent.click(list.getByRole("button", { name: "标签组 Work" }))
+  expect(list.getAllByRole("tab")).toEqual([list.getByRole("tab", { name: "Other", selected: true })])
+})
+
 test("batched closes never restore a removed tab or lose the active tab", async () => {
   const a = { id: "a", url: "https://a.example" }
   const b = { id: "b", url: "https://b.example" }
@@ -166,4 +198,72 @@ test("batched closes never restore a removed tab or lose the active tab", async 
   })
   expect(screen.getAllByRole("tab")).toHaveLength(1)
   expect(screen.getByRole("tab", { name: "c.example" })).toHaveAttribute("aria-selected", "true")
+})
+
+test("close other tabs keeps and selects the right-clicked tab", async () => {
+  saveTabs(
+    [
+      { url: "https://pinned.example/", title: "Pinned", bound: false, pinned: true },
+      { url: "https://keep.example/", title: "Keep", bound: false },
+      { url: "https://active.example/", title: "Active", bound: false }
+    ],
+    2
+  )
+  render(<BrowserWorkspace {...props} />)
+  const list = within(screen.getByRole("tablist"))
+  const keep = list.getByRole("tab", { name: "Keep" })
+  fireEvent.contextMenu(keep, { clientX: 60, clientY: 60 })
+  fireEvent.click(await screen.findByRole("menuitem", { name: "关闭其他标签页" }))
+
+  expect(list.getAllByRole("tab")).toEqual([keep])
+  expect(keep).toHaveAttribute("aria-selected", "true")
+  fireEvent.contextMenu(keep, { clientX: 60, clientY: 60 })
+  expect(await screen.findByRole("menuitem", { name: "关闭其他标签页" })).toHaveAttribute("aria-disabled", "true")
+})
+
+test("close tabs to the right starts at the right-clicked tab and closes collapsed tabs too", async () => {
+  saveTabs(
+    [
+      { url: "https://left.example/", title: "Left", bound: false, pinned: true },
+      { url: "https://anchor.example/", title: "Anchor", bound: false },
+      { url: "https://active.example/", title: "Active", bound: false },
+      { url: "https://hidden.example/", title: "Hidden", bound: false, group: "hidden" }
+    ],
+    2,
+    localStorage,
+    [{ id: "hidden", title: "Hidden group", color: 1, collapsed: true }]
+  )
+  render(<BrowserWorkspace {...props} />)
+  const list = within(screen.getByRole("tablist"))
+  const anchor = list.getByRole("tab", { name: "Anchor" })
+  fireEvent.contextMenu(anchor, { clientX: 60, clientY: 60 })
+  fireEvent.click(await screen.findByRole("menuitem", { name: "关闭右侧标签页" }))
+
+  expect(list.getAllByRole("tab")).toEqual([list.getByRole("tab", { name: /^Left/ }), anchor])
+  expect(anchor).toHaveAttribute("aria-selected", "true")
+  expect(list.queryByRole("button", { name: "标签组 Hidden group" })).toBeNull()
+  fireEvent.contextMenu(anchor, { clientX: 60, clientY: 60 })
+  expect(await screen.findByRole("menuitem", { name: "关闭右侧标签页" })).toHaveAttribute("aria-disabled", "true")
+})
+
+test("close all tabs also closes pinned and conversation tabs and still lets an ordinary page reopen", async () => {
+  saveTabs(
+    [
+      { url: "https://pinned.example/", title: "Pinned", bound: false, pinned: true },
+      { url: "https://ordinary.example/", title: "Ordinary", bound: false }
+    ],
+    0
+  )
+  const request = { id: "conversation", url: "https://conversation.example/", sessionId: "ai" }
+  render(<BrowserWorkspace {...props} request={request} />)
+  const tabList = screen.getByRole("tablist")
+  const list = within(tabList)
+  fireEvent.contextMenu(list.getByRole("tab", { name: /^Pinned/ }), { clientX: 60, clientY: 60 })
+  fireEvent.click(await screen.findByRole("menuitem", { name: "关闭全部标签页" }))
+
+  expect(list.queryAllByRole("tab")).toHaveLength(0)
+  expect(screen.queryAllByRole("tabpanel", { hidden: true })).toHaveLength(0)
+  expect(localStorage.getItem("alwith.browser.tabs.v1")).toBeNull()
+  fireEvent.keyDown(tabList, { code: "KeyT", key: "t", metaKey: true, shiftKey: true })
+  expect(list.getByRole("tab", { name: "Ordinary", selected: true })).toBeInTheDocument()
 })

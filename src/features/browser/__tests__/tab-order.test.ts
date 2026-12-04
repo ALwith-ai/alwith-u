@@ -26,6 +26,10 @@ test("a copy sits right after its tab", () => {
   expect(ids(insertAfter(tabs, "gone", { id: "x" }))).toEqual(["a*", "b*", "c", "d", "e", "x"])
 })
 
+test("an unpinned copy of a pinned tab follows the whole pinned range", () => {
+  expect(ids(insertAfter(tabs, "a", { id: "x" }))).toEqual(["a*", "b*", "x", "c", "d", "e"])
+})
+
 test("a tab is put at a place along the whole strip, within its own kind", () => {
   expect(ids(moveTo(tabs, "e", 2))).toEqual(["a*", "b*", "e", "c", "d"])
   expect(ids(moveTo(tabs, "c", 4))).toEqual(["a*", "b*", "d", "e", "c"])
