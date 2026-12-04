@@ -30,7 +30,7 @@ import { newChatDirectory } from "./new-chat-directory"
 type ProjectActions = {
   actionLabel?: string
   cwd: string | null
-  projectId?: string
+  projectId?: string | null
   currentSessionId?: string | null
   onSelect: (sessionRow: SessionSummary) => void
   onNewChat: () => void
@@ -46,14 +46,14 @@ export function ChatProjectMenu({
   ...actions
 }: ProjectActions & { trigger?: ReactElement }) {
   const context = useApp((state) => state.projectContext)
-  const projectId = useApp(
-    (state) =>
-      explicitProjectId ??
-      (actions.currentSessionId
+  const projectId = useApp((state) =>
+    explicitProjectId !== undefined
+      ? (explicitProjectId ?? undefined)
+      : actions.currentSessionId
         ? (state.draftProjectIds[actions.currentSessionId] ??
           state.sessionList.find((row) => row.sessionId === actions.currentSessionId)?.projectId ??
           undefined)
-        : undefined)
+        : undefined
   )
   const project = newChatDirectory(cwd, context, projectId)
   const [directory, setDirectory] = useState<DirectoryState>({ status: "loading" })
@@ -274,7 +274,7 @@ function ProjectContents({
   onCollectionOpenChange: (open: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
-  const { result, retry } = useProjectSessions(cwd, projectId)
+  const { result, retry } = useProjectSessions(cwd, projectId ?? undefined)
   const mainSessionId = useMainWindowSurface((state) => (state.visible ? state.sessionId : null))
   const chatSessionId = useChatWindowSurface((state) => (state.visible ? state.sessionId : null))
   const sessionRows =

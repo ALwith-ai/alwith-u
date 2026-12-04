@@ -14,7 +14,7 @@ import { ChatView } from "@/features/chat/chat-view"
 import { DRAFT_SESSION_ID, DraftChat } from "@/features/chat/draft-chat"
 import { chooseFolder } from "@/features/chat/draft-project-picker"
 import { ChatOpenLocalLinkContext } from "@/features/chat/file-actions"
-import { newChatDirectory } from "@/features/chat/new-chat-directory"
+import { newChatDirectory, newChatProjectId } from "@/features/chat/new-chat-directory"
 import { ChatProjectMenu } from "@/features/chat/project-session-popover"
 import { ChatWindowVibemonButton } from "@/features/vibemon/chat-window-vibemon-button"
 import {
@@ -65,6 +65,8 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
   // DraftChat shows the live timeline while its composer finishes receipt handling.
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null)
   const [projectId, setProjectId] = useState<string | undefined>()
+  const currentProjectId = useRef(projectId)
+  currentProjectId.current = projectId
   const [cwd, setCwd] = useState<string | null>(preferences.lastProjectDirectory)
   const [generation, setGeneration] = useState(0)
   const currentGeneration = useRef(generation)
@@ -95,10 +97,11 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     return {
       sessionId: selectedId,
       cwd: selectedId === null ? cwd : client.session(selectedId).cwd,
-      projectId: selectedId === null ? projectId : (client.state.draftProjectIds[selectedId] ?? undefined),
+      projectId:
+        selectedId === null ? currentProjectId.current : (client.state.draftProjectIds[selectedId] ?? undefined),
       draft: await exportDraft(selectedId ?? DRAFT_SESSION_ID)
     }
-  }, [projectId])
+  }, [])
 
   const reconnect = useCallback(async (): Promise<void> => {
     try {
@@ -183,12 +186,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     void operation
       .run(async () => {
         const selected = current.current.selectedId
-        const nextProjectId =
-          selected === null
-            ? projectId
-            : (client.state.draftProjectIds[selected] ??
-              client.state.sessionList.find((row) => row.sessionId === selected)?.projectId ??
-              undefined)
+        const nextProjectId = newChatProjectId(client.state, "chat", selected, currentProjectId.current)
         const directory = newChatDirectory(current.current.cwd, client.state.projectContext, nextProjectId)
         await client.discardDraft("chat")
         setCwd(directory)
@@ -198,7 +196,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
         setGeneration((value) => value + 1)
       })
       .catch(report)
-  }, [operation, projectId])
+  }, [operation])
 
   const newProject = useCallback(() => {
     const target = { ...current.current }
@@ -285,12 +283,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
                 if (current.current.selectedId !== action.newChatFor)
                   throw new Error("The chat window conversation changed")
                 const selected = current.current.selectedId
-                const nextProjectId =
-                  selected === null
-                    ? projectId
-                    : (client.state.draftProjectIds[selected] ??
-                      client.state.sessionList.find((row) => row.sessionId === selected)?.projectId ??
-                      undefined)
+                const nextProjectId = newChatProjectId(client.state, "chat", selected, currentProjectId.current)
                 const directory = newChatDirectory(current.current.cwd, client.state.projectContext, nextProjectId)
                 await client.discardDraft("chat")
                 current.current = { selectedId: null, cwd: directory }
@@ -372,7 +365,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
       void settings.then((stop) => stop())
       client.disconnect()
     }
-  }, [capture, hide, newChat, operation, reconnect, projectId])
+  }, [capture, hide, newChat, operation, reconnect])
 
   useEffect(() => {
     if (!ready || !contentMounted) return
@@ -463,6 +456,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
                 projectMenu={
                   <ChatProjectMenu
                     cwd={cwd}
+                    projectId={projectId ?? null}
                     currentSessionId={selectedId}
                     onSelect={selectSession}
                     onNewChat={newChat}

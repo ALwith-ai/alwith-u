@@ -105,6 +105,11 @@ export function DraftChat({
   // Local input exists before ACP does; this detached view never enters the client store.
   const pendingComposer = useMemo(() => createSession(DRAFT_SESSION_ID, cwd ?? ""), [cwd])
   const [preparing, setPreparing] = useState(true)
+  const [lastSession, setLastSession] = useState(session)
+  if (session !== null && session !== lastSession) setLastSession(session)
+  // The owner can retire the previous draft before its replacement reply reaches this window.
+  // Keep its controls mounted during that handoff; readiness still follows the live session.
+  const displayedSession = session ?? (preparing && lastSession?.id === id ? lastSession : null)
   const [error, setError] = useState<unknown>(null)
   const [model, setModel] = useState<string | null>(null)
   const callbacks = useRef({ onCwdChange, onCreated })
@@ -271,7 +276,7 @@ export function DraftChat({
   }
   const picker = (
     <DraftProjectPicker
-      cwd={cwd === null ? null : (session?.cwd ?? cwd)}
+      cwd={cwd !== null && error !== null && session !== null ? session.cwd : cwd}
       recentProjects={recentProjects}
       projectId={projectId}
       onChange={(directory, projectId) => {
@@ -324,7 +329,7 @@ export function DraftChat({
         <ChatComposer
           inputDisabled={inputDisabled}
           inputHeader={picker}
-          session={session ?? pendingComposer}
+          session={displayedSession ?? pendingComposer}
           allowPendingInput
           preparing={preparing}
           modelSelector={
@@ -345,14 +350,15 @@ export function DraftChat({
                 disabled={inputDisabled || preparing || connection !== "ready"}
                 onModelChange={selectModel}
               />
-            ) : session ? (
+            ) : displayedSession ? (
               <ModelMenu
                 {...chatModelMenu}
-                sessionId={session.id}
-                options={session.configOptions}
+                sessionId={displayedSession.id}
+                options={displayedSession.configOptions}
                 disabled={
                   inputDisabled ||
                   preparing ||
+                  session === null ||
                   error !== null ||
                   connection !== "ready" ||
                   !session.attached ||

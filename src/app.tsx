@@ -37,7 +37,7 @@ import {
   readChatFolders,
   sameChatDirectory
 } from "@/features/chat/folder-chat"
-import { newChatDirectory } from "@/features/chat/new-chat-directory"
+import { newChatDirectory, newChatProjectId } from "@/features/chat/new-chat-directory"
 import { ChatProjectMenu } from "@/features/chat/project-session-popover"
 import { useDeviceWindowContext } from "@/features/device/window-routing"
 import { useDriveArchive } from "@/features/drive/archive-runtime"
@@ -289,13 +289,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
       void operation
         .run(async () => {
           const inheritedProjectId =
-            cwd === undefined
-              ? selectedId === null
-                ? draftProjectId
-                : (client.state.draftProjectIds[selectedId] ??
-                  client.state.sessionList.find((row) => row.sessionId === selectedId)?.projectId ??
-                  undefined)
-              : projectId
+            cwd === undefined ? newChatProjectId(client.state, "main", selectedId, draftProjectId) : projectId
           const directory = newChatDirectory(
             cwd === undefined ? (extensionSession.current?.cwd ?? lastDirectory) : cwd,
             client.state.projectContext,
@@ -464,12 +458,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     send: (text) => {
       void operation
         .run(async () => {
-          const projectId =
-            selectedId === null
-              ? draftProjectId
-              : (client.state.draftProjectIds[selectedId] ??
-                client.state.sessionList.find((row) => row.sessionId === selectedId)?.projectId ??
-                undefined)
+          const projectId = newChatProjectId(client.state, "main", selectedId, draftProjectId)
           await startDraft(
             newChatDirectory(extensionSession.current?.cwd ?? lastDirectory, client.state.projectContext, projectId),
             undefined,
@@ -750,7 +739,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
           projectMenu={
             <ChatProjectMenu
               cwd={lastDirectory}
-              projectId={draftProjectId}
+              projectId={draftProjectId ?? null}
               currentSessionId={selectedId}
               onSelect={select}
               onNewChat={newProjectChat}

@@ -318,6 +318,9 @@ test("floating project replacement does not report a disconnected session before
     await waitFor(() => expect(Object.keys(env.real.state.draftSessions)).toHaveLength(1))
     const original = must(Object.keys(env.real.state.draftSessions)[0], "the original floating draft")
     await waitFor(() => expect(chatWindow.publishChatWindowSurface).toHaveBeenCalledWith(original, true))
+    const model = view.getByTestId("model-trigger")
+    const modelLabel = model.textContent
+    const editor = view.getByRole("textbox")
     fireEvent.change(view.getByRole("textbox"), { target: { value: "Keep this question" } })
     mockOf(client, "prepareDraft").mockImplementation(async (...args) => {
       const replacement = await env.real.prepareDraft(...args)
@@ -332,6 +335,10 @@ test("floating project replacement does not report a disconnected session before
     expect(replacement).not.toBe(original)
     expect(env.real.session(replacement).cwd).toBe("/tmp/window-replacement")
     expect(view.queryByRole("button", { name: "Reconnect" })).toBeNull()
+    expect(view.getByTestId("model-trigger")).toBe(model)
+    expect(model).toHaveTextContent(modelLabel!)
+    expect(model).toBeDisabled()
+    expect(view.getByRole("textbox")).toBe(editor)
     expect(view.getByRole("textbox")).toHaveValue("Keep this question")
     for (const connection of ["disconnected", "failed"] as const) {
       act(() => env.real.store.setState({ connection }))
@@ -341,6 +348,8 @@ test("floating project replacement does not report a disconnected session before
     }
     await act(() => Promise.try(release))
     await waitFor(() => expect(chatWindow.publishChatWindowSurface).toHaveBeenLastCalledWith(replacement, true))
+    expect(view.getByTestId("model-trigger")).toBe(model)
+    expect(view.getByRole("textbox")).toBe(editor)
     expect(view.queryByRole("button", { name: "Reconnect" })).toBeNull()
     expect(view.getByRole("textbox")).toHaveValue("Keep this question")
     await act(() => env.real.stopSession(replacement))
@@ -351,6 +360,98 @@ test("floating project replacement does not report a disconnected session before
     env.restore()
   }
 })
+
+test.each([
+  ["creating", "b"],
+  ["reply", "b"],
+  ["creating", null],
+  ["reply", null]
+] as const)(
+  "new chat during a floating project switch preserves the selection (%s, %s)",
+  async (phase, targetProject) => {
+    const env = await windowEnvironment(true)
+    const context = projectContext()
+    context.projects = ["a", "b"].map((id) => ({
+      id,
+      name: `Project ${id.toUpperCase()}`,
+      roots: [{ path: `/tmp/project-${id}` }],
+      metadata: {},
+      createdAt: 0,
+      updatedAt: 0,
+      recencyAt: null
+    }))
+    await env.real.connect()
+    env.real.store.setState({ projectContext: context })
+    mockOf(client, "refreshProjectContext").mockResolvedValue(context)
+    env.restoreSurface({ sessionId: null, cwd: "/tmp/project-a", projectId: "a", draft: null })
+    const pending = Promise.withResolvers<void>()
+    const entered = Promise.withResolvers<void>()
+    const disconnect = vi.spyOn(client, "disconnect")
+    const view = render(<ChatWindow preferences={windowPreferences} />)
+    try {
+      await waitFor(() => expect(Object.values(env.real.state.draftProjectIds)).toEqual(["a"]))
+      await act(async () =>
+        env.real.store.setState({
+          sessionListLoaded: true,
+          sessionList: ["a", "b", null].map((projectId) => ({
+            sessionId: `history-${projectId}`,
+            cwd: projectId === null ? context.chatDirectory : `/tmp/project-${projectId}`,
+            projectId,
+            title: `${projectId?.toUpperCase() ?? "Quick"} history`,
+            updatedAt: null,
+            archived: false
+          }))
+        })
+      )
+      disconnect.mockClear()
+      if (phase === "creating") {
+        env.fake.newSessionDelay.current = async () => {
+          entered.resolve()
+          await pending.promise
+        }
+      } else {
+        mockOf(client, "prepareDraft").mockImplementation(async (...args) => {
+          const id = await env.real.prepareDraft(...args)
+          entered.resolve()
+          await pending.promise
+          return id
+        })
+      }
+      if (targetProject === null) {
+        fireEvent.click(view.getByRole("button", { name: "Work outside a project" }))
+      } else {
+        fireEvent.click(view.getByRole("button", { name: "Project A" }))
+        fireEvent.click(await view.findByRole("menuitemradio", { name: "Project B" }))
+      }
+      await entered.promise
+      expect(disconnect).not.toHaveBeenCalled()
+      const header = within(must(view.container.querySelector("header"), "floating header"))
+      fireEvent.click(header.getByRole("button", { name: targetProject === null ? "Quick chats" : "project-b" }))
+      expect(
+        await view.findByRole("button", { name: targetProject === null ? "Quick history" : "B history" })
+      ).toBeVisible()
+      expect(view.queryByRole("button", { name: "A history" })).toBeNull()
+      fireEvent.click(await view.findByRole("button", { name: "New chat" }))
+      await act(async () => pending.resolve())
+      await waitFor(() => expect(env.fake.opened.length).toBeGreaterThanOrEqual(3))
+      await waitFor(() =>
+        expect(view.container.querySelector(".chat-project-picker")).toHaveAttribute("aria-busy", "false")
+      )
+      await waitFor(() => expect(Object.keys(env.real.state.draftSessions)).toHaveLength(1))
+      const id = Object.keys(env.real.state.draftSessions)[0]!
+      expect(env.real.session(id).cwd).toBe(targetProject === null ? context.chatDirectory : "/tmp/project-b")
+      expect(env.real.state.draftProjectIds[id]).toBe(targetProject)
+      expect(env.fake.opened.at(-1)?.meta).toMatchObject({ codex: { projectId: targetProject } })
+      expect(disconnect).not.toHaveBeenCalled()
+      expect(chatWindow.serveChatSurface).toHaveBeenCalledTimes(1)
+    } finally {
+      pending.resolve()
+      await act(async () => view.unmount())
+      disconnect.mockRestore()
+      env.restore()
+    }
+  }
+)
 
 test("a pending floating folder picker does not lock input or replace a newer chat", async () => {
   const env = await windowEnvironment(true)
@@ -1280,6 +1381,7 @@ test("a queued directory failure retains the last successful replacement and its
     const original = must<string>(selected, "selected draft")
     view.rerender(<DraftChat {...props} cwd="/tmp/slow-project" />)
     await waitFor(() => expect(release).toBeDefined())
+    expect(view.getByRole("button", { name: "slow-project" })).toBeVisible()
     expect(view.container.querySelector(".chat-project-picker")).toHaveAttribute("aria-busy", "true")
     expect(view.container.querySelector(".chat-project-picker .lucide-loader-circle")).toBeNull()
     expect(view.container.querySelector(".chat-project-picker .lucide-folder-closed")).toBeVisible()
