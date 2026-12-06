@@ -1,7 +1,8 @@
 diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
+index e4a001f18b3c2ab07955b32b5ef7844a216ffbf8..63df6a0f494abdfc6c91c81fabb533b1b5486d0a 100644
 --- a/dist/node/chunks/node.js
 +++ b/dist/node/chunks/node.js
-@@ -34940,7 +34940,7 @@
+@@ -34765,7 +34765,7 @@ The app bundles dependencies which contain the following licenses:
  	return text;
  }
  function findLicenseFile(pkgDir) {
