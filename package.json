@@ -81,7 +81,7 @@
     "@milkdown/utils": "^7.24.0",
     "@nyssance/atlas": "^0.1.17",
     "@nyssance/metro": "^0.1.1",
-    "@nyssance/shadcn": "^4.23.4",
+    "@nyssance/shadcn": "^4.24.1",
     "@solar-icons/react": "^2.8.0",
     "@tauri-apps/api": "^3.0.0-alpha.3",
     "@tauri-apps/plugin-clipboard-manager": "^3.0.0-alpha.3",
