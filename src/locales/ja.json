@@ -626,9 +626,14 @@
     "pinnedTab": "固定済み",
     "translatePage": "このページを翻訳"
   },
+  "device": {
+    "panel": {
+      "open": "シミュレータ"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "ターミナル",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

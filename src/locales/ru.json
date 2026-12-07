@@ -626,9 +626,14 @@
     "pinnedTab": "Закреплена",
     "translatePage": "Перевести страницу"
   },
+  "device": {
+    "panel": {
+      "open": "Симулятор"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "Терминал",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

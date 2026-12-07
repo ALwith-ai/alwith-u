@@ -476,7 +476,7 @@ test("the browser entry is in More immediately below the simulator", () => {
   expect(within(toolbar).queryByRole("button", { name: "Browser" })).toBeNull()
   expect(screen.queryByRole("menuitem", { name: "Browser" })).toBeNull()
   fireEvent.click(within(toolbar).getByRole("button", { name: "More actions" }))
-  const simulator = screen.getByRole("menuitem", { name: "Show simulator" })
+  const simulator = screen.getByRole("menuitem", { name: "Simulator" })
   expect(simulator.nextElementSibling).toBe(screen.getByRole("menuitem", { name: "Browser" }))
 })
 
@@ -1642,7 +1642,7 @@ test("choosing an open simulator from the browser returns to it instead of closi
     view.rerender(surface("browser"))
     vi.mocked(context.navigate).mockClear()
     fireEvent.click(screen.getByRole("button", { name: "More actions" }))
-    fireEvent.click(screen.getByRole("menuitem", { name: "Show simulator" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Simulator" }))
     expect(context.navigate).toHaveBeenCalledExactlyOnceWith("preview")
     expect(screen.getByTestId("workspace-pane")).toHaveTextContent("simulator")
     view.rerender(surface("preview"))

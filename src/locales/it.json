@@ -621,9 +621,14 @@
     "pinnedTab": "Appuntata",
     "translatePage": "Traduci questa pagina"
   },
+  "device": {
+    "panel": {
+      "open": "Simulatore"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "Terminale",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",
