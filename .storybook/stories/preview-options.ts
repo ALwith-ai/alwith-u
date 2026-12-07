@@ -195,6 +195,7 @@ export const productPreviewArgTypes = {
       "noLimits",
       "emptyLimits",
       "exhausted",
+      "resetAvailable",
       "signingIn",
       "signingOut",
       "error"

@@ -36,6 +36,7 @@ export const Marketplace = meta.story({ name: "插件市场" })
 
 export const CreatePlugin = meta.story({
   name: "创建插件草稿",
+  parameters: { pageStateGroup: "默认状态" },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "添加" }))
     await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "创建插件" }))
@@ -65,4 +66,44 @@ export const NoResults = meta.story({
   }
 })
 
-export const Scrolling = meta.story({ name: "滚动加载远程插件", args: { pluginCase: "scroll" } })
+export const Scrolling = meta.story({
+  name: "滚动加载远程插件",
+  args: { pluginCase: "scroll" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "工作效率" }))
+  }
+})
+
+export const AddMenu = meta.story({
+  name: "添加菜单",
+  parameters: { pageStateGroup: "添加插件" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "添加" }))
+  }
+})
+
+export const AddMarketplace = meta.story({
+  name: "添加插件市场",
+  parameters: { pageStateGroup: "添加插件" },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "添加" }))
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "添加插件市场" })
+    )
+  }
+})
+
+export const Category = meta.story({
+  name: "公开插件 · 分类浏览",
+  parameters: { pageStateGroup: "目录浏览" },
+  play: Scrolling.input.play
+})
+
+export const Personal = meta.story({
+  name: "个人插件 · 本地市场",
+  parameters: { pageStateGroup: "目录浏览" },
+  args: { pluginSource: "personal" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "个人" }))
+  }
+})

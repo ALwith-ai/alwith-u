@@ -15,9 +15,7 @@ After adding, renaming, or reordering a page case, run `bun .storybook/generate-
 
 ## Individual workflows
 
-There are **144 individual journeys** with **492 embedded intermediate/final checkpoints**. A workflow folder contains only the pages and actions belonging to that journey.
-
-- Open **完整流程图** for a single horizontal canvas with 1100px-wide pages, action labels above the arrows, and separate numbered step names above each page image. Drag either blank canvas or a page image to pan. Pages have no click action; the toolbar only offers zoom out, the current scale, and zoom in. Browser layout zoom preserves text rendering.
+- Open **完整流程图** to browse the ordered cards. Select a card to inspect the step, or use **播放完整流程** to start from the beginning. The player supports pause, seek, speed, previous/next, zoom, opening a single checkpoint, fullscreen, and returning to **总览**. Each checkpoint is shown for three presentation seconds at 1×. Loading time is excluded.
 - Every step renders in an isolated iframe and replays source interactions to its checkpoint. Preparation runs in order because sibling frames share keyboard focus; completed pages remain visible while later steps load. These are live source components, not screenshots.
 - Embedded checkpoints are reached with the `workflowStep` query parameter on the journey story; they are no longer separate sidebar stories.
 
@@ -85,7 +83,7 @@ Monaco uses Chromium EditContext. Automated editing dispatches its OS text-updat
 
 The frozen lockfile now includes the native mobile Linux and gamepad Windows optional artifacts at their existing versions. A script test checks that every native wrapper's platform dependency is represented in the lockfile. Native-artifact tests resolve fixture paths with `fileURLToPath`, including workspace paths containing spaces or Chinese characters. The aggregate source test run passes 90 script tests and 1,482 frontend/engine tests.
 
-Browser tests run in batches of eight files with one worker and a fresh Chromium process per batch. Page assertions run for every page story; workflow assertions replay each complete source journey once. A separate player check verifies the rendered diagrams, isolated checkpoints, navigation geometry, pan/zoom, long settings flows, theme, and narrow viewports. Workflow playback keeps its checkpoint behavior outside the test runner. Local batched runs and focused reruns cover all 369 page cases and 144 source journeys; the final five-file recheck passes all 16 cases. The static player verification also passes.
+Browser tests run in batches of eight files with one worker and a fresh Chromium process per batch. Page assertions run for every page story; workflow assertions replay each complete source journey once. A separate player check verifies the rendered diagrams, isolated checkpoints, overview cards, playback, seeking, zoom, long settings flows, theme, and narrow viewports. Workflow playback keeps its checkpoint behavior outside the test runner. Local batched runs and focused reruns cover all 369 page cases and 144 source journeys; the final five-file recheck passes all 16 cases. The static player verification also passes.
 
 ## Baseline integration verification (2fd356d, 2026-10-30)
 

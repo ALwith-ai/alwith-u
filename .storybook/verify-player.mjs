@@ -16,6 +16,7 @@ const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   const open = async (story, query = "") => {
+    console.log("Checking", story)
     await page.goto(`${base}/iframe.html?id=${story}&viewMode=story${query}`)
     await page.locator("[data-workflow-diagram]").waitFor({ timeout: 60_000 })
     await page.waitForFunction(
@@ -28,107 +29,57 @@ try {
     )
   }
   await open("workflow-account-register--sequence")
-  assert.equal(
-    await page.locator("[data-workflow-viewport]").evaluate((node) => node.scrollTop),
-    0,
-    "Checkpoint focus scrolled away from the first row"
-  )
-  assert.equal(await page.locator("[data-workflow-action]").count(), 5)
-  assert.equal(await page.locator('[data-workflow-action="1"]').innerText(), "点击 · 注册")
-  assert.equal(await page.locator("[data-workflow-page-title]").count(), 0)
-  for (const width of [1440, 2200]) {
-    await page.setViewportSize({ width, height: 1000 })
-    await page.waitForFunction((expected) => window.innerWidth === expected, width)
-    const cards = await page.locator("[data-workflow-step]").evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        index: Number(node.getAttribute("data-workflow-step")),
-        ...node.getBoundingClientRect().toJSON()
-      }))
-    )
-    assert(cards[0].width >= 1090, "Default overview still compresses pages into tiny thumbnails")
-    for (let index = 1; index < cards.length; index++) {
-      assert(Math.abs(cards[index].top - cards[0].top) < 1, "Workflow unexpectedly wraps onto another row")
-      assert(cards[index].left > cards[index - 1].left, "Workflow does not run left to right")
-    }
-    assert(
-      await page.locator("[data-workflow-viewport]").evaluate((node) => node.scrollWidth > node.clientWidth),
-      "Canvas has no horizontal overflow"
-    )
-    const imageOffsets = await page
-      .locator("[data-workflow-step]")
-      .evaluateAll((nodes) =>
-        nodes.map(
-          (node) =>
-            node.querySelector("[data-workflow-page-image]").getBoundingClientRect().top -
-            node.getBoundingClientRect().top
-        )
-      )
-    assert(
-      imageOffsets.every((offset) => Math.abs(offset) < 1),
-      "Page previews retain empty title space"
-    )
-    const rasterTransforms = await page
-      .locator("[data-workflow-step] iframe")
-      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).transform))
-    assert(
-      rasterTransforms.every((transform) => transform === "none"),
-      "Page previews still use transform scaling"
-    )
-  }
-  await page.screenshot({ path: "/tmp/workflow-horizontal-overview.png", fullPage: true })
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.waitForFunction(() => window.innerWidth === 1440)
-  const viewport = page.locator("[data-workflow-viewport]")
-  const area = await viewport.boundingBox()
-  const panCanvas = async (fromX, toX, y) => {
-    await page.mouse.move(fromX, y)
-    await page.mouse.down()
-    await page.mouse.move(toX, y, { steps: 8 })
-    await page.mouse.up()
-  }
-  await panCanvas(900, 600, area.y + 850)
-  const leftDrag = await viewport.evaluate((node) => node.scrollLeft)
-  assert(leftDrag >= 290, "Dragging the blank canvas did not pan right")
-  await panCanvas(600, 760, area.y + 850)
-  const rightDrag = await viewport.evaluate((node) => node.scrollLeft)
-  assert(rightDrag < leftDrag, "Dragging right did not pan back")
-  const firstImage = await page.locator('[data-workflow-step="0"] [data-workflow-page-image]').boundingBox()
-  await panCanvas(250, 100, firstImage.y + 100)
-  assert((await viewport.evaluate((node) => node.scrollLeft)) > rightDrag, "Dragging a page image did not pan")
-  assert.equal(
-    await page.locator("[data-workflow-diagram]").getAttribute("data-view"),
-    "overview",
-    "Dragging a page accidentally opened reading mode"
-  )
-  assert.equal(await viewport.getAttribute("data-dragging"), "false")
-  const retainedScroll = await viewport.evaluate((node) => node.scrollLeft)
-  const sourceFrame = page.frames().find((frame) => new URL(frame.url()).searchParams.get("workflowStep") === "1")
-  assert.equal(await sourceFrame.evaluate(() => window.innerWidth), 1200, "Layout zoom changed the source viewport")
-  assert.equal(await page.getByRole("toolbar", { name: "流程图控制" }).getByRole("button").count(), 2)
-  assert.equal(await viewport.getByRole("button").count(), 0, "Page click-to-read controls remain")
-  await page.mouse.click(400, firstImage.y + 100)
-  assert.equal(await page.locator("[data-workflow-diagram]").getAttribute("data-view"), "overview")
-  assert.equal(await viewport.evaluate((node) => node.scrollLeft), retainedScroll)
-  assert.equal((await page.locator('[data-workflow-step="0"]').boundingBox()).width, 1100)
-  console.log(
-    "Single horizontal row, 1100px pages, no page titles, dragging, inactive page clicks and zoom-only toolbar passed"
-  )
+  const cards = page.locator("[data-workflow-step]")
+  const bar = page.getByRole("toolbar", { name: "流程播放控制" })
+  const progress = bar.getByRole("slider")
+  const view = () => page.locator("[data-workflow-diagram]").getAttribute("data-view")
+  const active = () => page.locator('[data-current="true"] [data-workflow-step]').getAttribute("data-workflow-step")
+  assert.equal(await view(), "overview")
+  assert.equal(await cards.count(), 6)
+  assert.equal(await page.locator(".wf-player h1").innerText(), "账户注册")
+  assert((await cards.first().boundingBox()).width <= 250)
+  await page.getByRole("button", { name: /环节 2 · 点击 注册/ }).click()
+  assert.equal(await view(), "player")
+  assert.equal(await active(), "1")
+  assert.equal(await progress.inputValue(), "3")
+  await bar.getByLabel("下一环节").click()
+  assert.equal(await active(), "2")
+  await bar.getByLabel("上一环节").click()
+  assert.equal(await active(), "1")
+  assert.match(await page.getByText("打开单页 ↗").getAttribute("href"), /workflowStep=1/)
+  await page.getByText("放大", { exact: true }).click()
+  assert((await cards.nth(1).boundingBox()).width >= 1200)
+  await page.getByText("适应窗口").click()
+  await bar.getByText("总览").click()
+  await bar.getByRole("combobox").selectOption("3")
+  await bar.getByText("▶ 播放完整流程").click()
+  await page.locator('[data-current="true"] [data-workflow-step="1"]').waitFor()
+  await bar.getByText("Ⅱ 暂停").click()
+  const paused = await progress.inputValue()
+  await page.waitForTimeout(250)
+  assert.equal(await progress.inputValue(), paused)
+  await progress.press("End")
+  assert.equal(await active(), "5")
+  await bar.getByText("↻ 重播").click()
+  assert.equal(await active(), "0")
+  await bar.getByText("总览").click()
+  assert.equal(await view(), "overview")
+  assert.equal(await progress.inputValue(), "0")
+  assert.equal(await page.locator(".wf-image iframe").count(), 6)
+  await page.getByText("全屏观看").click()
+  await page.getByText("退出全屏").click()
   await open("workflow-plugins-install--sequence")
-  assert.equal(await page.locator("[data-workflow-step]").count(), 3)
-  assert.equal(await page.locator("[data-workflow-connections] > path").count(), 2)
+  assert.equal(await cards.count(), 3)
   const checkpoints = page.frames().filter((frame) => frame.url().includes("workflowStep="))
   await checkpoints[0].getByRole("button", { name: "Documents", exact: true }).waitFor()
   await checkpoints[1].getByRole("heading", { name: "Documents", exact: true }).waitFor()
   assert.equal(checkpoints.length, 3)
   await page.screenshot({ path: "/tmp/workflow-diagram-plugins.png", fullPage: true })
-  const initial = await page.locator("[data-workflow-zoom]").innerText()
-  await page.getByRole("button", { name: "放大流程图", exact: true }).click()
-  assert.notEqual(await page.locator("[data-workflow-zoom]").innerText(), initial)
-  await page.getByRole("button", { name: "缩小流程图", exact: true }).click()
-  assert.equal(await page.locator("[data-workflow-zoom]").innerText(), initial)
   await page.setViewportSize({ width: 680, height: 800 })
-  assert.equal((await page.locator('[data-workflow-step="0"]').boundingBox()).width, 1100)
-  assert(await page.getByRole("button", { name: "放大流程图", exact: true }).isVisible())
+  await page.waitForFunction(() => innerWidth === 680)
+  assert(await page.locator(".wf-stage").evaluate((node) => node.scrollWidth <= node.clientWidth))
+  assert((await cards.nth(2).boundingBox()).y > (await cards.first().boundingBox()).y)
+  await page.screenshot({ path: "/tmp/workflow-narrow.png" })
   await page.setViewportSize({ width: 1440, height: 1000 })
   for (const story of [
     "workflow-files-dirtysave--sequence",
@@ -137,8 +88,8 @@ try {
   ]) {
     await open(story)
     const steps = await page.locator("[data-workflow-step]").count()
-    assert.equal(await page.locator("[data-workflow-connections] > path").count(), steps - 1)
-    console.log(`${story}: ${steps} source pages and ${steps - 1} connections passed`)
+    assert.equal(await page.locator(".wf-card button").count(), steps)
+    console.log(`${story}: ${steps} source pages and ${steps} overview buttons passed`)
   }
   await page.screenshot({ path: "/tmp/workflow-diagram-settings.png", fullPage: true })
   await open("workflow-plugins-install--sequence", "&globals=theme:dark;locale:zh-CN")

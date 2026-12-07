@@ -136,7 +136,7 @@ export function resetClient(
         .map((thread, index) => ({ ...thread, sessionId: `archive-${index}`, archived: true })),
       agent: {
         protocolVersion: 2,
-        info: { name: "Codex", version: "0.164.0" },
+        info: { name: "Codex", version: "0.174.0" },
         authMethods: [
           { type: "agent", methodId: "chat-gpt", name: "ChatGPT" },
           { type: "agent", methodId: "chat-gpt-device-code", name: "Device code" },

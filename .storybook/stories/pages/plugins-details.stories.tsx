@@ -1,5 +1,5 @@
 import type { PluginDetail, PluginSummary } from "@alwith/module-chat/client"
-import { useEffect, useLayoutEffect } from "react"
+import { useLayoutEffect } from "react"
 import type { ComponentProps } from "react"
 import { expect, waitFor, within } from "storybook/test"
 
@@ -62,7 +62,7 @@ const detail: PluginDetail = {
   summary,
   marketplaceName: marketplace.name,
   marketplacePath: null,
-  shareUrl: null,
+  shareUrl: "https://example.com/plugins/research",
   description: null,
   onboardingSkill: null,
   appTemplates: [],
@@ -104,29 +104,44 @@ const detail: PluginDetail = {
   ]
 }
 
-export function DetailPreview({ failed = false }: { failed?: boolean }) {
-  useEffect(() => {
+export function DetailPreview({
+  failed = false,
+  tools = "ready"
+}: {
+  failed?: boolean
+  tools?: "ready" | "loading" | "empty" | "error"
+}) {
+  useLayoutEffect(() => {
+    let firstAttempt = true
     const previous = pluginsStore.getState()
     pluginsStore.setState({
       installed: [],
       busyIds: {},
-      readAppTools: async () => [
-        {
-          name: "create_document",
-          description: "Create a document in the selected workspace folder.",
-          isReadOnly: false
-        },
-        {
-          name: "search_documents",
-          description: "Find documents by title or content in the connected workspace.",
-          isReadOnly: true
-        },
-        { name: "read_document", description: "Read the contents of a selected document.", isReadOnly: true }
-      ],
+      readAppTools: async () => {
+        if (tools === "loading") return new Promise<never>(() => {})
+        if (tools === "empty") return []
+        if (tools === "error" && firstAttempt) {
+          firstAttempt = false
+          throw new Error("Tools unavailable")
+        }
+        return [
+          {
+            name: "create_document",
+            description: "Create a document in the selected workspace folder.",
+            isReadOnly: false
+          },
+          {
+            name: "search_documents",
+            description: "Find documents by title or content in the connected workspace.",
+            isReadOnly: true
+          },
+          { name: "read_document", description: "Read the contents of a selected document.", isReadOnly: true }
+        ]
+      },
       readPlugin: () => (failed ? Promise.reject(new Error("Source unavailable")) : Promise.resolve(detail))
     })
     return () => pluginsStore.setState(previous, true)
-  }, [failed])
+  }, [failed, tools])
   return (
     <div className="h-[850px] bg-background text-foreground">
       <PluginIconDefinitions />
@@ -283,5 +298,54 @@ export const CatalogLayout = meta.story({
     const [description] = await ui.findAllByText("Find sources and turn your research into useful documents.")
     await expect(description).toBeVisible()
     await expect(sidebar).toBeVisible()
+  }
+})
+
+export const AppTools = meta.story({
+  name: "应用工具 · 读写权限",
+  globals: { locale: "zh-CN" },
+  parameters: { pageStateGroup: "应用工具" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /Workspace Search/ }))
+  }
+})
+
+export const AppToolsLoading = meta.story({
+  ...AppTools.input,
+  parameters: { pageStateGroup: "应用工具" },
+  name: "加载中",
+  args: { tools: "loading" }
+})
+
+export const AppToolsEmpty = meta.story({
+  ...AppTools.input,
+  parameters: { pageStateGroup: "应用工具" },
+  name: "暂无工具",
+  args: { tools: "empty" }
+})
+
+export const AppToolsError = meta.story({
+  ...AppTools.input,
+  parameters: { pageStateGroup: "应用工具" },
+  name: "加载失败与重试",
+  args: { tools: "error" }
+})
+
+export const ShareMenu = meta.story({
+  name: "插件分享 · 复制链接",
+  parameters: { pageStateGroup: "更多操作" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "More actions" }))
+  }
+})
+
+export const SkillMenu = meta.story({
+  name: "技能文档 · 打开、定位与复制",
+  parameters: { pageStateGroup: "更多操作" },
+  beforeEach: SkillMarkdown.input.beforeEach,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /research Research/ }))
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog")
+    await userEvent.click(await within(dialog).findByRole("button", { name: "More actions" }))
   }
 })

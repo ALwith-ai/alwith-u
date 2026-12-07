@@ -17,6 +17,7 @@ export type AccountCase =
   | "noLimits"
   | "emptyLimits"
   | "exhausted"
+  | "resetAvailable"
   | "signingIn"
   | "signingOut"
   | "error"
@@ -42,12 +43,15 @@ export async function resetAccount(signedIn = true, kind: AccountCase = "ready")
                   : identity.account
           }
         : { account: null, userId: null, requiresOpenaiAuth: true, workspaceRouting: null },
+      ...(signedIn && kind === "resetAvailable"
+        ? { resetCredits: { accountKey: "preview", availableCount: 1, credits: null } }
+        : {}),
       rateLimits:
         kind === "noLimits"
           ? null
           : kind === "emptyLimits"
             ? { ...limits, primary: null, secondary: null }
-            : kind === "exhausted"
+            : kind === "exhausted" || kind === "resetAvailable"
               ? {
                   ...limits,
                   primary: limits.primary && { ...limits.primary, usedPercent: 100 },
@@ -62,7 +66,7 @@ export function useSettingsAccount() {
   return useStore(accountPreview, (state) => state.account)
 }
 export function useSettingsAgent(): SettingsAgent {
-  return { name: "Codex", version: "0.164.0", authMethods: client.state.agent?.authMethods ?? [], actions: [] }
+  return { name: "Codex", version: "0.174.0", authMethods: client.state.agent?.authMethods ?? [], actions: [] }
 }
 export async function requestSignIn(): Promise<void> {
   if (mode === "signingIn") return new Promise(() => {})
@@ -75,8 +79,26 @@ export async function requestSignOut(): Promise<void> {
   await resetAccount(false)
 }
 export async function requestActionResponse(): Promise<void> {}
-// Preview accounts do not grant reset credits.
-export async function requestResetRateLimits(_attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
+export async function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
+  if (mode === "resetAvailable" && attempt.accountKey === accountPreview.getState().account?.resetCredits?.accountKey) {
+    const current = accountPreview.getState().account
+    const limits = current?.rateLimits
+    if (!current || !limits) return "nothingToReset"
+    mode = "ready"
+    accountPreview.setState({
+      account: {
+        ...current,
+        resetCredits: { accountKey: attempt.accountKey, availableCount: 0, credits: null },
+        rateLimits: {
+          ...limits,
+          primary: limits.primary && { ...limits.primary, usedPercent: 0 },
+          secondary: limits.secondary && { ...limits.secondary, usedPercent: 0 },
+          spendControlReached: false
+        }
+      }
+    })
+    return "reset"
+  }
   return "noCredit"
 }
 export function serveSettingsBridge(): () => void {

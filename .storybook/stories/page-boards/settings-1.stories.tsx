@@ -33,6 +33,7 @@ export const BedrockAccount = meta.story({ ...source.BedrockAccount.input, name:
 export const RateUnavailable = meta.story({ ...source.RateUnavailable.input, name: "额度暂不可用" })
 export const RateEmpty = meta.story({ ...source.RateEmpty.input, name: "没有额度窗口" })
 export const RateExhausted = meta.story({ ...source.RateExhausted.input, name: "额度已耗尽" })
+export const RateResetAvailable = meta.story({ ...source.RateResetAvailable.input, name: "额度已耗尽 · 可重置用量" })
 export const ApiKeyLogin = meta.story({ ...source.ApiKeyLogin.input, name: "模型账号 · API 密钥登录弹窗" })
 export const CodexSigningIn = meta.story({ ...source.CodexSigningIn.input, name: "模型账号 · 浏览器登录等待" })
 export const CodexDeviceSigningIn = meta.story({

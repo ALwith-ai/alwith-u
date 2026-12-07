@@ -18,7 +18,17 @@ const boundaries = {
   "features/workspace/html-preview": "html-preview.ts"
 }
 
+// Storybook's React preset must resolve both packages from the same installed dependency tree.
+// Bun can otherwise point Vite at global cache entries without their sibling dependencies.
+const rendererPreset = {
+  resolvedReact: () => ({
+    react: path.resolve(import.meta.dirname, "../node_modules/react"),
+    reactDom: path.resolve(import.meta.dirname, "../node_modules/react-dom")
+  })
+}
+
 export default defineMain({
+  ...rendererPreset,
   stories:
     process.env.ATLAS_LAYOUT_TEST === "1"
       ? ["./stories/pages/canvas-details.stories.tsx"]

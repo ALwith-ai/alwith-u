@@ -115,6 +115,11 @@ export const RateExhausted = meta.story({
   args: { settingsSection: "provider", accountCase: "exhausted" }
 })
 
+export const RateResetAvailable = meta.story({
+  name: "额度已耗尽 · 可重置用量",
+  args: { settingsSection: "provider", accountCase: "resetAvailable" }
+})
+
 export const ApiKeyLogin = meta.story({
   name: "模型账号 · API 密钥登录弹窗",
   args: { settingsSection: "provider", accountSignedIn: false },
@@ -152,5 +157,26 @@ export const CodexLoginError = meta.story({
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: i18n.t("connection.signIn") }))
     await within(canvasElement.ownerDocument.body).findByText("模拟身份验证失败，请重试。")
+  }
+})
+
+export const ConfirmReset = meta.story({
+  name: "确认重置用量",
+  parameters: { pageStateGroup: "用量重置" },
+  args: { settingsSection: "provider", accountCase: "resetAvailable" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: i18n.t("usage.reset.redeem") }))
+  }
+})
+
+export const ResetComplete = meta.story({
+  name: "重置成功 · 限额已恢复",
+  parameters: { pageStateGroup: "用量重置" },
+  args: { settingsSection: "provider", accountCase: "resetAvailable" },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const name = i18n.t("usage.reset.redeem")
+    await userEvent.click(await canvas.findByRole("button", { name }))
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog")
+    await userEvent.click(await within(dialog).findByRole("button", { name }))
   }
 })

@@ -210,11 +210,19 @@ export function resetPlugins(
     return page("", params.cursor, params.limit ?? 50)
   }
   pluginMarketplace.searchPlugins = async (params) => page(params.searchTerm, params.cursor, params.limit ?? 50)
+  pluginMarketplace.browsePlugins = async () => {
+    const result = await pluginMarketplace.catalogPlugins()
+    return {
+      ...result,
+      sections: [{ id: "productivity", title: "工作效率", slug: "productivity", entries: result.data.slice(0, 6) }]
+    }
+  }
+  pluginMarketplace.categoryPlugins = async (params) => page(params.searchTerm, params.cursor, params.limit ?? 50)
   client.listPlugins = async () => {
     if (mode === "loading") return new Promise(() => {})
     if (mode === "error") throw new Error("插件目录暂时无法加载，请重试。")
     return {
-      marketplaces: [],
+      marketplaces: source === "personal" ? [marketplace()] : [],
       marketplaceLoadErrors: [],
       featuredPluginIds: []
     }

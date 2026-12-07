@@ -15,11 +15,12 @@ export interface WorkflowConfig {
   id: string
 }
 interface CheckpointState {
+  title: string
   index: number
   finished: boolean
   error: string | null
 }
-let state: CheckpointState = { index: 0, finished: false, error: null }
+let state: CheckpointState = { title: "", index: 0, finished: false, error: null }
 const listeners = new Set<() => void>()
 let generation = 0
 let beforeAction: (() => Promise<void>) | null = null
@@ -70,7 +71,7 @@ export const prepareWorkflow: LoaderFunction = async (context) => {
   checkpoint = null
   beforeAction = null
   disposePlaybackClock()
-  update({ index: 0, finished: false, error: null })
+  update({ title: context.title, index: 0, finished: false, error: null })
   await preparePreview(context)
   if (!import.meta.env.STORYBOOK_TEST && workflowTarget(workflowConfig(context.parameters)) !== null)
     installPlaybackClock()
