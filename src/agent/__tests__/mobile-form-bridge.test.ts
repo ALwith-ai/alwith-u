@@ -83,6 +83,24 @@ test("a pending async form reaches a late phone and is answered once through its
       ])
     )
     const [action] = snapshot!.actions as { id: string }[]
+    const asking = (messageId: string) =>
+      fake.pushUpdate(sessionId, {
+        sessionUpdate: "agent_message",
+        messageId,
+        content: [{ type: "text", text: "Choose a destination" }],
+        _meta: {
+          codex: { delivery: "async", questions: [{ title: "Choose a destination", options: ["Local", "Remote"] }] }
+        }
+      })
+    for (const messageId of ["first-question", "next-question"]) {
+      await asking(messageId)
+      await vi.waitFor(() =>
+        expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({
+          sessionId,
+          actions: [{ id: action!.id, params: { _meta: { alwith: { displayMessageId: messageId } } } }]
+        })
+      )
+    }
     const address = { sessionId, deviceId: "phone", epoch: snapshot!.epoch, actionId: action!.id }
     const answer = { action: "accept", content: { destination: "Remote" } }
     const result = (id: string) =>

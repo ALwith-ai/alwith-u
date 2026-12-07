@@ -29,6 +29,50 @@ function roots(state: AppState, actions: PendingAction[]): Set<string> {
   return ids
 }
 
+function record(value: unknown): Record<string, unknown> | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return
+  return value as Record<string, unknown>
+}
+
+function isQuestionMessage(meta: unknown): boolean {
+  const codex = record(record(meta)?.codex)
+  if (codex?.delivery !== "async" || !Array.isArray(codex.questions) || codex.questions.length === 0) return false
+  return codex.questions.every((value: unknown) => {
+    const question = record(value)
+    return (
+      typeof question?.title === "string" &&
+      question.title.trim().length > 0 &&
+      (question.options === null ||
+        (Array.isArray(question.options) && question.options.every((option: unknown) => typeof option === "string")))
+    )
+  })
+}
+
+/** Match the desktop timeline: open async forms appear under this session's latest asking message. */
+function displayPositions(state: AppState, actions: PendingAction[]): Map<string, string> {
+  const messages = new Map<string, string | undefined>()
+  const positions = new Map<string, string>()
+  for (const action of actions) {
+    if (
+      action.kind !== "elicitation" ||
+      !action.sessionId ||
+      !isFormElicitation(action.params) ||
+      record(action.params._meta?.codex)?.delivery !== "async"
+    )
+      continue
+    if (!messages.has(action.sessionId)) {
+      const items = state.sessions[action.sessionId]?.items
+      messages.set(
+        action.sessionId,
+        items?.findLast((item) => item.kind === "assistant" && isQuestionMessage(item._meta))?.id
+      )
+    }
+    const messageId = messages.get(action.sessionId)
+    if (messageId) positions.set(action.id, messageId)
+  }
+  return positions
+}
+
 function validAnswer(action: PendingAction, answer: Answer): boolean {
   if (!answer || typeof answer !== "object") return false
   if (action.kind === "permission") {
@@ -115,7 +159,9 @@ export async function initializeSessionActions(client: Host): Promise<void> {
   ): Promise<void> => {
     const actions = current()
     syncIds(actions)
-    const visible = actions.filter((action) => inSessionTree(client.state.sessions, sessionId, action.sessionId))
+    const state = client.state
+    const visible = actions.filter((action) => inSessionTree(state.sessions, sessionId, action.sessionId))
+    const positions = displayPositions(state, visible)
     await invoke("plugin:alwith-mobile|bridge_session_actions", {
       deviceId,
       sessionId,
@@ -123,7 +169,17 @@ export async function initializeSessionActions(client: Host): Promise<void> {
       epoch,
       revision,
       error: null,
-      actions: visible.map((action) => ({ ...action, id: identities.get(action.id)!.wireId }))
+      actions: visible.map((action) => {
+        const id = identities.get(action.id)!.wireId
+        const displayMessageId = positions.get(action.id)
+        if (!displayMessageId) return { ...action, id }
+        const meta = action.params._meta
+        return {
+          ...action,
+          id,
+          params: { ...action.params, _meta: { ...meta, alwith: { ...record(meta?.alwith), displayMessageId } } }
+        }
+      })
     })
   }
   const broadcast = (ids: Set<string>): void => {
@@ -210,7 +266,9 @@ export async function initializeSessionActions(client: Host): Promise<void> {
       .then((outcome) => sendResult(address, outcome))
       .catch((error: unknown) => reportBackgroundError("mobile-action-result", error))
   })
-  let previousRoots = roots(client.state, current())
+  const initial = current()
+  let previousRoots = roots(client.state, initial)
+  let previousPositions = displayPositions(client.state, initial)
   client.store.subscribe((state, previous) => {
     if (state.connection !== previous.connection && state.connection !== "ready") {
       expireActionWrites()
@@ -222,15 +280,19 @@ export async function initializeSessionActions(client: Host): Promise<void> {
     } else if (state.actions === previous.actions && state.sessions === previous.sessions) return
     const actions = current()
     const next = roots(state, actions)
+    const positions = displayPositions(state, actions)
     if (
       state.actions === previous.actions &&
       state.connection === previous.connection &&
       next.size === previousRoots.size &&
-      [...next].every((id) => previousRoots.has(id))
+      [...next].every((id) => previousRoots.has(id)) &&
+      positions.size === previousPositions.size &&
+      [...positions].every(([id, messageId]) => previousPositions.get(id) === messageId)
     )
       return
     syncIds(actions)
     broadcast(new Set([...previousRoots, ...next]))
     previousRoots = next
+    previousPositions = positions
   })
 }
