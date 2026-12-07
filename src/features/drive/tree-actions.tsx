@@ -1,3 +1,4 @@
+import { cloudFileId } from "@alwith/module-drive"
 import {
   type CondenseScope,
   driveFileDeepLink,
@@ -56,15 +57,13 @@ export function DriveTreeActions({
     void action().catch((error) => toast.error(String(error)))
   }
   const link = async (desktop: boolean): Promise<void> => {
-    const response = await drive.request({ type: "fileRemoteId", path: realPath })
-    if (response.type !== "id" || response.data === null)
-      throw new Error(label("Upload this file before sharing a link", "请先上传文件再复制链接"))
+    const id = await cloudFileId(drive, realPath, { locale: i18n.language.startsWith("zh") ? "zh-CN" : "en" })
     if (desktop) {
-      await writeText(driveFileDeepLink(response.data))
+      await writeText(driveFileDeepLink(id))
       return
     }
     if (!snapshot.webBaseUrl) throw new Error("Drive web address is unavailable")
-    await writeText(driveFileWebUrl(snapshot.webBaseUrl, response.data))
+    await writeText(driveFileWebUrl(snapshot.webBaseUrl, id))
   }
   return (
     <>
