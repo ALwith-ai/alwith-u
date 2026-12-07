@@ -49,7 +49,7 @@ export function installQuickChatFixture({
   })
   client.installedApps = async () => ({ apps: [] })
   client.loadHistoryNavigation = async () => {}
-  client.close = async (id) => {
+  client.close = async (id: string) => {
     client.store.setState(({ sessions, drafts }) => {
       const { [id]: _session, ...remainingSessions } = sessions
       const { [id]: _draft, ...remainingDrafts } = drafts

@@ -146,7 +146,7 @@ fn shutdown_keeps_the_executor_available_until_the_peer_closes() {
         let state = RuntimeState::default();
         let (reader, mut peer_writer) = tokio::io::duplex(1024);
         let (peer_reader, writer) = tokio::io::duplex(1024);
-        *state.client.lock().unwrap() = Some(Arc::new(RuntimeClient::over(reader, writer)));
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::new(RuntimeClient::over(reader, writer))));
         assert!(state.begin_shutdown());
         assert!(!state.begin_shutdown(), "repeated quit must not start a second shutdown");
         assert_eq!(state.current().err().as_deref(), Some("Application is closing"));
@@ -169,6 +169,22 @@ fn shutdown_keeps_the_executor_available_until_the_peer_closes() {
         .expect("shutdown must let the peer progress");
         assert!(state.shutdown_complete.load(Ordering::Acquire));
         assert!(state.client.lock().unwrap().is_none());
+    });
+}
+
+#[test]
+fn runtime_diagnostic_identity_changes_even_when_a_client_is_reinstalled() {
+    tauri::async_runtime::block_on(async {
+        let state = RuntimeState::default();
+        let (reader, _peer_writer) = tokio::io::duplex(1024);
+        let (_peer_reader, writer) = tokio::io::duplex(1024);
+        let client = Arc::new(RuntimeClient::over(reader, writer));
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::clone(&client)));
+        let first = state.identity(&client).unwrap();
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::clone(&client)));
+        assert_ne!(first, state.identity(&client).unwrap());
+        state.client.lock().unwrap().take();
+        assert!(state.identity(&client).is_err());
     });
 }
 
@@ -198,7 +214,7 @@ fn an_unresponsive_peer_cannot_prevent_shutdown_completion() {
         let state = RuntimeState::default();
         let (reader, _peer_writer) = tokio::io::duplex(1024);
         let (_peer_reader, writer) = tokio::io::duplex(1024);
-        *state.client.lock().unwrap() = Some(Arc::new(RuntimeClient::over(reader, writer)));
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::new(RuntimeClient::over(reader, writer))));
         assert!(state.begin_shutdown());
         tokio::time::timeout(SHUTDOWN_GRACE + Duration::from_secs(1), state.shutdown())
             .await

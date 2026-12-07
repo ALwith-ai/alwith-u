@@ -71,7 +71,7 @@ async function start() {
     prompt: async (id, content) => {
       await client.prompt(id, content)
     },
-    cancel: (id) => client.cancel(id),
+    cancel: (id) => client.cancel(id, "vibemon"),
     markRead,
     respond: (token, answer) => client.respond(token, answer),
     async openChat(id, windowLabel) {

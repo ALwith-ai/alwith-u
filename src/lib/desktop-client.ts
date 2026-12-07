@@ -18,10 +18,22 @@ import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 import { logBackgroundError } from "./background-errors"
 import { initialFileResults } from "./initial-file-results"
 import { codexWorkingDirectory } from "./path"
+import { type SessionActionOrigin, traceSessionAction } from "./session-action-trace"
 import { projectTurnRetry } from "./turn-retry"
 
 /** Main owns native filesystem access; floating clients forward this method to it. */
 export class DesktopCodexClient extends CodexClient {
+  override cancel(id: string, origin: SessionActionOrigin = "chat-client"): Promise<void> {
+    return traceSessionAction(id, "session/cancel", origin, () => super.cancel(id))
+  }
+
+  override stopSession(id: string, origin: SessionActionOrigin = "chat-client"): Promise<void> {
+    return traceSessionAction(id, "session/close", origin, () => super.stopSession(id))
+  }
+
+  override close(id: string, origin: SessionActionOrigin = "chat-client"): Promise<void> {
+    return traceSessionAction(id, "session/close", origin, () => super.close(id))
+  }
   private readonly terminals: Pick<TerminalClient, "closeSession" | "adoptSession"> | undefined
   private readonly deleting = new Map<string, Promise<void>>()
   constructor(

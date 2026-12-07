@@ -10,6 +10,8 @@ import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { isMac } from "@/lib/platform"
 import { asError } from "@/lib/text"
 
+import type { SessionActionOrigin } from "./session-action-trace"
+
 export type ChatEvents = { listen: typeof listen; emitTo: typeof emitTo }
 const events: ChatEvents = { listen, emitTo }
 const REQUEST = "chat:client-request"
@@ -182,6 +184,8 @@ export async function serveChatClient(
               })
             )
           }
+          // The receiving surface, not a remote payload, determines cancellation provenance.
+          if (["cancel", "close", "stopSession"].includes(request.method)) args[1] = "floating-chat"
           const action = Reflect.get(owner, request.method) as (...args: unknown[]) => unknown
           const result = await action.apply(owner, args)
           if (disposed || connectionId !== request.connectionId) return
@@ -316,7 +320,7 @@ export class RemoteChatClient extends CodexClient {
 
   private request<M extends Method>(
     method: M,
-    args: Parameters<CodexClient[M]>
+    args: M extends "cancel" | "stopSession" ? [id: string, origin?: SessionActionOrigin] : Parameters<CodexClient[M]>
   ): Promise<Awaited<ReturnType<CodexClient[M]>>> {
     const id = crypto.randomUUID()
     return new Promise((resolve, reject) => {
@@ -488,15 +492,15 @@ export class RemoteChatClient extends CodexClient {
   override retrySession(...args: Parameters<CodexClient["retrySession"]>): Promise<void> {
     return this.request("retrySession", args)
   }
-  override cancel(...args: Parameters<CodexClient["cancel"]>): Promise<void> {
-    return this.request("cancel", args)
+  override cancel(id: string, origin: SessionActionOrigin = "floating-chat"): Promise<void> {
+    return this.request("cancel", [id, origin])
   }
   override close(...args: Parameters<CodexClient["close"]>): Promise<void> {
     return this.request("close", args)
   }
 
-  override stopSession(...args: Parameters<CodexClient["stopSession"]>): Promise<void> {
-    return this.request("stopSession", args)
+  override stopSession(id: string, origin: SessionActionOrigin = "floating-chat"): Promise<void> {
+    return this.request("stopSession", [id, origin])
   }
   override login(...args: Parameters<CodexClient["login"]>): Promise<void> {
     return this.request("login", args)

@@ -16,6 +16,26 @@ vi.mock("../initial-file-results", () => ({ initialFileResults: initialFiles }))
 const inputModes = vi.hoisted(() => ({ delete: vi.fn<(id: string) => Promise<void>>() }))
 vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: inputModes.delete }))
 
+test("floating cancellation provenance is assigned by the receiving surface", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const cancel = vi.spyOn(owner, "cancel").mockResolvedValue()
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  try {
+    await remote.connect()
+    await remote.cancel("explicit-target", "mobile")
+    expect(cancel).toHaveBeenCalledWith("explicit-target", "floating-chat")
+  } finally {
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+    cancel.mockRestore()
+  }
+})
+
 test("floating chat receives in-flight computer calls when it opens and when they finish", async () => {
   const fake = createFakeAgent()
   const port = new FakeHubPort(() => fake.app)
