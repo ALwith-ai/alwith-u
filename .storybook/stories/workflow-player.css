@@ -7,10 +7,10 @@
   --blue: #394bc0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
   height: 100dvh;
   width: 100%;
-  padding: 20px;
+  padding: 8px 14px;
   background: var(--wash);
   color: var(--ink);
   font:
@@ -34,8 +34,24 @@
 .wf-player header {
   justify-content: space-between;
 }
+.wf-player header > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.wf-player header :is(small, h1) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wf-player header small {
+  max-width: 45vw;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
 .wf-player h1 {
-  font-size: 25px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -75,14 +91,15 @@
   flex: 1;
 }
 .wf-heading {
-  height: 44px;
+  height: 34px;
+  font-size: 13px;
   border-bottom: 1px solid var(--line);
-  padding: 0 16px;
+  padding: 0 12px;
   color: var(--sub);
 }
 .wf-heading strong {
   margin-right: auto;
-  font-size: 16px;
+  font-size: 14px;
   color: var(--ink);
   overflow: hidden;
   white-space: nowrap;
@@ -112,7 +129,7 @@
   display: flex;
   flex-direction: column;
 }
-.wf-card:not(:last-child)::after {
+.wf-card[data-last="false"]::after {
   content: "→";
   position: absolute;
   left: calc(100% + 9px);
@@ -174,7 +191,8 @@
 .wf-player[data-view="player"] .wf-card::after {
   display: none;
 }
-.wf-player[data-view="player"] .wf-card[data-current="false"] {
+.wf-player[data-view="overview"] .wf-card[data-preview="false"],
+.wf-player[data-view="player"] .wf-card[data-visible="false"] {
   position: fixed;
   left: -2000px;
   top: 0;
@@ -187,13 +205,13 @@
   width: 100%;
   border-radius: 0;
 }
-.wf-player[data-view="player"] [data-zoom="true"] .wf-card[data-current="true"] {
+.wf-player[data-view="player"] [data-zoom="true"] .wf-card[data-visible="true"] {
   min-width: 1200px;
   min-height: 760px;
 }
 .wf-note {
-  min-height: 40px;
-  padding: 6px 16px;
+  min-height: 28px;
+  padding: 2px 12px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--sub);
@@ -201,18 +219,52 @@
 .wf-note b {
   color: var(--blue);
   background: var(--wash);
-  padding: 2px 6px;
+  padding: 1px 5px;
   white-space: nowrap;
 }
-.wf-note small {
+.wf-instruction {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wf-steps {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
   margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.wf-steps button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  width: 24px;
+  height: 22px;
+  color: var(--blue);
+  background: var(--wash);
+}
+.wf-note small {
   white-space: nowrap;
 }
 .wf-player .wf-bar {
   gap: 6px;
-  padding: 8px 12px;
+  padding: 4px 8px;
+  font-size: 13px;
   flex-wrap: wrap;
   font-variant-numeric: tabular-nums;
+}
+.wf-player :is(header, .wf-bar) :is(button, select) {
+  font-size: 13px;
+  height: 28px;
+  padding: 0 9px;
+}
+.wf-heading :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
 }
 .wf-player .wf-primary,
 .wf-player .wf-primary:enabled:hover {
@@ -231,13 +283,18 @@
   white-space: nowrap;
   color: var(--sub);
 }
+@media (max-width: 760px) {
+  .wf-jump {
+    display: none;
+  }
+}
 @media (max-width: 720px), (max-height: 600px) {
   .wf-player {
-    padding: 9px;
-    gap: 7px;
+    padding: 6px 8px;
+    gap: 5px;
   }
   .wf-player h1 {
-    font-size: 19px;
+    font-size: 16px;
   }
   .wf-stage {
     padding: 12px;
@@ -246,7 +303,7 @@
   .wf-card {
     width: min(220px, 100%);
   }
-  .wf-card:not(:last-child)::after {
+  .wf-card[data-last="false"]::after {
     left: calc(100% + 5px);
   }
   .wf-heading {
@@ -254,9 +311,40 @@
     gap: 6px;
   }
   .wf-player .wf-bar {
-    padding: 6px;
+    padding: 4px 6px;
   }
-  .wf-player :is(button, select) {
-    padding: 5px 7px;
+  .wf-player :is(header, .wf-bar) :is(button, select) {
+    padding-inline: 7px;
   }
+}
+@media (max-width: 560px) {
+  .wf-player header small {
+    display: none;
+  }
+  .wf-player .wf-heading,
+  .wf-player .wf-note {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .wf-heading strong {
+    font-size: 13px;
+  }
+  .wf-bar input {
+    flex-basis: 60%;
+    margin: 0 4px;
+  }
+  .wf-player .wf-bar {
+    gap: 4px;
+  }
+}
+.wf-cue {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px solid #4f5dff;
+  outline-offset: 0;
+  border-radius: 4px;
+}
+.wf-cue[data-large="true"] {
+  outline-offset: 1px;
 }

@@ -32,7 +32,7 @@ export const Send = meta.story({
   name: "项目 → 发送 → 思考 → 完成 → 继续对话",
   play: async ({ canvasElement, userEvent, step }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const input = () => canvasElement.querySelector<HTMLElement>('textarea[placeholder="发送消息"]')!
+    const input = () => canvasElement.querySelector<HTMLElement>('[data-chat-input="true"]')!
     await step("输入项目任务", async () => {
       await waitFor(() => expect(input()).toBeVisible())
       await userEvent.click(input())
@@ -75,7 +75,7 @@ export const SendError = meta.story({
   name: "发送 → 模型繁忙",
   args: { response: "error" },
   play: async ({ canvasElement, userEvent }) => {
-    const input = () => canvasElement.querySelector<HTMLElement>('textarea[placeholder="发送消息"]')!
+    const input = () => canvasElement.querySelector<HTMLElement>('[data-chat-input="true"]')!
     await waitFor(() => expect(input()).toBeVisible())
     await userEvent.type(input(), "检查项目页面")
     await userEvent.click(within(canvasElement).getByRole("button", { name: "发送" }))

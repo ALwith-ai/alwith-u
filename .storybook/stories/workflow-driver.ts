@@ -14,13 +14,44 @@ export interface WorkflowConfig {
   target: number | null
   id: string
 }
+export function hasWorkflowTarget(label: string | undefined) {
+  return /^(点击|双击|输入|清空|选择|pointer|hover)( · |$)/.test(label ?? "")
+}
+
+export interface WorkflowCue {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+async function locateControl(element: Element): Promise<WorkflowCue | null> {
+  // Use the actual interaction target, including menu items rendered in a portal.
+  const control = element.closest("button, a, [role=menuitem], [role=tab], [role=option], [role=radio]") ?? element
+  const initial = control.getBoundingClientRect()
+  if (
+    initial.top < 0 ||
+    initial.bottom > innerHeight ||
+    initial.left < 0 ||
+    initial.right > innerWidth ||
+    !control.contains(document.elementFromPoint(initial.left + initial.width / 2, initial.top + initial.height / 2))
+  ) {
+    control.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" })
+  }
+  await playbackDelay(60)
+  const { x, y, width, height } = control.getBoundingClientRect()
+  if (!width || !height) return null
+  return { x, y, width, height }
+}
+
 interface CheckpointState {
+  cue: WorkflowCue | null
   title: string
   index: number
   finished: boolean
   error: string | null
 }
-let state: CheckpointState = { title: "", index: 0, finished: false, error: null }
+let state: CheckpointState = { cue: null, title: "", index: 0, finished: false, error: null }
 const listeners = new Set<() => void>()
 let generation = 0
 let beforeAction: (() => Promise<void>) | null = null
@@ -71,7 +102,7 @@ export const prepareWorkflow: LoaderFunction = async (context) => {
   checkpoint = null
   beforeAction = null
   disposePlaybackClock()
-  update({ title: context.title, index: 0, finished: false, error: null })
+  update({ cue: null, title: context.title, index: 0, finished: false, error: null })
   await preparePreview(context)
   if (!import.meta.env.STORYBOOK_TEST && workflowTarget(workflowConfig(context.parameters)) !== null)
     installPlaybackClock()
@@ -97,15 +128,16 @@ export function workflowStory<T extends ReactTypes, TInput extends StoryAnnotati
       if (target === null) {
         // Each embedded page owns its source components, stores, portals and timers.
         await waitFor(
-          async () => {
+          () => {
             const pages = context.canvasElement.querySelectorAll("[data-workflow-step]")
-            await expect(pages).toHaveLength(config.labels.length)
-            for (const page of pages) {
-              await expect(page.getAttribute("data-error")).toBeNull()
-              await expect(page.getAttribute("data-ready")).toBe("true")
-            }
+            const pending = Array.from(pages).find(
+              (page) => page.getAttribute("data-ready") !== "true" || page.hasAttribute("data-error")
+            )
+            if (pending || pages.length !== config.labels.length)
+              throw new Error(pending?.getAttribute("data-error") || "正在准备流程页面")
           },
-          { timeout: 25_000 }
+          // Frames replay sequentially, so longer journeys need more preparation time.
+          { timeout: Math.max(25_000, config.labels.length * 10_000) }
         )
         return
       }
@@ -118,16 +150,21 @@ export function workflowStory<T extends ReactTypes, TInput extends StoryAnnotati
       }
       const currentGeneration = generation
       let index = 0
+      const finish = async (element?: Element) => {
+        const cue = element ? await locateControl(element) : null
+        if (currentGeneration !== generation || context.abortSignal?.aborted) throw stop
+        pausePlaybackClock(true)
+        update({ finished: true, cue })
+        throw stop
+      }
+      // A control can be resolved only after the preceding interaction and its assertions settle.
+      const needsControl = hasWorkflowTarget(config.labels[target + 1])
       const gate = async () => {
         if (currentGeneration !== generation || context.abortSignal?.aborted) throw stop
         // Let React and native editor changes paint before freezing this checkpoint.
         await playbackDelay(80)
         update({ index })
-        if (index === target) {
-          pausePlaybackClock(true)
-          update({ finished: true })
-          throw stop
-        }
+        if (index === target && !needsControl) await finish()
         index++
       }
       let started = false
@@ -139,12 +176,18 @@ export function workflowStory<T extends ReactTypes, TInput extends StoryAnnotati
       beforeAction = begin
       checkpoint = gate
       const userEvent = new Proxy(context.userEvent, {
-        get(target, property, receiver) {
-          const value: unknown = Reflect.get(target, property, receiver)
+        get(events, property, receiver) {
+          const value: unknown = Reflect.get(events, property, receiver)
           if (typeof value !== "function") return value
           return async (...args: unknown[]) => {
             await begin()
-            const result: unknown = await Reflect.apply(value, target, args)
+            if (index === target + 1) {
+              const arg = args[0]
+              const control =
+                property === "pointer" && arg && typeof arg === "object" && "target" in arg ? arg.target : arg
+              await finish(control instanceof Element ? control : undefined)
+            }
+            const result: unknown = await Reflect.apply(value, events, args)
             if (property === "type" && args[0] instanceof HTMLElement && args[0].closest("[data-chat-search]")) {
               await waitFor(() => expect(CSS.highlights.get("chat-search-current")?.size ?? 0).toBeGreaterThan(0))
             }
