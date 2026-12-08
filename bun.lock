@@ -5,13 +5,14 @@
     "": {
       "name": "alwith-u",
       "dependencies": {
+        "@agentclientprotocol/sdk": "^2.13.2",
         "@alwith/api": "^0.6.4",
         "@alwith/enterprise-client": "^0.6.5",
         "@alwith/module-auth": "^0.6.11",
         "@alwith/module-browser": "^0.6.0",
-        "@alwith/module-chat": "^0.6.65",
+        "@alwith/module-chat": "^0.6.66",
         "@alwith/module-collection": "^0.5.0",
-        "@alwith/module-computer": "^0.6.11",
+        "@alwith/module-computer": "^0.6.12",
         "@alwith/module-desktop-shell": "^0.6.15",
         "@alwith/module-device": "^0.6.7",
         "@alwith/module-drive": "^0.6.15",
@@ -165,11 +166,11 @@
 
     "@alwith/module-browser": ["@alwith/module-browser@0.6.0", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-ciTJgf9eoJZsx8GKvV2kTGohbOqTzxDscirrRbP2yCzY7TL+/zsJIDa4kGCNp4RHMKJ9yoYCNxY1JJdSroNudw=="],
 
-    "@alwith/module-chat": ["@alwith/module-chat@0.6.65", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.0", "@base-ui/react": "^1.9.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.0", "@modelcontextprotocol/server": "^2.4.0", "@nyssance/codex-acp-v2": "^0.7.102", "@nyssance/shadcn": "^4.23.4", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.7.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.4.56", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.12.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "lucide-react": "^1.78.0", "marked": "^18.3.0", "marked-linkify-it": "^4.0.2", "mermaid": "^12.3.0", "motion": "^15.0.1", "smplr": "^1.2.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-Qmth7YXL+KDK817ieHYhJuUAi2G/xhrcaIoijaFWRftt1GsIwnwH+ISpNcr0XcWmrnmcc2oT3bSzDEQVtje80w=="],
+    "@alwith/module-chat": ["@alwith/module-chat@0.6.66", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.2", "@base-ui/react": "^1.9.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.0", "@modelcontextprotocol/server": "^2.4.0", "@nyssance/codex-acp-v2": "^0.7.102", "@nyssance/shadcn": "^4.24.1", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.8.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.8.6", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.12.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "lucide-react": "^1.89.0", "marked": "^18.4.1", "marked-linkify-it": "^4.0.2", "mermaid": "^12.4.1", "motion": "^15.0.2", "smplr": "^1.3.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-hVIp+kW2S8zS9oF3aITzuLe9JX8dIiRvdyffCaiJk7U8Tyhrfm6OGSyx2bnjNChoOGWfr5Uit5HKO280WQRYPA=="],
 
     "@alwith/module-collection": ["@alwith/module-collection@0.5.0", "", {}, "sha512-7QQuhJOZfLCo89VGsvpv7G+i9PPUhgb79eiZeTwsy4u9hHG+qyU7QdhUHyXIqC13s6+oIqc3HmNwd2I2WIdaEg=="],
 
-    "@alwith/module-computer": ["@alwith/module-computer@0.6.11", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-KMCR03g66RB9dI7PnFWo4l05XeTxNxjuDiR4gWGwWyRG65p48IcMsZA51iw9SEpAZ7QWst3qI9bMtX/bxveKmA=="],
+    "@alwith/module-computer": ["@alwith/module-computer@0.6.12", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-Ry/NfXMr7lJnXSVh2HLl8ByenVp1bL54eXNYZ05vrZF/AwGwTSOjx/wWsqsKPsZd1aUL4Rga6SPVrrhgBObZIw=="],
 
     "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.15", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.23.4", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.77.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-rhbveXK111Yh8MgbEXbk2e+Za8xxSGrsVu9WrxOOil94ac6inpBKLpuDjOXnc+EDMyNfxviNxRZrdgQEVk7Jzw=="],
 
