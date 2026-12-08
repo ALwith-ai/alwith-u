@@ -86,7 +86,7 @@ function later(callback: () => void, delay: number): void {
 function finish(id: string, text = "检查已完成，交付清单已更新。你可以继续打开项目文件查看结果。"): void {
   const session = client.state.sessions[id]
   if (!session) return
-  publish({ ...assistantMessage(session, text, `${id}-answer-${sequence}`), state: "idle" })
+  publish({ ...assistantMessage(session, text, `${id}-live-answer-${sequence}`), state: "idle" })
   client.store.setState((state) => ({ runStates: { ...state.runStates, [id]: runState(id, "done") } }))
 }
 export function resetClient(
@@ -254,7 +254,7 @@ client.prompt = (id, prompt) => {
     .join("\n")
   const index = ++sequence
   publish({
-    ...userMessage(current, text, `${id}-user-${index}`),
+    ...userMessage(current, text, `${id}-live-user-${index}`),
     state: "running",
     title: current.title ?? text.slice(0, 40)
   })
@@ -274,7 +274,7 @@ client.prompt = (id, prompt) => {
     publish(
       applyUpdate(client.session(id), {
         sessionUpdate: "agent_thought_chunk",
-        messageId: `${id}-thought-${index}`,
+        messageId: `${id}-live-thought-${index}`,
         content: { type: "text", text: "正在核对项目文件和交付清单。" }
       })
     )
@@ -290,7 +290,7 @@ client.prompt = (id, prompt) => {
     else if (response === "error") publish({ ...makeSession("error", id), cwd: current.cwd })
     else finish(id)
   }, 1300)
-  return Promise.resolve(`${id}-user-${index}`)
+  return Promise.resolve(`${id}-live-user-${index}`)
 }
 client.cancel = async (id) => {
   publish({ ...client.session(id), state: "idle", lastStopReason: "cancelled" })

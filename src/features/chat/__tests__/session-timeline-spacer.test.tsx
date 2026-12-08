@@ -325,3 +325,28 @@ test("layout compensation near the bottom does not resume following while readin
   scroll(900)
   expect(button.classList.contains("codex-scroll-to-bottom-hidden")).toBe(false)
 })
+
+test("sending a new prompt reaches the bottom before an animation frame", () => {
+  const first = applyUpdate(
+    addPrompt(createSession("send-before-paint", "/tmp"), [{ type: "text", text: "first" }], "first"),
+    { sessionUpdate: "state_update", state: "idle" } as never
+  )
+  const view = render(
+    <ThemeProvider>
+      <SessionTimeline session={first} />
+    </ThemeProvider>
+  )
+  const viewport = view.getByRole("log")
+  Object.defineProperties(viewport, {
+    clientHeight: { configurable: true, value: 500 },
+    scrollHeight: { configurable: true, value: 1200 }
+  })
+  viewport.scrollTop = 400
+  const second = addPrompt(first, [{ type: "text", text: "second" }], "second")
+  view.rerender(
+    <ThemeProvider>
+      <SessionTimeline session={second} />
+    </ThemeProvider>
+  )
+  expect(viewport.scrollTop).toBe(700)
+})

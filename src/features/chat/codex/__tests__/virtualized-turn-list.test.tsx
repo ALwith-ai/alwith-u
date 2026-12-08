@@ -108,6 +108,29 @@ describe("VirtualizedTurnList", () => {
     document.body.replaceChildren()
   })
 
+  test("a new prompt uses its real height before Markdown becomes ready", () => {
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return new DOMRect(0, 0, 100, this.hasAttribute("data-turn-key") ? 64 : 0)
+    }
+    const view = render(
+      <VirtualizedTurnList
+        entries={[{ turnKey: "new-prompt", deferUntilReady: false }]}
+        renderTurn={() => (
+          <div>
+            New prompt
+            <span data-markdown-pending />
+          </div>
+        )}
+        scrollElement={null}
+        sessionKey="new-prompt-first-paint"
+      />
+    )
+    expect(threadHeight(view.container)).toBe(64)
+    const turn = view.container.querySelector<HTMLElement>("[data-turn-key]")!
+    expect(turn.parentElement?.style.height).toBe("")
+    expect(turn).toHaveAttribute("aria-busy", "true")
+  })
+
   test("mounts only the real bottom-coordinate window for an 80-turn chat", () => {
     const scrollElement = scrollElementWithHeight(80 * 280 + 79 * 12)
 
