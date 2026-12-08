@@ -9,7 +9,7 @@
         "@alwith/enterprise-client": "^0.6.5",
         "@alwith/module-auth": "^0.6.11",
         "@alwith/module-browser": "^0.6.0",
-        "@alwith/module-chat": "^0.6.64",
+        "@alwith/module-chat": "^0.6.65",
         "@alwith/module-collection": "^0.5.0",
         "@alwith/module-computer": "^0.6.11",
         "@alwith/module-desktop-shell": "^0.6.15",
@@ -155,7 +155,7 @@
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.5.0", "https://registry.npmmirror.com/@adobe/css-tools/-/css-tools-4.5.0.tgz", {}, "sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q=="],
 
-    "@agentclientprotocol/sdk": ["@agentclientprotocol/sdk@2.13.1", "https://registry.npmmirror.com/@agentclientprotocol/sdk/-/sdk-2.13.1.tgz", { "peerDependencies": { "@modelcontextprotocol/server": "^2.4.0", "zod": "^3.25.76 || ^4.0.0" }, "optionalPeers": ["@modelcontextprotocol/server"] }, "sha512-zofGuuL+y1ztWskt47A3cr31KUWuuL5/jjfWO7QTyqcfdC4hDmPC7XQl+3GzJkVqdB5evdwA6zfa9tj34NaJeg=="],
+    "@agentclientprotocol/sdk": ["@agentclientprotocol/sdk@2.13.2", "https://registry.npmmirror.com/@agentclientprotocol/sdk/-/sdk-2.13.2.tgz", { "peerDependencies": { "@modelcontextprotocol/server": "^2.4.0", "zod": "^3.25.76 || ^4.0.0" }, "optionalPeers": ["@modelcontextprotocol/server"] }, "sha512-In+QiV+B2u5O4vC1TVTxRojsy+aFI8wdFJOUC7x9n2MdUzpRv6G2mR1O8kxAYhoIChVyTrrfTbi/cCcumWgqSQ=="],
 
     "@alwith/api": ["@alwith/api@0.6.4", "", { "peerDependencies": { "@tauri-apps/api": ">=2" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-EdU3f1EfRKFsiol/iZACrIvnibN7787wRiIMn89D6NkqG6mXUXqvZqmUYFbwd2ia/fqMxQbOJ6ggn7mNUrirjA=="],
 
