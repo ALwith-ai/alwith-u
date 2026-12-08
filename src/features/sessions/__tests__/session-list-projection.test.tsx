@@ -62,7 +62,7 @@ test("history stays navigable without activity controls, then follows new activi
   await act(() => Promise.try(() => client.applyRunStates([record("idle")])))
   expect(view.container.querySelector(".bg-green-500")).not.toBeNull()
   await act(() => Promise.try(() => fireEvent.click(view.getByTitle("Stop"))))
-  expect(stop).toHaveBeenCalledExactlyOnceWith("historical")
+  expect(stop).toHaveBeenCalledExactlyOnceWith("historical", "activity-list")
   expect(view.getByTitle("Stop")).toBeInTheDocument()
   await act(() => Promise.try(() => client.applyRunStates([])))
   expect(view.getByText("Historical chat")).toBeInTheDocument()

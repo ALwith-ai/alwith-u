@@ -1,4 +1,4 @@
-import { act, fireEvent, render, within } from "@testing-library/react"
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { toast } from "sonner"
 import { beforeAll, expect, test, vi } from "vitest"
 
@@ -61,7 +61,7 @@ test.each(["reset", "alreadyRedeemed"] as const)("confirms, retries and handles 
   expect(loading).toBeDisabled()
   expect(loading).toHaveAttribute("aria-busy", "true")
   await act(() => Promise.try(() => pending.resolve(outcome)))
-  expect(view.queryByRole("dialog")).not.toBeInTheDocument()
+  await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
   expect(toast.success).not.toHaveBeenCalled()
   expect(toast.info).not.toHaveBeenCalled()
 })

@@ -92,7 +92,7 @@ test.each(
   expect(button).toHaveAttribute("aria-busy", "true")
   expect(within(button).getByRole("status")).toBeInTheDocument()
   await act(() => Promise.try(() => fireEvent.click(button)))
-  expect(close).toHaveBeenCalledExactlyOnceWith("background")
+  expect(close).toHaveBeenCalledExactlyOnceWith("background", "activity-list")
   expect(cancel).not.toHaveBeenCalled()
   expect(onSelect).not.toHaveBeenCalled()
   // The Runtime's next state update remains authoritative; clicking cannot clear other sessions.
