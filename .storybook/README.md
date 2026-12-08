@@ -1,9 +1,10 @@
-# Source page and workflow catalog
+# Source page, workflow and component catalog
 
-Run `bun run storybook` and open <http://127.0.0.1:6007>. The sidebar has exactly two roots:
+Run `bun run storybook` and open <http://127.0.0.1:6007>. The sidebar has three roots:
 
 - **页面**: reachable pages and their feature groups. Each **状态总览** contains only peer states of one control.
 - **流程**: module → individual journey → **完整流程图**. Each diagram contains the source pages for its checkpoints, connected in order.
+- **组件** groups reusable controls by purpose. Stories in `stories/components/` import the same controls and theme as the app. Keep preview state local. The tab strip keeps its existing ID and is generated from `stories/pages/shared-tabs-layout.stories.tsx`.
 
 Use Controls to change the page, conversation state, response behavior, project data, selected file, connection, account, plugin/extension state, cloud state, settings section, vibemon state, window width, operating-system shell, wallpaper, zoom, global elicitation, composer behavior, binary file preview, or operation failures. Switching stories or changing Controls resets the in-memory preview state. Theme and language remain available in the Storybook toolbar.
 
@@ -15,7 +16,8 @@ After adding, renaming, or reordering a page case, run `bun .storybook/generate-
 
 ## Individual workflows
 
-- Open **完整流程图** to browse the ordered cards. Select a card to inspect the step, or use **播放完整流程** to start from the beginning. The player supports pause, seek, speed, previous/next, zoom, opening a single checkpoint, fullscreen, and returning to **总览**. Each checkpoint is shown for three presentation seconds at 1×. Loading time is excluded.
+- Open **完整流程图** to browse chapters. Select a card to view its first action or use **播放完整流程** to play from the beginning. Chapter titles stay fixed as the instructions below the preview advance. Use the arrows beside the instructions for individual steps and the playback toolbar to jump between chapters. Pause, seek, speed, zoom, opening a single checkpoint, fullscreen and **总览** remain available. Each action takes three seconds at 1×, excluding loading.
+- Edit chapter titles, one-based starting steps and action descriptions in `stories/workflow-chapters.ts`. The initial source page is the starting view for the first action.
 - Every step renders in an isolated iframe and replays source interactions to its checkpoint. Preparation runs in order because sibling frames share keyboard focus; completed pages remain visible while later steps load. These are live source components, not screenshots.
 - Embedded checkpoints are reached with the `workflowStep` query parameter on the journey story; they are no longer separate sidebar stories.
 

@@ -13,44 +13,44 @@ export function PageTabs() {
   const [controller] = useState(() =>
     createTabController({
       initial: {
-        tabs: ["Overview", "Report", "Settings"].map((title): TabItem => ({
+        tabs: ["概览", "报告", "设置"].map((title): TabItem => ({
           id: title,
           title,
           transient: false,
           dirty: false,
           closable: true
         })),
-        activeId: "Overview"
+        activeId: "概览"
       }
     })
   )
   useEffect(() => () => controller.dispose(), [controller])
   return (
-    <div style={{ width: 640, height: 160, margin: 24 }}>
+    <div style={{ width: "min(640px, calc(100% - 48px))", height: 160, margin: 24 }}>
       <TabStrip
         controller={controller}
         prefix="generic-pages"
         labels={{
-          newTab: "Pages",
-          close: "Close",
-          closeOthers: "Close others",
-          closeRight: "Close right",
-          closeSaved: "Close unchanged",
-          closeAll: "Close all"
+          newTab: "标签页",
+          close: "关闭",
+          closeOthers: "关闭其他标签页",
+          closeRight: "关闭右侧标签页",
+          closeSaved: "关闭已保存的标签页",
+          closeAll: "关闭所有标签页"
         }}
         newTabAction={{
-          label: "New page",
+          label: "新建标签页",
           onInvoke: () =>
             controller.insert({
               id: crypto.randomUUID(),
-              title: "New page",
+              title: "新建标签页",
               transient: false,
               dirty: false,
               closable: true
             })
         }}
         trailing={
-          <TabActionButton variant="ghost" size="icon-sm" className="alwith-tab-action" aria-label="Settings">
+          <TabActionButton variant="ghost" size="icon-sm" className="alwith-tab-action" aria-label="设置">
             <Settings className="size-4" />
           </TabActionButton>
         }
@@ -68,12 +68,15 @@ export const pageMeta = {
 
 // pageMeta is shared with derived files, not a story.
 const meta = preview.meta({
-  title: "Shared/Tabs/Independent pages",
+  title: "组件/导航与切换/标签栏",
   excludeStories: ["pageMeta", "PageTabs"],
   component: PageTabs,
   ...pageMeta
 })
+export const DefaultTabs = meta.story({ name: "默认标签栏", parameters: { pageStateGroup: "页面状态" } })
 export const WithoutEditor = meta.story({
+  name: "新增与溢出",
+  parameters: { pageStateGroup: "页面状态" },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const tabs = canvas.getAllByRole("tab")
     void expect(tabs).toHaveLength(3)
@@ -85,7 +88,7 @@ export const WithoutEditor = meta.story({
       void expect(rows[0].getBoundingClientRect().width).toBeLessThanOrEqual(240)
       void expect(rows[1].getBoundingClientRect().left - rows[0].getBoundingClientRect().right).toBeCloseTo(4, 1)
     })
-    const add = canvas.getByRole("button", { name: "New page" })
+    const add = canvas.getByRole("button", { name: "新建标签页" })
     void expect(add.getBoundingClientRect().width).toBe(30)
     void expect(canvasElement.querySelector(".alwith-workspace-tab-scroll")!.contains(add)).toBe(false)
     for (let index = 0; index < 8; index++) await userEvent.click(add)

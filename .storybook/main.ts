@@ -32,7 +32,11 @@ export default defineMain({
   stories:
     process.env.ATLAS_LAYOUT_TEST === "1"
       ? ["./stories/pages/canvas-details.stories.tsx"]
-      : ["./stories/page-boards/**/*.stories.tsx", "./stories/flows/**/*.stories.tsx"],
+      : [
+          "./stories/page-boards/**/*.stories.tsx",
+          "./stories/flows/**/*.stories.tsx",
+          "./stories/components/**/*.stories.tsx"
+        ],
   docs: { defaultName: "说明文档" },
   // TypeScript 7.0 没有文档引擎能用的 API,Controls 与文档参数表改由并装的 TypeScript 6 读取
   typescript: { docgenSpecifier: "@typescript/typescript6" },
@@ -300,7 +304,9 @@ export default defineMain({
           "设置页",
           "Gamepad",
           "其他"
-        ]
+        ],
+        "组件",
+        ["按钮与快捷键", "输入与选择", "导航与切换", "菜单与弹窗", "状态与反馈", "列表与布局"]
       ],
       method: "alphabetical",
       locales: "zh-CN"

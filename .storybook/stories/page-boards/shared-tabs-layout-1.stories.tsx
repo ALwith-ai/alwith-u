@@ -7,7 +7,8 @@ const meta = preview.meta({
   component: PageTabs,
   ...source.pageMeta,
   id: "page-shared-tabs-layout-1",
-  title: "Shared/Tabs/Independent pages/页面操作"
+  title: "组件/导航与切换/标签栏"
 })
 
-export const WithoutEditor = meta.story({ ...source.WithoutEditor.input, name: "New page" })
+export const DefaultTabs = meta.story({ ...source.DefaultTabs.input, name: "默认标签栏" })
+export const WithoutEditor = meta.story({ ...source.WithoutEditor.input, name: "新增与溢出" })
