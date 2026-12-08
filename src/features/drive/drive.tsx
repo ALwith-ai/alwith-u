@@ -140,10 +140,10 @@ export function DrivePage({
           trigger={
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-xs"
               aria-label={locale === "zh-CN" ? "最近会话" : "Recent conversations"}
             >
-              <MessageSquareIcon />
+              <MessageSquareIcon className="size-4" />
             </Button>
           }
         />

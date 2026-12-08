@@ -580,12 +580,16 @@ body,
   padding-block: 0 !important;
 }
 .sidebar-drive .alwith-drive-nav-row {
+  --drive-type-width: 52px;
   height: 30px;
   margin-block-start: 2px;
   gap: 4px;
   padding-inline: 6px;
   border-radius: 10px;
   corner-shape: superellipse(1.5);
+}
+.sidebar-drive:lang(zh) .alwith-drive-nav-row {
+  --drive-type-width: 32px;
 }
 .sidebar-drive
   .alwith-drive-nav-row:is(:hover, [data-active="true"], :has(> .alwith-drive-more-trigger[aria-expanded="true"])) {
@@ -603,19 +607,40 @@ body,
   background-color: var(--chrome-hover-background) !important;
 }
 .sidebar-drive .alwith-drive-nav-row > .alwith-drive-more-trigger {
-  width: 24px;
-  height: 24px;
   padding: 0;
   border-radius: min(var(--radius-md), 8px);
 }
 .sidebar-drive .alwith-drive-nav-row > :is(.alwith-drive-condense-trigger, .alwith-drive-more-trigger) {
-  display: none;
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  pointer-events: none;
+}
+.sidebar-drive .alwith-drive-nav-row > .alwith-drive-condense-trigger {
+  order: 1;
+}
+.sidebar-drive .alwith-drive-nav-row > span {
+  order: 2;
+}
+.sidebar-drive .alwith-drive-nav-row > .alwith-drive-more-trigger {
+  order: 3;
+  margin-inline-start: calc(var(--drive-type-width) - 32px);
+}
+/* Type labels share the reserved action area without changing the name or chat geometry. */
+.sidebar-drive .alwith-drive-nav-open > .alwith-drive-project-kind {
+  position: absolute;
+  inset-inline-end: 6px;
+  width: var(--drive-type-width);
+  text-align: end;
+  pointer-events: none;
 }
 .sidebar-drive
   .alwith-drive-nav-row:is(:hover, :has(:focus-visible), :has(> .alwith-drive-more-trigger[aria-expanded="true"]))
   > :is(.alwith-drive-condense-trigger, .alwith-drive-more-trigger) {
-  display: inline-flex;
   opacity: 1;
+  pointer-events: auto;
 }
 .sidebar-drive
   .alwith-drive-nav-row:is(:hover, :has(:focus-visible), :has(> .alwith-drive-more-trigger[aria-expanded="true"]))
