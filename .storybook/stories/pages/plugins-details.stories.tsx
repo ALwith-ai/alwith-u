@@ -294,9 +294,10 @@ export const CatalogLayout = meta.story({
         .querySelector("[data-slot=scroll-area] .toolbox-content")!
         .getBoundingClientRect().left + 48
     ).toBeCloseTo(left, 0)
-    // The summary under the title; once the plugin's details load, its full description repeats the text.
-    const [description] = await ui.findAllByText("Find sources and turn your research into useful documents.")
-    await expect(description).toBeVisible()
+    const subtitle = await ui.findByText(
+      "Example developer · Find sources and turn your research into useful documents."
+    )
+    await expect(subtitle).toBeVisible()
     await expect(sidebar).toBeVisible()
   }
 })

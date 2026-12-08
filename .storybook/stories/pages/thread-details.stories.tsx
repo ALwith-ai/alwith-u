@@ -93,10 +93,8 @@ export const DirectoryListing = meta.story({
     viewport.dispatchEvent(new Event("scroll"))
     await expectFade()
     await userEvent.click(canvas.getByRole("button", { name: "Scroll to bottom" }))
-    await waitFor(
-      async () =>
-        await expect(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop).toBeLessThanOrEqual(1)
-    )
+    // The follow animation snaps the final pixel on its next frame. Observe wheel writes only after that snap.
+    await waitFor(async () => await expect(viewport.scrollTop).toBe(viewport.scrollHeight - viewport.clientHeight))
     await expectFade()
     await expect(getComputedStyle(viewport).overscrollBehaviorY).toBe("none")
     const writeScrollTop = spyOn(viewport, "scrollTop", "set")
