@@ -137,6 +137,7 @@
           "description": "Start a conversation, or choose a project folder."
         },
         "image": {
+      "loading": "Loading original image…",
           "title": "What would you like to create?",
           "projectTitle": "What image would you like to create in <project>{{project}}</project>?",
           "description": "Describe your idea, or add a reference image to edit."

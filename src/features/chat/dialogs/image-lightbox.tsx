@@ -1,6 +1,7 @@
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import type { ActivityImage } from "@alwith/module-chat/activity-host"
 import { commands as chatCommands } from "@alwith/module-chat/commands"
+import { desktopLoadImage } from "@alwith/module-chat/desktop"
 import { revealItemsInDir } from "@tauri-apps/plugin-opener"
 import {
   ChevronDownIcon,
@@ -35,7 +36,7 @@ import { ProjectAppIcon } from "../open-in-editor"
 import { ImageEditOverlay, ImageEditToolbar, useImageEditor } from "./image-editor"
 
 // Gallery entries keep their original attachment identity for file operations.
-type PreviewImage = ActivityImage & { uri?: string }
+type PreviewImage = ActivityImage | { uri: string; alt: string; src?: never }
 type LightboxState = { images: PreviewImage[]; index: number; sessionId?: string; sending: boolean }
 const useLightbox = create<LightboxState>(() => ({ images: [], index: 0, sessionId: undefined, sending: false }))
 const closeLightbox = (): void => {
@@ -46,6 +47,10 @@ const setLightboxSending = (sending: boolean): void => useLightbox.setState({ se
 
 export function openImageLightbox(src: string, alt = "", uri?: string, sessionId?: string): void {
   openImageGallery([{ src, alt, uri }], 0, sessionId)
+}
+
+export function openLocalImageLightbox(uri: string, sessionId?: string): void {
+  openImageGallery([{ uri, alt: "" }], 0, sessionId)
 }
 
 export function openImageGallery(images: PreviewImage[], index: number, sessionId?: string): void {
@@ -98,11 +103,13 @@ function ImagePreview({
   const [fileManager, setFileManager] = useState<AppInfo>()
   const [appsError, setAppsError] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [original, setOriginal] = useState<string>()
   const exportedPath = useRef<Promise<string> | null>(null)
   const sending = useLightbox((state) => state.sending)
-  const editor = useImageEditor(image.src, natural, onSend, closeLightbox, setLightboxSending, sending)
+  const src = image.src ?? original
+  const editor = useImageEditor(src ?? "", natural, onSend, closeLightbox, setLightboxSending, sending)
   const path = localPath(image.uri) ?? localPath(image.src)
-  const data = /^data:(image\/[^;,]+);base64,([\s\S]*)$/.exec(image.src)
+  const data = src ? /^data:(image\/[^;,]+);base64,([\s\S]*)$/.exec(src) : null
   const name = image.uri ? chatFileName(image.uri) : `image.${data?.[1]?.split("/")[1] ?? "png"}`
   const canOpen = path !== null || data !== null
   const ensureLocalPath = (): Promise<string> => {
@@ -121,6 +128,22 @@ function ImagePreview({
       ? Math.min(1, Math.max(1, bounds.width - 48) / natural.width, Math.max(1, bounds.height - 48) / natural.height)
       : null
   const scale = zoom ?? fit
+  useEffect(() => {
+    if (image.src !== undefined) return
+    if (path === null) throw new Error("Local image preview requires a file path")
+    let current = true
+    void desktopLoadImage(path).then(
+      (source) => {
+        if (current) setOriginal(source)
+      },
+      () => {
+        if (current) setFailed(true)
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [image.src, path])
   useEffect(() => {
     const node = viewport.current
     if (!node) return
@@ -161,7 +184,9 @@ function ImagePreview({
         <div className="flex shrink-0 items-center gap-2" role="toolbar" aria-label={t("chat.image.tools")}>
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="outline" className="rounded-full" aria-label={t("chat.image.zoom")} />}
+              render={
+                <Button variant="outline" className="rounded-full" aria-label={t("chat.image.zoom")} disabled={!src} />
+              }
             >
               {scale === null ? t("chat.image.fit") : `${Math.round(scale * 100)}%`}
               <ChevronDownIcon />
@@ -243,11 +268,15 @@ function ImagePreview({
         <div data-preview-background className="grid min-h-full w-max min-w-full place-items-center p-6">
           {failed ? (
             <p role="alert">{t("chat.image.unavailable")}</p>
+          ) : !src ? (
+            <div role="status" aria-label={t("chat.image.loading")}>
+              <LoaderCircleIcon aria-hidden="true" className="size-6 motion-safe:animate-spin" />
+            </div>
           ) : (
             <div className="relative w-fit shrink-0">
               <img
                 draggable={false}
-                src={image.src}
+                src={src}
                 alt={image.alt}
                 className="block max-w-none border-0 shadow-none"
                 style={
@@ -265,7 +294,7 @@ function ImagePreview({
           )}
         </div>
       </div>
-      {!failed && <ImageEditToolbar editor={editor} />}
+      {!failed && src && <ImageEditToolbar editor={editor} />}
       {count > 1 && (
         <>
           <Button

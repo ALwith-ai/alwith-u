@@ -137,6 +137,7 @@
           "description": "直接开始对话，也可以选择项目文件夹。"
         },
         "image": {
+      "loading": "正在读取原图…",
           "title": "想创作什么图片？",
           "projectTitle": "想在 <project>{{project}}</project> 中创作什么图片？",
           "description": "描述你的想法，或添加参考图进行编辑。"

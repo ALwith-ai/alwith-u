@@ -214,6 +214,41 @@ test("replayed user images render thumbnails above the body without attachment p
   expect(view.getByRole("dialog").querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,aGVsbG8=")
 })
 
+test("a just-sent local image keeps its thumbnail and opens the original file", async () => {
+  const response = Promise.withResolvers<{ kind: "image"; mimeType: string; data: string }>()
+  const invoke = vi.spyOn(core, "invoke").mockReturnValue(response.promise)
+  mocks.push(invoke)
+  const session = addPrompt(
+    createSession("local-image", "/tmp/project"),
+    [
+      {
+        type: "image",
+        uri: "file:///tmp/%E5%8E%9F%E5%9B%BE%20%231.png",
+        mimeType: "image/png",
+        data: "AA==",
+        _meta: { "alwith.localImage": true }
+      }
+    ],
+    "just-sent"
+  )
+  const view = renderTimeline(session, <ImageLightbox />)
+  const chip = view.container.querySelector<HTMLButtonElement>(".codex-user-image[data-local-image]")!
+  expect(chip.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AA==")
+  expect(invoke).not.toHaveBeenCalledWith("plugin:alwith-chat|preview_file", expect.anything())
+
+  fireEvent.click(chip)
+  const dialog = view.getByRole("dialog")
+  expect(dialog.querySelector("img")).toBeNull()
+  expect(view.getByRole("status", { name: "Loading original image…" })).toBeInTheDocument()
+  expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|preview_file", { path: "/tmp/原图 #1.png" })
+
+  response.resolve({ kind: "image", mimeType: "image/png", data: "aGVsbG8=" })
+  await waitFor(() => expect(dialog.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,aGVsbG8="))
+  expect(chip.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AA==")
+  fireEvent.click(view.getByRole("button", { name: "Close" }))
+  await waitFor(() => expect(view.queryByRole("dialog")).toBeNull())
+})
+
 test("outside resource links keep their position when opened by the main chat", async () => {
   const openFile = vi.fn().mockResolvedValue(undefined)
   const systemOpen = vi.spyOn(opener, "openPath").mockResolvedValue()

@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { generatedImageStorage } from "@/features/images/generated-image-storage"
 import { copyText } from "@/lib/clipboard"
 
-import { openImageGallery, openImageLightbox } from "../dialogs/image-lightbox"
+import { openImageGallery, openImageLightbox, openLocalImageLightbox } from "../dialogs/image-lightbox"
 import { ChatOpenSessionContext, useOpenChatLink } from "../file-actions"
 import { CodexMarkdownRenderer } from "./markdown-renderer"
 import { PatchView } from "./patch-view"
@@ -30,6 +30,7 @@ export function useChatActivityHost(sessionId?: string): ActivityHost {
         Output: TerminalOutput,
         Patch: PatchView,
         openImage: (src) => openImageLightbox(src, "", undefined, sessionId),
+        openLocalImage: (uri) => openLocalImageLightbox(uri, sessionId),
         openImageGallery: (images, index) => openImageGallery(images, index, sessionId),
         loadImage: desktopLoadImage,
         loadGeneratedImage: (reference) => generatedImageStorage.read(reference),
