@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { usePreviewRefusal } from "@/features/browser/preview-request"
 
 import { authClient, loginPlatform, usePlatformAuth } from "./store"
 
@@ -27,6 +28,7 @@ export function AuthGate({ children, auxiliary = false }: { children: ReactNode;
 
 function PlatformLogin() {
   const { t } = useTranslation()
+  usePreviewRefusal("Sign in to ALwith before opening a page")
   const [mode, setMode] = useState<Mode>("code")
   const [email, setEmail] = useState("")
   const [code, setCode] = useState("")

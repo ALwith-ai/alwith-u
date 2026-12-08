@@ -1,7 +1,10 @@
+import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { info } from "@tauri-apps/plugin-log"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+
+import { reportBackgroundError } from "@/lib/background-errors"
 
 export interface PreviewRequest {
   id: string
@@ -50,4 +53,20 @@ export function usePreviewRequest(enabled: boolean, show: () => void) {
     }
   }, [enabled, show])
   return request
+}
+
+/** Answers page requests at once while the main document shows no browser, so that the caller is not left waiting. */
+export function usePreviewRefusal(reason: string) {
+  useEffect(() => {
+    const subscription = listen<PreviewRequest>("browser-preview-open", ({ payload }) => {
+      tracePreview(payload.id, "ui-received")
+      void invoke("cef_preview_ready", { id: payload.id, label: null, error: reason }).catch((error: unknown) =>
+        reportBackgroundError("browser/preview-refusal", error)
+      )
+    })
+    void subscription.catch((error: unknown) => reportBackgroundError("browser/preview-refusal", error))
+    return () => {
+      void subscription.then((unlisten) => unlisten()).catch(() => {})
+    }
+  }, [reason])
 }
