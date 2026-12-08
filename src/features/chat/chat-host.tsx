@@ -2,7 +2,7 @@ import { codexTurnId } from "@alwith/module-chat/client"
 import { commands as chatCommands } from "@alwith/module-chat/commands"
 import { type ConversationHost, ConversationProvider, type TimelineSlots } from "@alwith/module-chat/conversation"
 import type { NavigationRailAudio, TimelineViewportProps } from "@alwith/module-chat/session-timeline"
-import { type ReactNode, useMemo } from "react"
+import { type ComponentProps, type ReactNode, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { useStore } from "zustand"
 
@@ -35,6 +35,13 @@ export function useChatHost(sessionId?: string): ConversationHost {
   const activity = useChatActivityHost(sessionId)
   const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
+  const EditedFilesActions = useMemo(
+    () =>
+      sessionId
+        ? (props: Pick<ComponentProps<typeof UndoActions>, "items">) => <UndoActions sessionId={sessionId} {...props} />
+        : undefined,
+    [sessionId]
+  )
   return useMemo(
     () => ({
       ...activity,
@@ -57,12 +64,12 @@ export function useChatHost(sessionId?: string): ConversationHost {
         await chatCommands.saveFile({ name, data })
       },
       FileIcon: CodexFileIcon,
-      EditedFilesActions: sessionId ? (props) => <UndoActions sessionId={sessionId} {...props} /> : undefined,
+      EditedFilesActions,
       reportError,
       openSettings: openSettingsWindow,
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text })
     }),
-    [activity, resolvedTheme, t, sessionId]
+    [activity, resolvedTheme, t, EditedFilesActions]
   )
 }
 

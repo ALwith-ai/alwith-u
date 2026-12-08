@@ -1,13 +1,13 @@
-import { inSessionTree, isText } from "@alwith/module-chat/client"
+import { CodexClient, inSessionTree, isText } from "@alwith/module-chat/client"
 import { buildGamepadPrompt, extractJson, sanitizeAiConfig } from "@alwith/module-gamepad/ai"
 import type { GamepadHost } from "@alwith/module-gamepad/react"
 import { platform } from "@tauri-apps/plugin-os"
 
-import { CodexClient } from "@alwith/module-chat/client"
 import { commands } from "@/bindings"
 import { loadPreferences } from "@/lib/preferences"
 import { loadProviders, resolveSessionModel } from "@/lib/providers"
 import { runtimeClient } from "@/lib/runtime"
+import { traceSessionAction } from "@/lib/session-action-trace"
 import { asError } from "@/lib/text"
 
 type GenerateConfig = NonNullable<GamepadHost["generateConfig"]>
@@ -118,8 +118,9 @@ export function createGamepadConfigGenerator(open: () => Promise<GamepadAiContex
       signal.removeEventListener("abort", abort)
       clearTimeout(timer)
       if (sessionId !== null) {
+        const target = sessionId
         try {
-          await client.cancel(sessionId)
+          await traceSessionAction(target, "session/cancel", "gamepad", () => client.cancel(target))
         } catch (error) {
           cleanupErrors.push(error)
         }

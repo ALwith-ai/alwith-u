@@ -1456,7 +1456,7 @@
   "device": {
     "panel": {
       "title": "iOS 模拟器",
-      "open": "显示模拟器",
+      "open": "模拟器",
       "close": "隐藏模拟器",
       "detach": "移到独立窗口",
       "dock": "收回主窗口"
@@ -1794,7 +1794,7 @@
   },
   "terminal": {
     "title": "终端",
-    "open": "打开终端",
+    "open": "终端",
     "new": "新建终端",
     "stop": "停止终端",
     "close": "关闭终端",

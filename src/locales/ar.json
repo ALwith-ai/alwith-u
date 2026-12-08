@@ -722,9 +722,14 @@
     "pinnedTab": "مثبّتة",
     "translatePage": "ترجمة هذه الصفحة"
   },
+  "device": {
+    "panel": {
+      "open": "المحاكي"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "الطرفية",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

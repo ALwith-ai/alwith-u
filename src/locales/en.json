@@ -1456,7 +1456,7 @@
   "device": {
     "panel": {
       "title": "iOS Simulator",
-      "open": "Show simulator",
+      "open": "Simulator",
       "close": "Hide simulator",
       "detach": "Move to new window",
       "dock": "Return to main window"
@@ -1794,7 +1794,7 @@
   },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "Terminal",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

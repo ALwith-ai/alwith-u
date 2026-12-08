@@ -239,6 +239,8 @@ export async function presentChatWindow(): Promise<void> {
 }
 
 export async function releaseChatWindow(sessionId: string): Promise<ChatTransfer | null> {
+  // Unrelated history must not depend on the floating renderer being responsive.
+  if (client.state.sessionWindows[sessionId] !== "chat") return null
   if (!(await WebviewWindow.getByLabel("chat"))) return null
   return requestChatSurface("chat", { type: "release", sessionId })
 }

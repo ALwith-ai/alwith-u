@@ -137,7 +137,14 @@ pub(super) async fn cleanup(app: &AppHandle) -> Result<(), Value> {
             state.realtime.lock().unwrap().remove(session);
         }
         if active.contains(session) {
-            client.cancel(&route.agent, session, None).await.map_err(|_| error("Enterprise session cleanup failed"))?;
+            let params = json!({"sessionId":session});
+            let mut trace =
+                crate::diagnostics::RequestTrace::begin("cancel", Some(&params), &uuid::Uuid::new_v4().to_string());
+            trace.bind("enterprise", runtime.identity(&client).ok().as_deref());
+            trace.stage("dispatch");
+            let outcome = client.cancel(&route.agent, session, None).await.map(|()| Value::Null);
+            trace.finish(&outcome);
+            outcome.map_err(|_| error("Enterprise session cleanup failed"))?;
         }
     }
     if !routes.is_empty() {

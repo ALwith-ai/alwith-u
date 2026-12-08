@@ -612,9 +612,14 @@
     "pinnedTab": "Disematkan",
     "translatePage": "Terjemahkan halaman ini"
   },
+  "device": {
+    "panel": {
+      "open": "Simulator"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "Terminal",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

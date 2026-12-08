@@ -628,9 +628,14 @@
     "pinnedTab": "고정됨",
     "translatePage": "이 페이지 번역"
   },
+  "device": {
+    "panel": {
+      "open": "시뮬레이터"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "터미널",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

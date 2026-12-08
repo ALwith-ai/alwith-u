@@ -525,3 +525,21 @@ test("two running tasks keep running dots when one has a question that does not 
   expect(view.container.querySelectorAll('.vibemon-task-card[data-tone="running"]')).toHaveLength(1)
   expect(view.container.querySelector('.vibemon-task-card[data-tone="waiting"]')).toBeInTheDocument()
 })
+
+test.each(["close", "minimize"])("read task capsules stay green after restoring and %s", async () => {
+  const f = await fixture()
+  const task = { ...f.value, state: "done" as const }
+  const feed = { tasks: [task], panel: "expanded" as const, mainMinimized: false, focusedSessionId: "one" }
+  await f.update({ taskFeed: feed })
+  const view = render(<VibemonQuickReply />)
+  expect(view.getByLabelText("Completed")).toHaveClass("bg-[var(--vibemon-task-completed)]")
+  fireEvent.click(view.getByRole("button", { name: /First/ }))
+  await waitFor(() => expect(f.openChat).toHaveBeenCalledWith(task.binding))
+  const read = { ...task, state: "idle" as const, surfaceVisible: true }
+  await f.update({ taskFeed: { ...feed, tasks: [read] } })
+  expect(view.getByLabelText("Idle")).toHaveClass("bg-success")
+  await f.update({ taskFeed: { ...feed, tasks: [{ ...read, surfaceVisible: false }] } })
+  expect(view.getByLabelText("Idle")).toHaveClass("bg-success")
+  expect(view.queryByLabelText("Completed")).not.toBeInTheDocument()
+  expect(view.getByText("Previous answer")).toBeInTheDocument()
+})

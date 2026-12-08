@@ -22,12 +22,24 @@ pub struct RuntimeState {
     connections: Mutex<HashMap<String, String>>,
     pub mobile_actions: Mutex<crate::mobile::RuntimeActions>,
     pub admission: tokio::sync::Mutex<()>,
-    client: Mutex<Option<Arc<RuntimeClient>>>,
+    client: Mutex<Option<RuntimeConnection>>,
     starting: tokio::sync::Mutex<()>,
     initializations: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     closing: AtomicBool,
     shutdown_complete: AtomicBool,
     close_signal: tokio::sync::Notify,
+}
+
+#[derive(Clone)]
+struct RuntimeConnection {
+    client: Arc<RuntimeClient>,
+    identity: String,
+}
+
+impl RuntimeConnection {
+    fn new(client: Arc<RuntimeClient>) -> Self {
+        Self { client, identity: uuid::Uuid::new_v4().to_string() }
+    }
 }
 
 impl RuntimeState {
@@ -47,7 +59,13 @@ impl RuntimeState {
         if self.is_closing() {
             return Err("Application is closing".into());
         }
-        let client = self.client.lock().unwrap().clone().ok_or("alwith-runtime is not running")?;
+        let client = self
+            .client
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|connection| Arc::clone(&connection.client))
+            .ok_or("alwith-runtime is not running")?;
         if let Some(reason) = client.closed() {
             return Err(reason);
         }
@@ -55,7 +73,19 @@ impl RuntimeState {
     }
 
     fn owns(&self, client: &Arc<RuntimeClient>) -> bool {
-        self.client.lock().unwrap().as_ref().is_some_and(|current| Arc::ptr_eq(current, client))
+        self.client.lock().unwrap().as_ref().is_some_and(|current| Arc::ptr_eq(&current.client, client))
+    }
+
+    pub fn identity(&self, client: &Arc<RuntimeClient>) -> Result<String, String> {
+        self.client
+            .lock()
+            .unwrap()
+            .as_ref()
+            .filter(|connection| Arc::ptr_eq(&connection.client, client))
+            .map(|connection| connection.identity.clone())
+            .ok_or_else(|| {
+                if self.is_closing() { "Application is closing" } else { "Runtime instance replaced" }.into()
+            })
     }
 
     fn begin_shutdown(&self) -> bool {
@@ -63,6 +93,7 @@ impl RuntimeState {
             return false;
         }
         self.close_signal.notify_waiters();
+        crate::diagnostics::runtime_lifecycle("shutdown_requested", None);
         true
     }
 
@@ -70,17 +101,20 @@ impl RuntimeState {
         let _starting = self.starting.lock().await;
         let client = self.client.lock().unwrap().take();
         if let Some(client) = client {
-            client.close(SHUTDOWN_GRACE).await;
+            crate::diagnostics::runtime_lifecycle("shutdown_requested", Some(&client.identity));
+            client.client.close(SHUTDOWN_GRACE).await;
         }
         self.shutdown_complete.store(true, Ordering::Release);
         log::info!("Runtime shutdown complete");
+        crate::diagnostics::runtime_lifecycle("shutdown_complete", None);
     }
 
     /// Last-resort cleanup for a native termination that bypasses ExitRequested.
     pub fn kill_on_exit(&self) {
         if let Some(client) = self.client.lock().unwrap().take() {
+            crate::diagnostics::runtime_lifecycle("native_exit", Some(&client.identity));
             log::warn!("Native termination bypassed graceful Runtime shutdown");
-            client.kill();
+            client.client.kill();
         }
     }
 }
@@ -263,7 +297,8 @@ pub async fn runtime_start(
     }
     let stale = state.client.lock().unwrap().take();
     if let Some(stale) = stale {
-        stale.close(SHUTDOWN_GRACE).await;
+        crate::diagnostics::runtime_lifecycle("replacing", Some(&stale.identity));
+        stale.client.close(SHUTDOWN_GRACE).await;
         crate::power::sync(&app, false);
     }
     let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
@@ -290,6 +325,7 @@ pub async fn runtime_start(
     if let Some(dir) = modules_dir() {
         command.env("ALWITH_MODULES_DIR", dir);
     }
+    crate::diagnostics::runtime_lifecycle("starting", None);
     let client = tokio::select! {
         result = tokio::time::timeout(READY_TIMEOUT, RuntimeClient::spawn(command)) => {
             Arc::new(result.map_err(|_| "alwith-runtime did not report ready in time")?.map_err(|error| error.to_string())?)
@@ -298,7 +334,10 @@ pub async fn runtime_start(
     };
     let mut events = client.events();
     let mobile_actions = state.mobile_actions.lock().unwrap().bind(&client);
-    *state.client.lock().unwrap() = Some(Arc::clone(&client));
+    let connection = RuntimeConnection::new(Arc::clone(&client));
+    let runtime_identity = connection.identity.clone();
+    *state.client.lock().unwrap() = Some(connection);
+    crate::diagnostics::runtime_lifecycle("ready", Some(&runtime_identity));
     app.state::<alwith_chat::Providers>().reset().await;
     crate::enterprise::reset(&app);
     let identity = Arc::downgrade(&client);
@@ -326,7 +365,7 @@ pub async fn runtime_start(
                 match event {
                     ClientEvent::Closed { reason } => {
                         mobile_actions.lock().unwrap().close(&app);
-                        crate::diagnostics::runtime_closed(&reason);
+                        crate::diagnostics::runtime_closed(&reason, &runtime_identity);
                         crate::power::sync(&app, false);
                         #[cfg(feature = "runtime-cef")]
                         if let Some(browser) = app.try_state::<crate::browser_ai::BrowserAi>() {
@@ -354,7 +393,7 @@ pub async fn runtime_start(
                     ClientEvent::Runtime(alwith_api::RuntimeEvent::Outbound { ref line, .. })
                         if private_request(line) => {}
                     ClientEvent::Runtime(event) => {
-                        crate::diagnostics::runtime_event(&event);
+                        crate::diagnostics::runtime_event(&event, &runtime_identity);
                         alwith_chat::observe_event(&app, &event);
                         crate::enterprise::observe_event(&app, &event);
                         crate::mobile::publish(&app, &event, &mobile_actions);
@@ -403,6 +442,7 @@ pub async fn runtime_start(
                     // The webview SDK performs its own sequence check and reports unrecoverable
                     // gaps to its consumers. Prompt it to reconcile its journal cursor now.
                     ClientEvent::Gap { .. } => {
+                        crate::diagnostics::runtime_lifecycle("journal_gap", Some(&runtime_identity));
                         match client.run_states().await {
                             Ok(states) => {
                                 crate::power::sync(
@@ -424,6 +464,7 @@ pub async fn runtime_start(
             if !lines.is_empty()
                 && let Err(error) = RuntimeLines(lines).emit(&app)
             {
+                crate::diagnostics::runtime_delivery_failed(&error.to_string(), &runtime_identity);
                 log::error!("Cannot emit event: {error}");
             }
         }
@@ -460,107 +501,136 @@ pub async fn runtime_send(
         request.params.as_ref(),
         &format!("{connection_id}:{}", request.id),
     );
-    let current_connection = || state.connections.lock().unwrap().get(window.label()) == Some(&connection_id);
-    if !current_connection() {
-        return Err("Window connection replaced".into());
-    }
-    let _initialization = state.initialize_guard(&request).await;
-    if !current_connection() {
-        return Err("Window connection replaced".into());
-    }
-    let client = state.current()?;
-    let lifecycle = is_admission(&request)
-        || alwith_chat::requires_admission(window.app_handle(), &request.method, request.params.as_ref())
-            .map_err(|error| error.message)?
-        || matches!(request.method.as_str(), "sessionNew")
-        || (request.method == "acpRequest"
-            && matches!(
-                request.params.as_ref().and_then(|p| p["method"].as_str()),
-                Some("session/new" | "session/set_config_option")
-            ));
-    let _admission = if lifecycle { Some(state.admission.lock().await) } else { None };
-    let temporary_gamepad = match gamepad_admission_target(window.label(), &request) {
-        Some(agent_id) => {
-            client.agents().await.map_err(request_error)?.iter().any(|agent| agent["agentId"] == agent_id)
+    diagnostic.connection(&connection_id);
+    let result = async {
+        let current_connection = || state.connections.lock().unwrap().get(window.label()) == Some(&connection_id);
+        if !current_connection() {
+            return Err("Window connection replaced".into());
         }
-        None => false,
-    };
-    let active_prompt = if let Some(session_id) = prompt_session_id(&request) {
-        let states = client.run_states().await.map_err(request_error)?;
-        is_active_prompt_target(session_id, states.iter().map(|session| (session.session_id.as_str(), &session.state)))
-    } else {
-        false
-    };
-    // Reconciliation failures remain visible in settings. Admission is scoped to the
-    // adapter-confirmed session model, so another provider cannot block this turn.
-    if requires_provider_application(&request) && !temporary_gamepad && !active_prompt {
-        let _ = alwith_chat::apply_locked(window.app_handle(), &client).await;
-        alwith_chat::providers::check_application(window.app_handle(), &request.method, request.params.as_ref())
-            .await?;
-    }
-    if !current_connection() {
-        return Err("Window connection replaced".into());
-    }
-    let generation = alwith_chat::check(window.app_handle(), &request.method, request.params.as_ref())
-        .map_err(|error| error.message)?;
-    crate::enterprise::check(window.app_handle(), &request.method, request.params.as_ref())?;
-    if crate::enterprise::uses_enterprise(window.app_handle(), &request.method, request.params.as_ref()) {
-        let agent = request.params.as_ref().and_then(|params| params["agentId"].as_str()).unwrap_or("codex");
-        crate::enterprise::apply(window.app_handle(), &client, agent).await?;
-    }
-    let enterprise_generation =
+        diagnostic.stage("initialization");
+        let _initialization = state.initialize_guard(&request).await;
+        if !current_connection() {
+            return Err("Window connection replaced".into());
+        }
+        let client = state.current()?;
+        diagnostic.bind(window.label(), state.identity(&client).ok().as_deref());
+        let lifecycle = is_admission(&request)
+            || alwith_chat::requires_admission(window.app_handle(), &request.method, request.params.as_ref())
+                .map_err(|error| error.message)?
+            || matches!(request.method.as_str(), "sessionNew")
+            || (request.method == "acpRequest"
+                && matches!(
+                    request.params.as_ref().and_then(|p| p["method"].as_str()),
+                    Some("session/new" | "session/set_config_option")
+                ));
+        diagnostic.stage("admission");
+        let _admission = if lifecycle { Some(state.admission.lock().await) } else { None };
+        let temporary_gamepad = match gamepad_admission_target(window.label(), &request) {
+            Some(agent_id) => {
+                client.agents().await.map_err(request_error)?.iter().any(|agent| agent["agentId"] == agent_id)
+            }
+            None => false,
+        };
+        let active_prompt = if let Some(session_id) = prompt_session_id(&request) {
+            let states = client.run_states().await.map_err(request_error)?;
+            is_active_prompt_target(
+                session_id,
+                states.iter().map(|session| (session.session_id.as_str(), &session.state)),
+            )
+        } else {
+            false
+        };
+        // Reconciliation failures remain visible in settings. Admission is scoped to the
+        // adapter-confirmed session model, so another provider cannot block this turn.
+        if requires_provider_application(&request) && !temporary_gamepad && !active_prompt {
+            diagnostic.stage("providers");
+            let _ = alwith_chat::apply_locked(window.app_handle(), &client).await;
+            alwith_chat::providers::check_application(window.app_handle(), &request.method, request.params.as_ref())
+                .await?;
+        }
+        if !current_connection() {
+            return Err("Window connection replaced".into());
+        }
+        let generation = alwith_chat::check(window.app_handle(), &request.method, request.params.as_ref())
+            .map_err(|error| error.message)?;
         crate::enterprise::check(window.app_handle(), &request.method, request.params.as_ref())?;
-    let initialized_agent = initialization_agent(&request).map(str::to_owned);
-    let original = request.params.clone();
-    let outcome = client.request(&request.method, request.params).await;
-    diagnostic.finish(&outcome);
-    if let (Some(agent), Ok(_)) = (initialized_agent.as_deref(), &outcome) {
-        crate::enterprise::ready(window.app_handle(), agent);
-        let _configuration = state.admission.lock().await;
-        if let Err(reason) = crate::enterprise::apply(window.app_handle(), &client, agent).await {
-            log::warn!("Enterprise route initialization deferred: {reason}");
+        if crate::enterprise::uses_enterprise(window.app_handle(), &request.method, request.params.as_ref()) {
+            diagnostic.stage("enterprise");
+            let agent = request.params.as_ref().and_then(|params| params["agentId"].as_str()).unwrap_or("codex");
+            crate::enterprise::apply(window.app_handle(), &client, agent).await?;
+        }
+        let enterprise_generation =
+            crate::enterprise::check(window.app_handle(), &request.method, request.params.as_ref())?;
+        let initialized_agent = initialization_agent(&request).map(str::to_owned);
+        let original = request.params.clone();
+        diagnostic.stage("dispatch");
+        let outcome = client.request(&request.method, request.params).await;
+        diagnostic.finish(&outcome);
+        if let (Some(agent), Ok(_)) = (initialized_agent.as_deref(), &outcome) {
+            crate::enterprise::ready(window.app_handle(), agent);
+            let _configuration = state.admission.lock().await;
+            if let Err(reason) = crate::enterprise::apply(window.app_handle(), &client, agent).await {
+                log::warn!("Enterprise route initialization deferred: {reason}");
+            }
+        }
+        if let (Some(params), Ok(value)) = (&original, &outcome) {
+            if let Err(error) = alwith_chat::observe_realtime(window.app_handle(), &request.method, params) {
+                log::error!("Cannot record realtime stream: {error}");
+            }
+            crate::enterprise::observe_realtime(window.app_handle(), &request.method, params);
+            let body = if request.method == "acpRequest" { &params["params"] } else { params };
+            if let Some(session) = value["sessionId"].as_str().or_else(|| body["sessionId"].as_str()) {
+                let agent = params["agentId"].as_str().unwrap_or("codex");
+                let confirmed = match alwith_chat::confirms_model(window.app_handle(), &request.method, params) {
+                    Ok(confirms) => confirms.then_some(generation),
+                    Err(error) => {
+                        log::error!("Cannot classify the session model request: {error}");
+                        None
+                    }
+                };
+                alwith_chat::observe(window.app_handle(), agent, session, value, confirmed);
+                crate::enterprise::observe(
+                    window.app_handle(),
+                    agent,
+                    session,
+                    value,
+                    confirmed.map(|_| enterprise_generation),
+                );
+            }
+        }
+        if !state.owns(&client) {
+            let reason = if state.is_closing() { "Application is closing" } else { "Runtime instance replaced" };
+            diagnostic.delivery_failed(reason);
+            return Err(reason.into());
+        }
+        if !current_connection() {
+            diagnostic.delivery_failed("Window connection replaced");
+            return Err("Window connection replaced".into());
+        }
+        drop(_admission);
+        if lifecycle && !temporary_gamepad {
+            alwith_chat::schedule_apply(window.app_handle());
+        }
+        let response = match outcome {
+            Ok(result) => json!({"connectionId":connection_id,"id":request.id,"result":result,"error":null}),
+            Err(error) => json!({"connectionId":connection_id,"id":request.id,"error":error}),
+        };
+        match RuntimeLines(vec![response.to_string()]).emit(&window) {
+            Ok(()) => {
+                diagnostic.stage("delivery");
+                Ok(())
+            }
+            Err(error) => {
+                diagnostic.delivery_failed(&error.to_string());
+                Err(error.to_string())
+            }
         }
     }
-    if let (Some(params), Ok(value)) = (&original, &outcome) {
-        if let Err(error) = alwith_chat::observe_realtime(window.app_handle(), &request.method, params) {
-            log::error!("Cannot record realtime stream: {error}");
-        }
-        crate::enterprise::observe_realtime(window.app_handle(), &request.method, params);
-        let body = if request.method == "acpRequest" { &params["params"] } else { params };
-        if let Some(session) = value["sessionId"].as_str().or_else(|| body["sessionId"].as_str()) {
-            let agent = params["agentId"].as_str().unwrap_or("codex");
-            let confirmed = match alwith_chat::confirms_model(window.app_handle(), &request.method, params) {
-                Ok(confirms) => confirms.then_some(generation),
-                Err(error) => {
-                    log::error!("Cannot classify the session model request: {error}");
-                    None
-                }
-            };
-            alwith_chat::observe(window.app_handle(), agent, session, value, confirmed);
-            crate::enterprise::observe(
-                window.app_handle(),
-                agent,
-                session,
-                value,
-                confirmed.map(|_| enterprise_generation),
-            );
-        }
+    .await;
+    if let Err(reason) = &result {
+        diagnostic.local_failed(reason);
     }
-    if !state.owns(&client) {
-        return Err("Runtime instance replaced".into());
-    }
-    if !current_connection() {
-        return Err("Window connection replaced".into());
-    }
-    drop(_admission);
-    if lifecycle && !temporary_gamepad {
-        alwith_chat::schedule_apply(window.app_handle());
-    }
-    let response = match outcome {
-        Ok(result) => json!({"connectionId":connection_id,"id":request.id,"result":result,"error":null}),
-        Err(error) => json!({"connectionId":connection_id,"id":request.id,"error":error}),
-    };
-    RuntimeLines(vec![response.to_string()]).emit(&window).map_err(|error| error.to_string())
+    result
 }
 
 /// Auxiliary agents own separate catalogs and cannot invalidate the main Codex catalog.

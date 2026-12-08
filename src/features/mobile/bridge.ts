@@ -54,7 +54,9 @@ export async function initializeMobile(): Promise<void> {
     })().catch((error: unknown) => reportBackgroundError("mobile-receipt", error))
   })
   await listen<{ sessionId: string }>("bridge:cancel-session", ({ payload }) => {
-    void client.cancel(payload.sessionId).catch((error: unknown) => reportBackgroundError("mobile-cancel", error))
+    void client
+      .cancel(payload.sessionId, "mobile")
+      .catch((error: unknown) => reportBackgroundError("mobile-cancel", error))
   })
   await listen<MobilePermission>("bridge:permission-response", ({ payload }) =>
     respondMobilePermission(client, payload)

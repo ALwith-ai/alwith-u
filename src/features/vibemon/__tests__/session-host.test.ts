@@ -641,3 +641,62 @@ test("the first registry notification can carry historical completions before an
   await f.host.panel("expanded")
   expect(f.host.snapshot()?.taskFeed?.tasks.map((task) => task.binding.sessionId)).toEqual([f.b.id])
 })
+
+test("unanswered forms do not revive completed tasks after Runtime marks them read", async () => {
+  const f = await fixture()
+  f.client.store.setState({
+    actions: [
+      {
+        id: "unanswered-form",
+        kind: "elicitation",
+        sessionId: f.a.id,
+        params: {
+          mode: "form",
+          sessionId: f.a.id,
+          message: "Choose a name",
+          requestedSchema: { type: "object", properties: { name: { type: "string" } } }
+        }
+      }
+    ]
+  })
+  const actions = f.client.state.actions
+  for (const state of ["running", "requires_action", "done", "idle"] as const) {
+    f.client.applyRunStates([{ ...f.run(f.a.id), state }])
+    await f.host.refresh()
+    const snapshot = must(f.host.snapshot(), "Vibemon observation")
+    expect(snapshot.state).toBe(state)
+    if (state === "running" || state === "requires_action") {
+      expect(snapshot.prompt).toMatchObject({ kind: "question", token: "unanswered-form" })
+    } else {
+      expect(snapshot.prompt).toBeNull()
+      if (state === "done") expect(snapshot.taskFeed?.tasks).toHaveLength(1)
+      else expect(snapshot.taskFeed?.tasks).toEqual([])
+    }
+    expect(f.client.state.actions).toBe(actions)
+  }
+  await f.host.collapse(f.a.id)
+  expect(f.host.snapshot()?.taskFeed?.tasks).toMatchObject([{ state: "idle", prompt: null }])
+})
+
+test.each(["close", "minimize"])(
+  "restoring a completed float and %s preserves Runtime read state",
+  async (operation) => {
+    const f = await fixture()
+    f.client.applyRunStates([{ ...f.run(f.a.id), state: "running" }])
+    await f.host.collapse(f.a.id)
+    f.client.applyRunStates([{ ...f.run(f.a.id), state: "done", version: 2 }])
+    await f.host.refresh()
+    const completed = must(f.host.snapshot(), "Completed observation")
+    expect(completed.completion).toBeDefined()
+    await f.host.openChat(completed.binding)
+    await f.host.surface("chat", { sessionId: f.a.id, visible: true })
+    f.client.applyRunStates([{ ...f.run(f.a.id), state: "idle", version: 3 }])
+    await f.host.refresh()
+    if (operation === "minimize") await f.host.windowHidden("chat", true)
+    else await f.host.surface("chat", { sessionId: f.a.id, visible: false })
+    const task = must(f.host.snapshot()?.taskFeed?.tasks[0], "Retained task")
+    expect(task).toMatchObject({ state: "idle", surfaceVisible: false, prompt: null })
+    expect(task.completion).toBeUndefined()
+    expect(f.client.state.runStates[f.a.id].state).toBe("idle")
+  }
+)

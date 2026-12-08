@@ -9,6 +9,7 @@ type Handler = (event: Event<unknown>) => void | Promise<void>
 const globalListeners = new Map<string, Set<Handler>>()
 const windowListeners = new Map<string, Map<string, Set<Handler>>>()
 let currentLabel = "main"
+const getByLabel = vi.fn()
 
 function addListener(store: Map<string, Set<Handler>>, event: EventName, handler: Handler): () => void {
   const bucket = store.get(event) ?? new Set()
@@ -32,6 +33,7 @@ const emitTo: typeof eventApi.emitTo = async (target, event, payload): Promise<v
 
 vi.mock("@tauri-apps/api/event", () => ({ emitTo, listen }))
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: { getByLabel },
   getCurrentWebviewWindow: () => {
     const label = currentLabel
     return {
@@ -49,12 +51,51 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 
 const { client } = await import("../client")
 const { useChatWindowSurface, useMainWindowSurface } = await import("../chat-window-state")
-const { requestChatSurface, serveChatSurface } = await import("../chat-window")
+const { releaseChatWindow, requestChatSurface, serveChatSurface } = await import("../chat-window")
 const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow")
 
 afterEach(() => {
+  getByLabel.mockReset()
   useChatWindowSurface.setState({ sessionId: null, visible: false }, true)
   useMainWindowSurface.setState({ sessionId: null, visible: false }, true)
+})
+
+test.each([undefined, "main"] as const)(
+  "selecting history owned by %s does not wait for an unrelated unresponsive floating window",
+  async (owner) => {
+    vi.useFakeTimers()
+    const before = client.state
+    getByLabel.mockResolvedValue({ label: "chat" })
+    client.store.setState({ sessionWindows: owner === undefined ? {} : { history: owner } })
+    currentLabel = "main"
+    try {
+      const result = releaseChatWindow("history").catch((error: unknown) => error)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(await result).toBeNull()
+      expect(getByLabel).not.toHaveBeenCalled()
+    } finally {
+      client.store.setState(before, true)
+      vi.useRealTimers()
+    }
+  }
+)
+
+test("a floating-owned conversation still waits for its draft handoff", async () => {
+  const before = client.state
+  client.store.setState({ sessionWindows: { floating: "chat" } })
+  getByLabel.mockResolvedValue({ label: "chat" })
+  const transfer = { sessionId: "floating", cwd: "/tmp/project", draft: null }
+  currentLabel = "chat"
+  const handler = vi.fn(async () => transfer)
+  const stop = await serveChatSurface(handler)
+  try {
+    currentLabel = "main"
+    await expect(releaseChatWindow("floating")).resolves.toEqual(transfer)
+    expect(handler).toHaveBeenCalledExactlyOnceWith({ type: "release", sessionId: "floating" })
+  } finally {
+    stop()
+    client.store.setState(before, true)
+  }
 })
 
 test("main surface snapshots reach a newly reporting chat window and follow selection and visibility", async () => {

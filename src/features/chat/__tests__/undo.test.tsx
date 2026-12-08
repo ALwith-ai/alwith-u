@@ -2,6 +2,7 @@ import type { Session, ToolItem } from "@alwith/module-chat/client"
 import { createSession, isDiffEntry } from "@alwith/module-chat/client"
 import { SessionTimeline } from "@alwith/module-chat/session-timeline"
 import { invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
@@ -19,7 +20,19 @@ vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
   invoke: vi.fn()
 }))
-beforeEach(() => vi.clearAllMocks())
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async () => () => {}),
+  emit: vi.fn(),
+  emitTo: vi.fn(),
+  once: vi.fn()
+}))
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+    const { patches, reverse } = args as { patches: unknown[]; reverse: boolean | null }
+    return { undone: patches.map(() => reverse === true), interrupted: false, result: null }
+  })
+})
 navigationSoundStore.setState({ soundMode: "none" })
 await initI18n("en")
 const original = client.state
@@ -85,123 +98,85 @@ test("collects repeated edits in order and refuses incomplete or failed change d
   ])
 })
 
-test("undo and reapply use the originating session, survive remounts and block repeated clicks", async () => {
-  let complete!: (result: unknown) => void
-  vi.mocked(invoke).mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        complete = resolve
-      })
-  )
+test("loads durable state before enabling undo, then re-reads it after remount", async () => {
+  let undone = false
+  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+    const { reverse } = args as { reverse: boolean | null }
+    if (reverse !== null) undone = reverse
+    return { undone: [undone], interrupted: false, result: null }
+  })
   const items = [item("single")]
   const { id, view } = mount(items)
+  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Undo" }))
-  expect(screen.getByRole("button", { name: "Working…" })).toBeDisabled()
-  fireEvent.click(screen.getByRole("button", { name: "Working…" }))
-  expect(invoke).toHaveBeenCalledTimes(1)
-  expect(invoke).toHaveBeenCalledWith(
-    "plugin:alwith-fs|workspace_apply_patches",
-    expect.objectContaining({ root: "/project", reverse: true })
-  )
+  await screen.findByRole("button", { name: "Reapply" })
   view.unmount()
-  await act(() => Promise.resolve(complete({ applied: [0], failed: null })))
   render(<UndoActions sessionId={id} items={items} />)
-  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Reapply" }))
-  expect(invoke).toHaveBeenLastCalledWith(
-    "plugin:alwith-fs|workspace_apply_patches",
-    expect.objectContaining({ reverse: false })
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+  expect(invoke).toHaveBeenCalledWith(
+    "plugin:alwith-fs|workspace_patch_operation",
+    expect.objectContaining({ root: "/project", operationId: JSON.stringify([id, ["single"]]), reverse: true })
   )
-  await act(() => Promise.resolve(complete({ applied: [0], failed: null })))
-  expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled()
 })
 
-test("partial failure retries only remaining patches and can reapply the successful subset", async () => {
-  vi.mocked(invoke).mockResolvedValue({
-    applied: [1],
-    failed: { index: 0, message: "user edit conflicts" }
+test("a partial native receipt offers both actions and retains full identity on retry", async () => {
+  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+    const { reverse } = args as { reverse: boolean | null }
+    return reverse === null
+      ? { undone: [false, false], interrupted: false, result: null }
+      : {
+          undone: [false, true],
+          interrupted: false,
+          result: { applied: [1], failed: { index: 0, message: "patch does not apply" } }
+        }
   })
   mount([item("first"), item("second", "/project/b")])
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Undo" }))
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("user edit conflicts"))
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Applied 1 batches"))
   expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled()
-  vi.mocked(invoke).mockResolvedValue({ applied: [0], failed: null })
-  fireEvent.click(screen.getByRole("button", { name: "Undo" }))
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull())
-  const args = vi.mocked(invoke).mock.calls.at(-1)?.[1] as {
-    patches: unknown[]
-  }
-  expect(args.patches).toHaveLength(1)
+  expect((vi.mocked(invoke).mock.calls.at(-1)?.[1] as { patches: unknown[] }).patches).toHaveLength(2)
 })
 
-test("running or read-only sessions and missing patches disable mutation", () => {
+test("interrupted receipts disable writes and explain the uncertain outcome", async () => {
+  vi.mocked(invoke).mockResolvedValue({ undone: [false], interrupted: true, result: null })
+  mount([item("interrupted")])
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("lack complete reversible text patches"))
+  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
+})
+
+test("running and read-only sessions cannot mutate files", async () => {
   const { id } = mount([item("blocked")])
-  act(() =>
-    client.store.setState({
-      sessions: {
-        ...client.state.sessions,
-        [id]: { ...client.state.sessions[id], state: "running" }
-      }
-    })
-  )
-  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
-  act(() =>
-    client.store.setState({
-      sessions: {
-        ...client.state.sessions,
-        [id]: { ...client.state.sessions[id], state: "idle", readOnly: true }
-      }
-    })
-  )
-  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+  for (const change of [{ state: "running" as const }, { state: "idle" as const, readOnly: true }]) {
+    act(() =>
+      client.store.setState({
+        sessions: { ...client.state.sessions, [id]: { ...client.state.sessions[id], ...change } }
+      })
+    )
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
+  }
 })
 
-test("reapply after partial undo touches only confirmed reverted batches", async () => {
-  vi.mocked(invoke).mockResolvedValue({
-    applied: [1],
-    failed: { index: 0, message: "conflict" }
+test("an unresolved mutation blocks repeated clicks", async () => {
+  let finish!: (value: unknown) => void
+  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+    const { reverse } = args as { reverse: boolean | null }
+    if (reverse !== null)
+      return new Promise((resolve) => {
+        finish = resolve
+      })
+    return { undone: [false], interrupted: false, result: null }
   })
-  mount([item("partial-a"), item("partial-b", "/project/b")])
+  mount([item("pending")])
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
   fireEvent.click(screen.getByRole("button", { name: "Undo" }))
-  await waitFor(() => expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled())
-  vi.mocked(invoke).mockResolvedValue({ applied: [0], failed: null })
-  fireEvent.click(screen.getByRole("button", { name: "Reapply" }))
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Reapply" })).toBeNull())
-  const args = vi.mocked(invoke).mock.calls.at(-1)?.[1] as {
-    patches: { newPath: string }[]
-    reverse: boolean
-  }
-  expect(args.reverse).toBe(false)
-  expect(args.patches.map((patch) => patch.newPath)).toEqual(["/project/b"])
-})
-
-test.each([new Error("Git is unavailable"), { code: "failed", message: "Git is unavailable" }])(
-  "transport failures keep the previous action state and allow retry: %j",
-  async (error) => {
-    vi.mocked(invoke).mockRejectedValue(error)
-    mount([item("transport")])
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }))
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Git is unavailable"))
-    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled()
-    expect(screen.queryByRole("button", { name: "Reapply" })).toBeNull()
-  }
-)
-
-test("rejects mutation when the session disappears and keeps other cards independent", async () => {
-  vi.mocked(invoke).mockResolvedValue({ applied: [0], failed: null })
-  const { id } = mount([item("session-one")])
-  const other = mount([item("session-two")])
-  act(() => {
-    const sessions = { ...client.state.sessions }
-    delete sessions[id]
-    client.store.setState({ sessions })
-  })
-  const buttons = screen.getAllByRole("button", { name: "Undo" })
-  expect(buttons[0]).toBeDisabled()
-  expect(buttons[1]).toBeEnabled()
-  fireEvent.click(buttons[1])
-  await waitFor(() => expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled())
-  expect(client.state.sessions[other.id]).toBeDefined()
+  fireEvent.click(screen.getByRole("button", { name: "Working…" }))
+  expect(invoke).toHaveBeenCalledTimes(2)
+  await act(async () => finish({ undone: [true], interrupted: false, result: null }))
 })
 
 test("the completed turn's real edited-files card mounts Undo through the shared timeline", async () => {
@@ -244,5 +219,88 @@ test("the completed turn's real edited-files card mounts Undo through the shared
       </ChatDirectoryContext>
     </ThemeProvider>
   )
-  expect(await screen.findByRole("button", { name: "Undo" })).toBeEnabled()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+})
+
+test("another window's completed operation refreshes the receipt without a local mutation", async () => {
+  let undone = false
+  vi.mocked(invoke).mockImplementation(async () => ({ undone: [undone], interrupted: false, result: null }))
+  mount([item("other-window")])
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+  undone = true
+  await act(async () => {
+    for (const [event, listener] of vi.mocked(listen).mock.calls) {
+      if (event === "workspace:change")
+        listener({
+          event,
+          id: 1,
+          payload: { root: "/project", paths: ["/project/a"], subscriptionIds: null, error: null }
+        })
+    }
+  })
+  await waitFor(() => expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled())
+  expect(vi.mocked(invoke).mock.calls.every(([, args]) => (args as { reverse: boolean | null }).reverse === null)).toBe(
+    true
+  )
+})
+
+test("a lost mutation reply reconciles the durable state before allowing another action", async () => {
+  let undone = false
+  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+    if ((args as { reverse: boolean | null }).reverse === true) {
+      undone = true
+      throw new Error("Reply lost")
+    }
+    return { undone: [undone], interrupted: false, result: null }
+  })
+  mount([item("lost-reply")])
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }))
+  await waitFor(() => expect(screen.getByRole("button", { name: "Reapply" })).toBeEnabled())
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
+  expect(screen.getByRole("status")).toHaveTextContent("Reply lost")
+})
+
+test("a failed receipt read is disabled until a successful retry, which clears its error", async () => {
+  vi.mocked(invoke).mockRejectedValueOnce(new Error("Read unavailable"))
+  mount([item("read-retry")])
+  await screen.findByRole("status")
+  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
+  fireEvent(window, new Event("focus"))
+  await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+  expect(screen.queryByRole("status")).toBeNull()
+})
+
+test("a remounted card restores the native failure message instead of silently hiding it", async () => {
+  vi.mocked(invoke).mockResolvedValue({
+    undone: [false],
+    interrupted: false,
+    result: { applied: [], failed: { index: 0, message: "patch does not apply" }, warning: null }
+  })
+  const items = [item("persisted-failure")]
+  const { id, view } = mount(items)
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("patch does not apply"))
+  view.unmount()
+  render(<UndoActions sessionId={id} items={items} />)
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("patch does not apply"))
+})
+
+test("equivalent timeline rerenders keep the receipt and error visible without another native read", async () => {
+  vi.mocked(invoke).mockResolvedValue({
+    undone: [false],
+    interrupted: false,
+    result: { applied: [], failed: { index: 0, message: "patch does not apply" }, warning: null }
+  })
+  const items = [item("stable-timeline")]
+  const { id, view } = mount(items)
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("patch does not apply"))
+  const reads = vi.mocked(invoke).mock.calls.length
+  for (let index = 0; index < 5; index++) {
+    view.rerender(
+      <UndoActions sessionId={id} items={items.map((value) => ({ ...value, content: [...value.content] }))} />
+    )
+    expect(screen.getByRole("status")).toHaveTextContent("patch does not apply")
+  }
+  await act(async () => {})
+  expect(invoke).toHaveBeenCalledTimes(reads)
 })

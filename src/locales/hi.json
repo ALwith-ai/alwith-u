@@ -624,9 +624,14 @@
     "pinnedTab": "पिन किया गया",
     "translatePage": "इस पेज का अनुवाद करें"
   },
+  "device": {
+    "panel": {
+      "open": "सिम्युलेटर"
+    }
+  },
   "terminal": {
     "title": "Terminal",
-    "open": "Open terminal",
+    "open": "टर्मिनल",
     "new": "New terminal",
     "stop": "Stop terminal",
     "close": "Close terminal",

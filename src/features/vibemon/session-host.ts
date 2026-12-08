@@ -165,7 +165,7 @@ export function createVibemonSessionOwner(owner: VibemonSessionOwner) {
           ? undefined
           : state.sessions[action.sessionId]?.items.find((item) => item.id === tool.toolCallId && item.kind === "tool")
       const prompt =
-        run.state === "done" && action?.kind !== "permission"
+        (run.state === "done" || run.state === "idle") && action?.kind !== "permission"
           ? null
           : vibemonPrompt(
               action,

@@ -1,5 +1,149 @@
 use super::*;
 use std::io::Read;
+
+#[test]
+fn runtime_interruption_changes_are_recorded_even_when_attention_state_does_not_change() {
+    let directory = tempfile::tempdir().unwrap();
+    let collector = Collector::new(directory.path().join("diagnostics"));
+    let mut state: alwith_api::SessionRunState = serde_json::from_value(json!({
+        "sessionId":"s","state":"requires_action","reusableDraft":false,"owner":"owner",
+        "cwd":"private-path","title":"private-title","since":0,"tasks":[],"listeningPorts":[],
+        "executionId":"execution","executionRole":null,"lastActivityAt":0,"version":1,"interruption":"Runtime stopped"
+    }))
+    .unwrap();
+    collector.state("s", "requires_action", Some("runtime"), Some(&state));
+    state.version = 2;
+    state.interruption = None;
+    collector.state("s", "requires_action", Some("runtime"), Some(&state));
+    let report = collector.report();
+    assert_eq!(report["events"].as_array().unwrap().len(), 2);
+    assert_eq!(report["events"][0]["context"]["errorSummary"], "Runtime stopped");
+    assert_eq!(report["events"][1]["context"]["attentionVersion"], 2);
+    assert!(report["events"][1]["context"]["errorSummary"].is_null());
+    assert!(!report.to_string().contains("private-title"));
+    assert!(!report.to_string().contains("private-path"));
+}
+
+#[test]
+fn agent_boundary_records_controls_from_any_caller_without_recording_payloads() {
+    let context =
+        control_dispatch_context(r#"{"method":"session/cancel","params":{"sessionId":"target","secret":"private"}}"#)
+            .unwrap();
+    assert_eq!(context.operation.as_deref(), Some("session/cancel"));
+    assert_eq!(context.stage.as_deref(), Some("agent_dispatch"));
+    assert_eq!(context.session_ref, Some(reference("target")));
+    assert!(!serde_json::to_string(&context).unwrap().contains("private"));
+    assert!(control_dispatch_context(r#"{"method":"providers/set","params":{"apiKey":"private"}}"#).is_none());
+    assert!(control_dispatch_context(r#"{"method":"session/prompt","params":{"prompt":"private"}}"#).is_none());
+}
+
+#[test]
+fn request_failure_survives_a_later_delivery_failure_and_redacts_credentials() {
+    let mut trace = RequestTrace::begin(
+        "acpRequest",
+        Some(&json!({"method":"session/prompt","params":{"sessionId":"s"}})),
+        "request",
+    );
+    trace.bind("main", Some("runtime"));
+    trace.connection("connection");
+    trace.stage("dispatch");
+    trace.finish(&Err(alwith_api::ResponseError {
+        code: -32000,
+        message: "connection closed; Authorization: Bearer sk-private-token".into(),
+        data: None,
+    }));
+    let context = trace.context.as_ref().unwrap();
+    let summary = context.error_summary.clone();
+    assert!(summary.as_ref().unwrap().contains("connection closed"));
+    assert!(!summary.as_ref().unwrap().contains("sk-private-token"));
+    assert_eq!(context.runtime_ref, Some(reference("runtime")));
+    assert_eq!(context.connection_ref, Some(reference("connection")));
+    trace.delivery_failed("Runtime instance replaced");
+    assert_eq!(trace.context.as_ref().unwrap().error_summary, summary);
+    assert_eq!(error_summary(&"x".repeat(1024)).chars().count(), 512);
+}
+
+#[test]
+fn tool_patches_preserve_status_without_recording_output_or_repeated_progress() {
+    let directory = tempfile::tempdir().unwrap();
+    let collector = Collector::new(directory.path().join("diagnostics"));
+    let mut params = json!({"sessionId":"s","update":{"sessionUpdate":"tool_call_update","toolCallId":"t","status":"in_progress","rawOutput":"private"}});
+    collector.observe_tool(&params, "agent", "runtime");
+    params["update"].as_object_mut().unwrap().remove("status");
+    collector.observe_tool(&params, "agent", "runtime");
+    params["update"]["status"] = json!("in_progress");
+    collector.observe_tool(&params, "agent", "runtime");
+    params["update"]["status"] = json!("completed");
+    collector.observe_tool(&params, "agent", "runtime");
+    params["update"]["status"] = Value::Null;
+    collector.observe_tool(&params, "agent", "runtime");
+    let report = collector.report();
+    assert_eq!(report["events"].as_array().unwrap().len(), 3);
+    assert_eq!(report["events"][1]["context"]["toolStatus"], "completed");
+    assert_eq!(report["events"][2]["context"]["toolStatus"], "cleared");
+    assert!(!report.to_string().contains("private"));
+}
+
+#[test]
+fn repeated_chunks_link_a_turn_once_without_recording_message_content() {
+    let directory = tempfile::tempdir().unwrap();
+    let collector = Collector::new(directory.path().join("diagnostics"));
+    let mut params = json!({"sessionId":"session","update":{"_meta":{"codex":{"turnId":"first"}},"content":"private"}});
+    collector.observe_turn(&params, "agent", None);
+    collector.observe_turn(&params, "agent", None);
+    params["update"]["_meta"]["codex"]["turnId"] = json!("second");
+    collector.observe_turn(&params, "agent", None);
+    let report = collector.report();
+    assert_eq!(report["events"].as_array().unwrap().len(), 2);
+    assert_eq!(report["events"][1]["context"]["turnRef"], reference("second"));
+    assert!(!report.to_string().contains("private"));
+}
+
+#[test]
+fn cancellation_notifications_and_native_cancel_keep_their_session_identity() {
+    let target = "private-session";
+    let notification = RequestTrace::begin(
+        "acpNotify",
+        Some(&json!({"method":"session/cancel","params":{"sessionId":target}})),
+        "request",
+    );
+    let native = RequestTrace::begin("cancel", Some(&json!({"sessionId":target})), "request");
+    assert_eq!(notification.context.as_ref().unwrap().operation.as_deref(), Some("session/cancel"));
+    assert_eq!(notification.context.as_ref().unwrap().session_ref, native.context.as_ref().unwrap().session_ref);
+    assert!(!serde_json::to_string(&notification.context).unwrap().contains(target));
+}
+
+#[test]
+fn cancelled_turn_is_distinct_from_runtime_done_and_exports_without_contents() {
+    let directory = tempfile::tempdir().unwrap();
+    let collector = Collector::new(directory.path().join("diagnostics"));
+    let params = json!({"sessionId":"private-session","update":{"sessionUpdate":"state_update","state":"idle","stopReason":"cancelled","_meta":{"codex":{"turnId":"private-turn"}},"content":"private-message"}});
+    collector.record("session", "state", session_state_context(&params).unwrap());
+    collector.state("private-session", "done", None, None);
+    let report = collector.report();
+    assert_eq!(report["events"][0]["context"]["stopReason"], "cancelled");
+    assert_eq!(report["events"][0]["context"]["turnRef"], reference("private-turn"));
+    assert_eq!(report["events"][1]["context"]["state"], "done");
+    let text = report.to_string();
+    for secret in ["private-session", "private-turn", "private-message"] {
+        assert!(!text.contains(secret));
+    }
+}
+
+#[test]
+fn action_origins_are_allowlisted_and_old_contexts_still_load() {
+    let message = format!(
+        "webview [alwith-action] {}",
+        json!({"phase":"started","operation":"session/cancel","origin":"mobile","sessionId":"s","actionId":"a"})
+    );
+    let (phase, context) = action_context(&message).unwrap();
+    assert_eq!(phase, "started");
+    assert_eq!(context.origin.as_deref(), Some("mobile"));
+    assert_eq!(context.request_ref, Some(reference("a")));
+    assert!(action_context(&message.replace("mobile", "private-secret")).is_none());
+    let old: Context = serde_json::from_value(json!({})).unwrap();
+    assert!(old.origin.is_none());
+}
 #[test]
 fn computer_driver_and_gateway_errors_are_bundled_in_the_same_zip() {
     let directory = tempfile::tempdir().unwrap();
@@ -345,9 +489,9 @@ fn repeated_runtime_states_do_not_displace_diagnostic_history() {
     let directory = tempfile::tempdir().unwrap();
     let collector = Collector::new(directory.path().into());
     for _ in 0..10 {
-        collector.state("one-session", "running");
+        collector.state("one-session", "running", None, None);
     }
-    collector.state("one-session", "done");
+    collector.state("one-session", "done", None, None);
     let report = collector.report();
     let events = report["events"].as_array().unwrap();
     assert_eq!(events.len(), 2);

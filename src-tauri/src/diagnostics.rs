@@ -49,6 +49,34 @@ fn reference(value: &str) -> String {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Context {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    origin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    runtime_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    turn_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stop_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    agent_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    request_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    occurred_at_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tool_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tool_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    connection_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    error_summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    execution_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    attention_version: Option<u64>,
     operation: Option<String>,
     request_ref: Option<String>,
     session_ref: Option<String>,
@@ -541,10 +569,30 @@ impl Event {
                     | "exited"
                     | "recovered"
             )
-            && [&context.request_ref, &context.session_ref, &context.model_ref]
-                .into_iter()
-                .all(|value| value.as_deref().is_none_or(hash))
+            && [
+                &context.request_ref,
+                &context.session_ref,
+                &context.model_ref,
+                &context.runtime_ref,
+                &context.turn_ref,
+                &context.agent_ref,
+                &context.tool_ref,
+                &context.connection_ref,
+                &context.execution_ref,
+            ]
+            .into_iter()
+            .all(|value| value.as_deref().is_none_or(hash))
             && context.operation.as_deref().is_none_or(|value| operation(value) == Some(value))
+            && context.stage.as_deref().is_none_or(valid_stage)
+            && context.origin.as_deref().is_none_or(valid_origin)
+            && context.stop_reason.as_deref().is_none_or(valid_stop_reason)
+            && context.tool_status.as_deref().is_none_or(valid_tool_status)
+            && context.request_kind.as_deref().is_none_or(|kind| matches!(kind, "request" | "notification"))
+            && context.occurred_at_ms.is_none_or(|at| at <= 9_007_199_254_740_991)
+            && context
+                .error_summary
+                .as_deref()
+                .is_none_or(|summary| summary.chars().count() <= 512 && native_logs::redact(summary) == summary)
             && context.provider.as_deref().is_none_or(|value| value == "custom" || REPORTED_PROVIDERS.contains(&value))
             && context
                 .config
@@ -553,7 +601,7 @@ impl Event {
             && context
                 .state
                 .as_deref()
-                .is_none_or(|value| matches!(value, "running" | "requires_action" | "done" | "idle"))
+                .is_none_or(|value| matches!(value, "running" | "requires_action" | "done" | "idle" | "unknown"))
             && context.proxy.as_ref().is_none_or(ModelProxyDiagnostic::valid)
             && context.network.as_ref().is_none_or(NativeNetworkDiagnostic::valid)
             && context.error.as_ref().is_none_or(|error| {
@@ -597,6 +645,8 @@ struct Inner {
     sequence: u64,
     memory: VecDeque<Event>,
     states: HashMap<String, String>,
+    turns: HashMap<String, String>,
+    tools: HashMap<String, String>,
     write_failed: bool,
     write_error_kind: Option<String>,
     cleanup_failed: bool,
@@ -619,6 +669,8 @@ impl Collector {
                 sequence: 0,
                 memory: VecDeque::new(),
                 states: HashMap::new(),
+                turns: HashMap::new(),
+                tools: HashMap::new(),
                 write_failed: false,
                 write_error_kind: None,
                 cleanup_failed: false,
@@ -764,21 +816,116 @@ impl Collector {
         }
     }
 
-    fn state(&self, session: &str, state: &str) {
-        let key = reference(session);
+    fn state(&self, session: &str, state: &str, runtime: Option<&str>, detail: Option<&alwith_api::SessionRunState>) {
+        let session_ref = reference(session);
+        let key = format!("{}:{}", runtime.map(reference).unwrap_or_default(), session_ref);
+        let interruption = detail.and_then(|value| value.interruption.as_deref());
+        let version = detail.map(|value| value.version);
+        let execution = detail.and_then(|value| value.execution_id.as_deref()).map(reference);
+        let signature = format!(
+            "{state}:{}:{}:{}",
+            version.unwrap_or_default(),
+            interruption.map(reference).unwrap_or_default(),
+            execution.as_deref().unwrap_or_default()
+        );
         let mut inner = self.inner.lock().expect("diagnostic lock poisoned");
-        if inner.states.get(&key).is_some_and(|previous| previous == state) {
+        if inner.states.get(&key).is_some_and(|previous| previous == &signature) {
             return;
         }
         if inner.states.len() >= 1024 {
             inner.states.clear();
         }
-        inner.states.insert(key.clone(), state.into());
+        inner.states.insert(key, signature);
         drop(inner);
         self.record(
             "runtime",
             "state",
-            Context { session_ref: Some(key), state: Some(state.into()), ..Context::default() },
+            Context {
+                session_ref: Some(session_ref),
+                runtime_ref: runtime.map(reference),
+                state: Some(state.into()),
+                attention_version: version,
+                execution_ref: execution,
+                error: interruption.map(self::signature),
+                error_summary: interruption.map(error_summary),
+                ..Context::default()
+            },
+        );
+    }
+
+    fn observe_tool(&self, params: &Value, agent: &str, runtime: &str) {
+        let update = &params["update"];
+        if update["sessionUpdate"] != "tool_call_update" {
+            return;
+        }
+        let (Some(session), Some(tool), Some(value)) =
+            (params["sessionId"].as_str(), update["toolCallId"].as_str(), update.get("status"))
+        else {
+            return;
+        };
+        let status = match value {
+            Value::Null => "cleared",
+            Value::String(status) if valid_tool_status(status) => status,
+            _ => return,
+        };
+        let session = reference(session);
+        let tool = reference(tool);
+        let key = format!("{}:{session}:{tool}", reference(runtime));
+        let mut inner = self.inner.lock().expect("diagnostic lock poisoned");
+        if inner.tools.get(&key).is_some_and(|previous| previous == status) {
+            return;
+        }
+        if inner.tools.len() >= 2048 {
+            inner.tools.clear();
+        }
+        inner.tools.insert(key, status.into());
+        drop(inner);
+        self.record(
+            "session",
+            "state",
+            Context {
+                stage: Some("tool_status".into()),
+                session_ref: Some(session),
+                tool_ref: Some(tool),
+                tool_status: Some(status.into()),
+                runtime_ref: Some(reference(runtime)),
+                agent_ref: Some(reference(agent)),
+                turn_ref: update.pointer("/_meta/codex/turnId").and_then(Value::as_str).map(reference),
+                ..Context::default()
+            },
+        );
+    }
+
+    fn observe_turn(&self, params: &Value, agent: &str, runtime: Option<&str>) {
+        let Some(session) = params["sessionId"].as_str() else {
+            return;
+        };
+        let Some(turn) = params.pointer("/update/_meta/codex/turnId").and_then(Value::as_str) else {
+            return;
+        };
+        let session = reference(session);
+        let turn = reference(turn);
+        let key = format!("{}:{}", runtime.map(reference).unwrap_or_default(), session);
+        let mut inner = self.inner.lock().expect("diagnostic lock poisoned");
+        if inner.turns.get(&key) == Some(&turn) {
+            return;
+        }
+        if inner.turns.len() >= 1024 {
+            inner.turns.clear();
+        }
+        inner.turns.insert(key, turn.clone());
+        drop(inner);
+        self.record(
+            "session",
+            "state",
+            Context {
+                stage: Some("turn_link".into()),
+                runtime_ref: runtime.map(reference),
+                session_ref: Some(session),
+                turn_ref: Some(turn),
+                agent_ref: Some(reference(agent)),
+                ..Context::default()
+            },
         );
     }
 
@@ -824,7 +971,10 @@ impl Collector {
             "recording": {"retentionDays":RETENTION_DAYS,"cleanupIntervalSeconds":CLEANUP_INTERVAL.as_secs(),
                 "maxDiskBytes":FILE_BYTES * FILE_COUNT as u64,"writeFailed":inner.write_failed,"writeErrorKind":inner.write_error_kind,
                 "cleanupFailed":inner.cleanup_failed,"discardedRecords":inner.discarded_records,"incompleteRecords":incomplete_files},
-            "privacy": "Metadata only, including model target hostnames, selected proxy endpoints and upstream request IDs. No conversation, credentials, raw protocol frames, full URLs, file paths or original error messages.",
+            "evidence": {"version":2,"requestSuccessMeans":"accepted-or-replied-not-turn-completed",
+                "turnIdentity":"observed-protocol-metadata-only","runtimeDoneMeans":"attention-state-not-task-success",
+                "actionOrigins":true,"requestStages":true,"terminalStopReasons":true},
+            "privacy": "Transport and lifecycle metadata with bounded, redacted error summaries. Request bodies, tool output and raw protocol frames are not recorded. Error summaries may contain application data.",
             "events": events,
         })
     }
@@ -853,6 +1003,10 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), String> {
 }
 
 pub fn native_log(level: log::Level, message: &str) {
+    if let Some((phase, context)) = action_context(message) {
+        record("request", &phase, context);
+        return;
+    }
     if let Some(context) = native_network_context(message) {
         let phase = match context.network.as_ref().expect("validated native event").phase.as_str() {
             "started" => "started",
@@ -885,7 +1039,10 @@ fn operation(method: &str) -> Option<&str> {
         | "session/delete"
         | "session/prompt"
         | "session/cancel"
+        | "request/cancel"
         | "session/set_config_option"
+        | "_codex/realtime/start"
+        | "_codex/realtime/stop"
         | "providers/set"
         | "providers/disable"
         | "auth/login"
@@ -900,8 +1057,101 @@ fn operation(method: &str) -> Option<&str> {
         "sessionLoad" => Some("session/load"),
         "sessionFork" => Some("session/fork"),
         "prompt" => Some("session/prompt"),
+        "cancel" => Some("session/cancel"),
         _ => None,
     }
+}
+
+fn valid_stage(value: &str) -> bool {
+    matches!(
+        value,
+        "agent_dispatch"
+            | "journal_gap"
+            | "tool_status"
+            | "turn_link"
+            | "intent"
+            | "initialization"
+            | "admission"
+            | "providers"
+            | "enterprise"
+            | "dispatch"
+            | "response"
+            | "delivery"
+            | "shutdown_requested"
+            | "shutdown_complete"
+            | "native_exit"
+            | "starting"
+            | "ready"
+            | "replacing"
+    )
+}
+
+fn valid_origin(value: &str) -> bool {
+    matches!(
+        value,
+        "chat-client"
+            | "floating-chat"
+            | "mobile"
+            | "vibemon"
+            | "gamepad"
+            | "activity-list"
+            | "enterprise"
+            | "main"
+            | "chat"
+            | "other"
+    )
+}
+
+fn valid_tool_status(value: &str) -> bool {
+    matches!(value, "pending" | "in_progress" | "completed" | "failed" | "cancelled" | "cleared")
+}
+
+fn error_summary(message: &str) -> String {
+    native_logs::redact(message).chars().take(512).collect()
+}
+
+fn valid_stop_reason(value: &str) -> bool {
+    matches!(value, "end_turn" | "cancelled" | "error" | "max_tokens" | "max_turn_requests" | "refusal" | "other")
+}
+
+// Only bounded identifiers and enumerated labels enter the structured export.
+fn action_context(message: &str) -> Option<(String, Context)> {
+    let (_, payload) = message.split_once("[alwith-action] ")?;
+    if payload.len() > 2048 {
+        return None;
+    }
+    let value: Value = serde_json::from_str(payload).ok()?;
+    let phase = value["phase"].as_str()?;
+    let origin = value["origin"].as_str()?;
+    let action = value["operation"].as_str()?;
+    if !matches!(phase, "started" | "succeeded" | "failed")
+        || !valid_origin(origin)
+        || !matches!(action, "session/cancel" | "session/close")
+    {
+        return None;
+    }
+    Some((
+        phase.into(),
+        Context {
+            stage: Some("intent".into()),
+            origin: Some(origin.into()),
+            operation: Some(action.into()),
+            session_ref: Some(reference(value["sessionId"].as_str()?)),
+            request_ref: Some(reference(value["actionId"].as_str()?)),
+            occurred_at_ms: value["occurredAtMs"].as_u64().filter(|at| *at <= 9_007_199_254_740_991),
+            elapsed_ms: value["elapsedMs"].as_u64().filter(|elapsed| *elapsed <= 9_007_199_254_740_991),
+            ..Context::default()
+        },
+    ))
+}
+
+pub fn runtime_lifecycle(stage: &str, identity: Option<&str>) {
+    assert!(valid_stage(stage));
+    record(
+        "runtime",
+        "state",
+        Context { stage: Some(stage.into()), runtime_ref: identity.map(reference), ..Context::default() },
+    );
 }
 
 /// Records every computer host transition; registered as the computer plugin's observer.
@@ -940,13 +1190,17 @@ impl RequestTrace {
     pub fn begin(method: &str, params: Option<&Value>, request_id: &str) -> Self {
         let empty = Value::Null;
         let params = params.unwrap_or(&empty);
-        let (method, body) = if method == "acpRequest" {
+        let request_kind = if method == "acpNotify" || method == "cancel" { "notification" } else { "request" };
+        let agent_ref = params["agentId"].as_str().map(reference);
+        let (method, body) = if matches!(method, "acpRequest" | "acpNotify") {
             (params["method"].as_str().unwrap_or(""), &params["params"])
         } else {
             (method, params)
         };
         let context = operation(method).map(|method| {
             let mut context = Context {
+                request_kind: Some(request_kind.into()),
+                agent_ref,
                 operation: Some(method.into()),
                 request_ref: Some(reference(request_id)),
                 session_ref: body["sessionId"].as_str().map(reference),
@@ -977,12 +1231,58 @@ impl RequestTrace {
         Self { context, started: Instant::now(), finished: false }
     }
 
+    pub fn bind(&mut self, origin: &str, identity: Option<&str>) {
+        if let Some(context) = &mut self.context {
+            context.origin = Some(if valid_origin(origin) { origin } else { "other" }.into());
+            context.runtime_ref = identity.map(reference);
+        }
+    }
+
+    pub fn connection(&mut self, identity: &str) {
+        if let Some(context) = &mut self.context {
+            context.connection_ref = Some(reference(identity));
+        }
+    }
+
+    pub fn stage(&mut self, stage: &str) {
+        assert!(valid_stage(stage));
+        if let Some(context) = &mut self.context {
+            context.stage = Some(stage.into());
+            context.elapsed_ms = Some(self.started.elapsed().as_millis() as u64);
+            record("request", "state", context.clone());
+        }
+    }
+
+    pub fn delivery_failed(&mut self, message: &str) {
+        if let Some(mut context) = self.context.clone() {
+            context.stage = Some("delivery".into());
+            context.error = Some(signature(message));
+            context.error_summary = Some(error_summary(message));
+            context.elapsed_ms = Some(self.started.elapsed().as_millis() as u64);
+            record("request", "failed", context);
+        }
+    }
+
+    pub fn local_failed(&mut self, message: &str) {
+        if self.finished {
+            return;
+        }
+        self.finished = true;
+        if let Some(mut context) = self.context.clone() {
+            context.error = Some(signature(message));
+            context.error_summary = Some(error_summary(message));
+            context.elapsed_ms = Some(self.started.elapsed().as_millis() as u64);
+            record("request", "failed", context);
+        }
+    }
+
     pub fn finish(&mut self, result: &Result<Value, alwith_api::ResponseError>) {
         self.finished = true;
         let Some(mut context) = self.context.clone() else {
             return;
         };
         context.elapsed_ms = Some(self.started.elapsed().as_millis() as u64);
+        context.stage = Some("response".into());
         let phase = match result {
             Ok(value) => {
                 if let Some(id) = value["sessionId"].as_str() {
@@ -1001,9 +1301,11 @@ impl RequestTrace {
             Err(error) => {
                 context.rpc_code = Some(error.code);
                 context.error = Some(rpc_signature(&error.message, error.data.as_ref()));
+                context.error_summary = Some(error_summary(&error.message));
                 "failed"
             }
         };
+        self.context = Some(context.clone());
         record("request", phase, context);
     }
 }
@@ -1019,12 +1321,28 @@ impl Drop for RequestTrace {
     }
 }
 
-pub fn runtime_event(event: &alwith_api::RuntimeEvent) {
+pub fn runtime_event(event: &alwith_api::RuntimeEvent, identity: &str) {
     use alwith_api::RuntimeEvent;
+    let emit = |source: &str, phase: &str, mut context: Context| {
+        context.runtime_ref = Some(reference(identity));
+        record(source, phase, context);
+    };
     match event {
-        RuntimeEvent::Exit { .. } => record("agent", "exited", Context::default()),
-        RuntimeEvent::Stderr { line, .. } => {
-            if let Some(context) = model_proxy_context(line) {
+        RuntimeEvent::Outbound { agent_id, line, session_id, .. } => {
+            if let Some(mut context) = control_dispatch_context(line) {
+                context.agent_ref = Some(reference(agent_id));
+                if let Some(session) = session_id {
+                    context.session_ref = Some(reference(session));
+                }
+                emit("agent", "started", context);
+            }
+        }
+        RuntimeEvent::Exit { agent_id } => {
+            emit("agent", "exited", Context { agent_ref: Some(reference(agent_id)), ..Context::default() })
+        }
+        RuntimeEvent::Stderr { line, agent_id } => {
+            if let Some(mut context) = model_proxy_context(line) {
+                context.agent_ref = Some(reference(agent_id));
                 let phase = match context.proxy.as_ref().expect("validated proxy event").phase.as_str() {
                     "started" => "started",
                     "headers" => "state",
@@ -1033,12 +1351,16 @@ pub fn runtime_event(event: &alwith_api::RuntimeEvent) {
                     "failed" => "failed",
                     _ => unreachable!("validated proxy phase"),
                 };
-                record("agent_stderr", phase, context);
+                emit("agent_stderr", phase, context);
                 return;
             }
             let error = signature(line);
             if error.kind != "unclassified" {
-                record("agent_stderr", "error", Context { error: Some(error), ..Context::default() });
+                emit(
+                    "agent_stderr",
+                    "error",
+                    Context { agent_ref: Some(reference(agent_id)), error: Some(error), ..Context::default() },
+                );
             }
         }
         RuntimeEvent::RunStates { sessions } => {
@@ -1050,15 +1372,23 @@ pub fn runtime_event(event: &alwith_api::RuntimeEvent) {
                         alwith_api::RunState::Done => "done",
                         alwith_api::RunState::Idle => "idle",
                     };
-                    collector.state(&session.session_id, state);
+                    collector.state(&session.session_id, state, Some(identity), Some(session));
                 }
             }
         }
-        RuntimeEvent::AcpNotification { method, params, .. } if method == "session/update" => {
+        RuntimeEvent::AcpNotification { method, params, agent_id, .. } if method == "session/update" => {
             let update = &params["update"];
+            if let Some(collector) = COLLECTOR.get() {
+                collector.observe_turn(params, agent_id, Some(identity));
+                collector.observe_tool(params, agent_id, identity);
+            }
+            if let Some(mut context) = session_state_context(params) {
+                context.agent_ref = Some(reference(agent_id));
+                emit("session", "state", context);
+            }
             let error = update["error"]["message"].as_str();
             if let Some(message) = error {
-                record(
+                emit(
                     "session",
                     "error",
                     Context {
@@ -1073,8 +1403,70 @@ pub fn runtime_event(event: &alwith_api::RuntimeEvent) {
     }
 }
 
-pub fn runtime_closed(reason: &str) {
-    record("runtime", "closed", Context { error: Some(signature(reason)), ..Context::default() });
+fn control_dispatch_context(line: &str) -> Option<Context> {
+    let frame: Value = serde_json::from_str(line).ok()?;
+    let method = match frame["method"].as_str()? {
+        "session/cancel" => "session/cancel",
+        "session/close" => "session/close",
+        "$/cancel_request" => "request/cancel",
+        _ => return None,
+    };
+    Some(Context {
+        stage: Some("agent_dispatch".into()),
+        operation: Some(method.into()),
+        session_ref: frame["params"]["sessionId"].as_str().map(reference),
+        request_kind: Some(if frame.get("id").is_some() { "request" } else { "notification" }.into()),
+        ..Context::default()
+    })
+}
+
+fn session_state_context(params: &Value) -> Option<Context> {
+    let update = &params["update"];
+    if update["sessionUpdate"] != "state_update" {
+        return None;
+    }
+    let state = update["state"].as_str()?;
+    if !matches!(state, "idle" | "running" | "requires_action" | "unknown") {
+        return None;
+    }
+    Some(Context {
+        session_ref: Some(reference(params["sessionId"].as_str()?)),
+        turn_ref: update.pointer("/_meta/codex/turnId").and_then(Value::as_str).map(reference),
+        state: Some(state.into()),
+        stop_reason: update["stopReason"]
+            .as_str()
+            .map(|reason| if valid_stop_reason(reason) { reason } else { "other" }.into()),
+        error: update["error"]["message"].as_str().map(|message| rpc_signature(message, update["error"].get("data"))),
+        error_summary: update["error"]["message"].as_str().map(error_summary),
+        ..Context::default()
+    })
+}
+
+pub fn runtime_closed(reason: &str, identity: &str) {
+    record(
+        "runtime",
+        "closed",
+        Context {
+            runtime_ref: Some(reference(identity)),
+            error: Some(signature(reason)),
+            error_summary: Some(error_summary(reason)),
+            ..Context::default()
+        },
+    );
+}
+
+pub fn runtime_delivery_failed(reason: &str, identity: &str) {
+    record(
+        "runtime",
+        "failed",
+        Context {
+            stage: Some("delivery".into()),
+            runtime_ref: Some(reference(identity)),
+            error: Some(signature(reason)),
+            error_summary: Some(error_summary(reason)),
+            ..Context::default()
+        },
+    );
 }
 
 struct ExportReport {

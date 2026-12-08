@@ -67,7 +67,7 @@ export const sessionListClient: SessionListClient = {
     }
   },
   delete: (id): Promise<void> => client.delete(id),
-  stopSession: (id): Promise<void> => client.stopSession(id),
+  stopSession: (id): Promise<void> => client.stopSession(id, "activity-list"),
   activityReply: (id): Promise<string | null> => client.activityReply(id),
   projectPath: (cwd): string => client.projectPath(cwd)
 }
