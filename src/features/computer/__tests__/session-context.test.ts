@@ -34,6 +34,12 @@ test("new, resumed and forked conversations use computer application tools witho
     expect(context.appendSystemPrompt).toContain("Workspace knowledge")
     expect(context.appendSystemPrompt).toContain("Use device_control")
     expect(context.appendSystemPrompt).toContain("Use the computer_* application tools")
+    expect(context.appendSystemPrompt).toContain("include_screenshot: false explicitly when")
+    expect(context.appendSystemPrompt).toContain("include_text: false when supported")
+    expect(context.appendSystemPrompt).toContain("Coordinate input requires a fresh screenshot for the current target")
+    expect(context.appendSystemPrompt).toContain("verify_value: true when supported")
+    expect(context.appendSystemPrompt).toContain("Observe separately when you need to confirm navigation or saving")
+    expect(context.appendSystemPrompt).toContain("Refresh after navigation, layout changes, dialogs or a tool error")
   }
 })
 
