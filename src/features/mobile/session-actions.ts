@@ -104,7 +104,8 @@ function validAnswer(action: PendingAction, answer: Answer): boolean {
     if (!Object.hasOwn(content, field.key)) return !field.required
     const value = content[field.key]
     const property = field.property
-    if (!isAnswered(field, value)) return false
+    const note = field.noteKey === null ? undefined : content[field.noteKey]
+    if (!isAnswered(field, value, note)) return false
     if (property.type === "boolean") return typeof value === "boolean"
     if (property.type === "array")
       return (

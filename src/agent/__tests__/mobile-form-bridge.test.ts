@@ -167,6 +167,80 @@ test("a pending async form reaches a late phone and is answered once through its
   }
 })
 
+test("a phone submits Other with its linked note exactly once", async () => {
+  bus.invoke.mockClear()
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const send = port.acpRespond.bind(port)
+  const writes = vi.spyOn(port, "acpRespond").mockImplementation((agent, id, result, error) => {
+    const write = send(agent, id, result, error)
+    observeActionWrite(agent, id, error, write)
+    return write
+  })
+  const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
+  const emit = (name: string, payload: unknown): void => {
+    const handler = bus.events.get("bridge:" + name)
+    if (!handler) throw new Error("Missing listener " + name)
+    handler({ payload })
+  }
+  try {
+    await client.connect()
+    await initializeSessionActions(client)
+    const sessionId = await client.newSession("/fixture")
+    const other = "None of the above"
+    const form = fake.requestForm({
+      sessionId,
+      mode: "form",
+      message: "Choose a destination",
+      _meta: { codex: { delivery: "async" } },
+      requestedSchema: {
+        type: "object",
+        properties: {
+          destination: {
+            type: "string",
+            oneOf: [
+              { const: "Local", title: "Local" },
+              { const: other, title: other }
+            ]
+          },
+          alternate_destination: {
+            type: "string",
+            _meta: { codex: { role: "user_note", questionId: "destination" } }
+          }
+        }
+      }
+    })
+    await vi.waitFor(() => expect(client.state.actions).toHaveLength(1))
+    emit("get-session-actions", { sessionId, deviceId: "phone", requestId: "get-other" })
+    const snapshot = bus.invoke.mock.calls.at(-1)![1]
+    const [action] = snapshot.actions as { id: string }[]
+    const address = { sessionId, deviceId: "phone", epoch: snapshot.epoch, actionId: action!.id }
+    const result = (id: string) =>
+      bus.invoke.mock.calls.find(
+        ([name, body]) => name.endsWith("|bridge_action_result") && body.clientRequestId === id
+      )?.[1]
+
+    for (const [clientRequestId, content] of [
+      ["missing-note", { destination: other }],
+      ["blank-note", { destination: other, alternate_destination: " \n " }]
+    ] as const) {
+      emit("action-response", { ...address, clientRequestId, answer: { action: "accept", content } })
+      await vi.waitFor(() => expect(result(clientRequestId)).toMatchObject({ status: "rejected" }))
+    }
+    expect(writes).not.toHaveBeenCalled()
+
+    const answer = { action: "accept", content: { destination: other, alternate_destination: "Staging server" } }
+    const request = { ...address, clientRequestId: "submit-other", answer }
+    emit("action-response", request)
+    emit("action-response", request)
+    await vi.waitFor(() => expect(result("submit-other")).toMatchObject({ status: "accepted" }))
+    await expect(form).resolves.toEqual(answer)
+    expect(writes).toHaveBeenCalledTimes(1)
+  } finally {
+    client.disconnect()
+  }
+})
+
 test("an answer sent outside the chat store retires the phone action even when an RPC id is reused", async () => {
   bus.invoke.mockClear()
   const fake = createFakeAgent()
