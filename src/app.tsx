@@ -184,6 +184,8 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     )
   )
   const { busy, operation } = useSurfaceOperation()
+  // The selected session could not be reopened after a reconnect: it has no agent until a retry succeeds.
+  const [restoreError, setRestoreError] = useState<{ sessionId: string; message: string } | null>(null)
   const extensionSession = useRef(session)
   extensionSession.current = session
   useEffect(() => {
@@ -500,8 +502,14 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
       await applyProvidersWhenIdle()
       const selected = extensionSession.current
       if (selected && !client.state.sessions[selected.id]?.attached) {
-        await client.open(selected.id, selected.cwd)
+        try {
+          await client.open(selected.id, selected.cwd)
+        } catch (error) {
+          setRestoreError({ sessionId: selected.id, message: describe(error) })
+          throw error
+        }
       }
+      setRestoreError(null)
       void info(`connected to ${client.state.agent?.info.name} ${client.state.agent?.info.version}`)
     } catch (error) {
       if (client.state.connection === "failed" || client.state.connection === "disconnected")
@@ -706,24 +714,34 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     }
     if (session !== null && !draftSessions[session.id] && submittingDraftId !== session.id)
       return (
-        <ChatView
-          key={`${session.id}-${surfaceGeneration}`}
-          session={session}
-          voiceResume={voiceHandoff.resume}
-          inputDisabled={busy}
-          projectMenu={
-            <ChatProjectMenu
-              cwd={session.cwd}
-              currentSessionId={session.id}
-              onSelect={select}
-              onNewChat={newProjectChat}
-            />
-          }
-          onSelectSession={select}
-          onOpenWindow={moveToWindow}
-          onNewChat={newProjectChat}
-          onDeleted={deleted}
-        />
+        <>
+          {restoreError?.sessionId === session.id && !session.attached && !session.restoring && (
+            <div className="flex items-center justify-between gap-2 px-4 py-2 text-sm" role="status">
+              <span>{restoreError.message}</span>
+              <Button variant="outline" size="sm" onClick={() => void connect()}>
+                {t("connection.reconnect")}
+              </Button>
+            </div>
+          )}
+          <ChatView
+            key={`${session.id}-${surfaceGeneration}`}
+            session={session}
+            voiceResume={voiceHandoff.resume}
+            inputDisabled={busy}
+            projectMenu={
+              <ChatProjectMenu
+                cwd={session.cwd}
+                currentSessionId={session.id}
+                onSelect={select}
+                onNewChat={newProjectChat}
+              />
+            }
+            onSelectSession={select}
+            onOpenWindow={moveToWindow}
+            onNewChat={newProjectChat}
+            onDeleted={deleted}
+          />
+        </>
       )
     return (
       <>
