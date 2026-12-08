@@ -8,6 +8,7 @@ export function AgentCursor() {
       viewBox="0 0 128 128"
       width={art.size}
       height={art.size}
+      style={{ width: art.size, height: art.size }}
       className="computer-agent-cursor overflow-visible"
     >
       {art.haloRadii.map((radius) => (

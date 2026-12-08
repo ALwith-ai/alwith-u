@@ -137,7 +137,6 @@
           "description": "直接开始对话，也可以选择项目文件夹。"
         },
         "image": {
-      "loading": "正在读取原图…",
           "title": "想创作什么图片？",
           "projectTitle": "想在 <project>{{project}}</project> 中创作什么图片？",
           "description": "描述你的想法，或添加参考图进行编辑。"
@@ -243,6 +242,7 @@
     },
     "image": {
       "addToChat": "添加图片到聊天",
+      "loading": "正在读取原图…",
       "edit": {
         "moveToolbar": "拖动工具栏 · 方向键移动，Home 复位",
         "comment": "添加评论",
@@ -1308,6 +1308,8 @@
       "collapse": "收起预览",
       "frame": "{{title}} 实时画面",
       "unavailable": "暂时无法预览此窗口",
+      "thinking": "思考中",
+      "waitingUser": "等待你处理",
       "waiting": "正在等待目标窗口",
       "refreshing": "正在刷新窗口状态"
     },

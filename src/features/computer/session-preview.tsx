@@ -5,9 +5,15 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { useStore } from "zustand"
 
+import { useApp } from "@/lib/client"
 import { text } from "@/lib/text"
 
-import { floatingPendingComputerCalls, pendingComputerCalls } from "./pending-calls"
+import {
+  computerPreviewSessions,
+  floatingComputerPreviewSessions,
+  floatingPendingComputerCalls,
+  pendingComputerCalls
+} from "./pending-calls"
 import { ComputerPreviewCard } from "./preview-card"
 
 // Native allows one subscription per webview. A delayed subscribe must not replace a newer one.
@@ -15,14 +21,20 @@ let subscribing = Promise.resolve()
 
 export function SessionPreview({ sessionId }: { sessionId: string }) {
   const desktop = isTauri()
-  const calls =
-    desktop && getCurrentWebviewWindow().label === "chat" ? floatingPendingComputerCalls : pendingComputerCalls
-  const pending = useStore(calls, (sessions) => sessions.includes(sessionId))
-  return desktop && pending ? <ActivePreview key={sessionId} sessionId={sessionId} /> : null
+  const floating = desktop && getCurrentWebviewWindow().label === "chat"
+  const visible = useStore(floating ? floatingComputerPreviewSessions : computerPreviewSessions, (ids) =>
+    ids.includes(sessionId)
+  )
+  const pending = useStore(floating ? floatingPendingComputerCalls : pendingComputerCalls, (ids) =>
+    ids.includes(sessionId)
+  )
+  const run = useApp((state) => state.runStates[sessionId]?.state)
+  const status = run === "requires_action" ? "waitingUser" : pending ? null : "thinking"
+  return desktop && visible ? <ActivePreview key={sessionId} sessionId={sessionId} status={status} /> : null
 }
 
 /** Ephemeral frames are scoped to a visible conversation, never added to its history. */
-function ActivePreview({ sessionId }: { sessionId: string }) {
+function ActivePreview({ sessionId, status }: { sessionId: string; status: "thinking" | "waitingUser" | null }) {
   const [preview, setPreview] = useState<ComputerPreview_Serialize | null>(null)
   const [stopping, setStopping] = useState(false)
   useEffect(() => {
@@ -33,7 +45,12 @@ function ActivePreview({ sessionId }: { sessionId: string }) {
     const subscribe = async () => {
       unlisten = await events["computer:preview"].listen(({ payload }) => {
         if (!disposed && payload.subscriptionId === subscriptionId && payload.activity.sessionId === sessionId) {
-          setPreview(payload)
+          setPreview((previous) => ({
+            ...payload,
+            activity: payload.frame ? payload.activity : { ...payload.activity, target: null },
+            // Keep the last image during tool gaps and ownership handoff, without stale input authority.
+            frame: payload.frame ?? (previous?.frame ? { ...previous.frame, cursor: null } : null)
+          }))
         }
       })
       if (disposed) {
@@ -58,7 +75,7 @@ function ActivePreview({ sessionId }: { sessionId: string }) {
       if (subscribed) void commands.unsubscribe({ subscriptionId }).catch(() => {})
     }
   }, [sessionId])
-  if (preview?.activity.sessionId !== sessionId || preview.activity.phase === "idle") return null
+  if (preview?.activity.sessionId !== sessionId) return null
   const stop = async () => {
     setStopping(true)
     try {
@@ -81,6 +98,7 @@ function ActivePreview({ sessionId }: { sessionId: string }) {
       onFocus={() => void focus()}
       key={sessionId}
       preview={preview}
+      status={status}
       stopping={stopping}
       onStop={() => void stop()}
     />

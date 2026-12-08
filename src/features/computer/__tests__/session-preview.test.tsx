@@ -1,6 +1,8 @@
 import type { ComputerPreview_Serialize } from "@alwith/module-computer/commands"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { useStore } from "zustand"
+import { createStore } from "zustand/vanilla"
 
 const native = vi.hoisted(() => ({
   subscribe: vi.fn<(request: { subscriptionId: string }) => Promise<unknown>>(),
@@ -13,7 +15,9 @@ const native = vi.hoisted(() => ({
   unlisten: vi.fn()
 }))
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  getCurrentWebviewWindow: () => ({ label: "main" })
+}))
 vi.mock("@alwith/module-computer/commands", () => ({
   commands: {
     focus: native.focus,
@@ -24,9 +28,20 @@ vi.mock("@alwith/module-computer/commands", () => ({
   },
   events: { "computer:preview": { listen: native.listen } }
 }))
-vi.mock("@/lib/client", () => ({ client: { cancel: native.cancel } }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-import { pendingComputerCalls, trackComputerCall } from "../pending-calls"
+const runs = createStore<{ runStates: Record<string, { state: string }> }>(() => ({ runStates: {} }))
+vi.mock("@/lib/client", () => ({
+  client: { cancel: native.cancel },
+  useApp: (selector: (state: ReturnType<typeof runs.getState>) => unknown) => useStore(runs, selector)
+}))
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key })
+}))
+import {
+  computerPreviewSessions,
+  pendingComputerCalls,
+  syncComputerPreviewRuns,
+  trackComputerCall
+} from "../pending-calls"
 import { SessionPreview } from "../session-preview"
 
 beforeEach(() => {
@@ -36,6 +51,10 @@ beforeEach(() => {
   native.listen.mockResolvedValue(native.unlisten)
   native.stopSession.mockResolvedValue(undefined)
   pendingComputerCalls.setState(["a", "b"], true)
+  computerPreviewSessions.setState(["a", "b"], true)
+  runs.setState({
+    runStates: { a: { state: "running" }, b: { state: "running" } }
+  })
 })
 afterEach(cleanup)
 async function emit(sessionId: string, phase: string, subscriptionId?: string, refreshing = false) {
@@ -56,19 +75,25 @@ async function emit(sessionId: string, phase: string, subscriptionId?: string, r
     },
     frame:
       phase === "active"
-        ? { title: "Document", appName: "TextEdit", image: "data:image/jpeg;base64,AAAA", cursor: null }
+        ? {
+            title: "Document",
+            appName: "TextEdit",
+            image: "data:image/jpeg;base64,AAAA",
+            cursor: null
+          }
         : null,
     error: null
   }
   void act(() => native.listen.mock.calls.at(-1)?.[0]({ payload }))
 }
-test("refreshing the current window keeps its frame and labels the refresh separately", async () => {
+test("refreshing the current window keeps its frame and application-only title", async () => {
   render(<SessionPreview sessionId="a" />)
   await emit("a", "active")
   const image = screen.getByRole("img")
   await emit("a", "active", undefined, true)
   expect(screen.getByRole("img")).toBe(image)
-  expect(screen.getByText("TextEdit · computer.preview.refreshing")).toBeInTheDocument()
+  expect(screen.getByText("TextEdit")).toBeInTheDocument()
+  expect(screen.queryByText(/computer.preview.refreshing/)).not.toBeInTheDocument()
   expect(screen.queryByText("computer.preview.waiting")).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "computer.preview.focus" })).toBeDisabled()
   await emit("a", "active")
@@ -84,7 +109,8 @@ test("only matching subscription and conversation may display live frames", asyn
   expect(screen.getByText("TextEdit")).toBeInTheDocument()
   expect(screen.getByRole("img")).toBeInTheDocument()
   await emit("a", "idle")
-  expect(screen.queryByRole("img")).not.toBeInTheDocument()
+  expect(screen.getByRole("img")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "computer.preview.focus" })).toBeDisabled()
   const subscriptionId = native.subscribe.mock.calls[0]?.[0].subscriptionId
   view.unmount()
   expect(native.unlisten).toHaveBeenCalled()
@@ -95,7 +121,11 @@ test("queued panel cancels its own session without stopping global authority", a
   await emit("b", "queued")
   expect(screen.queryByRole("img")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.cancelQueue" }))
-  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({ sessionId: "b" }))
+  await waitFor(() =>
+    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({
+      sessionId: "b"
+    })
+  )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
 })
@@ -109,14 +139,23 @@ test("preview supports collapse, expansion and stopping from the enlarged view",
   expect(screen.getByRole("img")).toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.enlarge" }))
   expect(screen.getByRole("dialog")).toBeInTheDocument()
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "computer.preview.stop" }))
-  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({ sessionId: "a" }))
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "computer.preview.stop"
+    })
+  )
+  await waitFor(() =>
+    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({
+      sessionId: "a"
+    })
+  )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
 })
 
-test("the preview follows this session's pending calls even when native retains the lease", async () => {
+test("the preview survives tool gaps until Runtime finishes the turn", async () => {
   pendingComputerCalls.setState([], true)
+  computerPreviewSessions.setState([], true)
   render(<SessionPreview sessionId="a" />)
   expect(native.subscribe).not.toHaveBeenCalled()
 
@@ -142,6 +181,20 @@ test("the preview follows this session's pending calls even when native retains 
     second.resolve()
     await calls[1]
   })
+  expect(screen.getByRole("img")).toBeInTheDocument()
+  expect(screen.getByText("TextEdit")).toBeInTheDocument()
+  expect(screen.queryByText(/computer.preview.thinking/)).not.toBeInTheDocument()
+  expect(native.unsubscribe).not.toHaveBeenCalled()
+  act(() => runs.setState({ runStates: { a: { state: "requires_action" } } }))
+  expect(screen.getByText("TextEdit")).toBeInTheDocument()
+  expect(screen.queryByText(/computer.preview.waitingUser/)).not.toBeInTheDocument()
+  await emit("a", "queued")
+  expect(screen.getByRole("img")).toBeInTheDocument()
+  act(() => runs.setState({ runStates: { a: { state: "running" } } }))
+  expect(screen.getByText("TextEdit")).toBeInTheDocument()
+  expect(screen.queryByText(/computer.preview.queued/)).not.toBeInTheDocument()
+  expect(screen.queryByText("computer.preview.waiting")).not.toBeInTheDocument()
+  act(() => syncComputerPreviewRuns({}))
   expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument()
   expect(native.unsubscribe).toHaveBeenCalledWith({ subscriptionId })
   other.resolve()
@@ -152,7 +205,12 @@ test("clicking the preview focuses its own session and observed revision", async
   render(<SessionPreview sessionId="a" />)
   await emit("a", "active")
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.focus" }))
-  await waitFor(() => expect(native.focus).toHaveBeenCalledExactlyOnceWith({ sessionId: "a", revision: 1 }))
+  await waitFor(() =>
+    expect(native.focus).toHaveBeenCalledExactlyOnceWith({
+      sessionId: "a",
+      revision: 1
+    })
+  )
 })
 
 test("the preview header drags within its viewport and leaves toolbar buttons clickable", async () => {

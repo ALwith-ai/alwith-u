@@ -5,7 +5,12 @@ import type { RateLimitSnapshot, RealtimeEvent, Session } from "@alwith/module-c
 import { type AppState, CodexClient, macProjectPaths } from "@alwith/module-chat/client"
 import { emitTo, listen } from "@tauri-apps/api/event"
 
-import { floatingPendingComputerCalls, pendingComputerCalls } from "@/features/computer/pending-calls"
+import {
+  computerPreviewSessions,
+  floatingComputerPreviewSessions,
+  floatingPendingComputerCalls,
+  pendingComputerCalls
+} from "@/features/computer/pending-calls"
 import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { isMac } from "@/lib/platform"
 import { asError } from "@/lib/text"
@@ -72,6 +77,7 @@ type Projection = {
   reset: boolean
   removedSessions: string[]
   pendingComputerCalls: readonly string[]
+  computerPreviewSessions: readonly string[]
 }
 
 /** Installed once by the authenticated main App. Listener readiness precedes opening a window. */
@@ -118,7 +124,8 @@ export async function serveChatClient(
           patch,
           reset: previous === null,
           removedSessions,
-          pendingComputerCalls: pendingComputerCalls.getState()
+          pendingComputerCalls: pendingComputerCalls.getState(),
+          computerPreviewSessions: computerPreviewSessions.getState()
         }
         await transport.emitTo("chat", STATE, payload)
         if (identity === connectionId) previous = state
@@ -216,6 +223,7 @@ export async function serveChatClient(
     void publish().catch(onError)
   }
   const stopState = owner.store.subscribe(onStateChange)
+  const stopComputerPreviews = computerPreviewSessions.subscribe(onStateChange)
   const stopComputerCalls = pendingComputerCalls.subscribe(onStateChange)
   const stopLimits = owner.onRateLimits((limits) => {
     if (connectionId !== null) void transport.emitTo("chat", LIMITS, { connectionId, limits })
@@ -225,6 +233,7 @@ export async function serveChatClient(
     stop()
     stopState()
     stopComputerCalls()
+    stopComputerPreviews()
     stopLimits()
     for (const [id, unsubscribe] of realtime) {
       unsubscribe()
@@ -297,6 +306,7 @@ export class RemoteChatClient extends CodexClient {
         if (payload.connectionId !== this.connectionId || payload.revision <= this.revision) return
         this.revision = payload.revision
         floatingPendingComputerCalls.setState(payload.pendingComputerCalls, true)
+        floatingComputerPreviewSessions.setState(payload.computerPreviewSessions, true)
         this.store.setState((state) => {
           const sessions = { ...(payload.reset ? {} : state.sessions), ...payload.patch.sessions }
           for (const id of payload.removedSessions) delete sessions[id]
@@ -366,6 +376,7 @@ export class RemoteChatClient extends CodexClient {
     this.ready = null
     this.revision = 0
     floatingPendingComputerCalls.setState([], true)
+    floatingComputerPreviewSessions.setState([], true)
     this.store.setState({
       connection: "disconnected",
       agent: null,

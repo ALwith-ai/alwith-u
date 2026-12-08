@@ -5,7 +5,13 @@ import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import type { EventCallback, EventName } from "@tauri-apps/api/event"
 import { expect, test, vi } from "vitest"
 
-import { floatingPendingComputerCalls, trackComputerCall } from "@/features/computer/pending-calls"
+import {
+  computerPreviewSessions,
+  floatingComputerPreviewSessions,
+  floatingPendingComputerCalls,
+  syncComputerPreviewRuns,
+  trackComputerCall
+} from "@/features/computer/pending-calls"
 
 import * as backgroundErrors from "../background-errors"
 import { type ChatEvents, RemoteChatClient, serveChatClient } from "../chat-window-client"
@@ -36,7 +42,7 @@ test("floating cancellation provenance is assigned by the receiving surface", as
   }
 })
 
-test("floating chat receives in-flight computer calls when it opens and when they finish", async () => {
+test("floating chat keeps computer previews between calls and receives turn completion", async () => {
   const fake = createFakeAgent()
   const port = new FakeHubPort(() => fake.app)
   const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
@@ -44,13 +50,18 @@ test("floating chat receives in-flight computer calls when it opens and when the
   const stop = await serveChatClient(owner, transport)
   const remote = new RemoteChatClient(transport)
   const response = Promise.withResolvers<void>()
+  computerPreviewSessions.setState([], true)
   const call = trackComputerCall("computer-session", () => response.promise)
   try {
     await remote.connect()
     expect(floatingPendingComputerCalls.getState()).toEqual(["computer-session"])
+    expect(floatingComputerPreviewSessions.getState()).toEqual(["computer-session"])
     response.resolve()
     await call
     await vi.waitFor(() => expect(floatingPendingComputerCalls.getState()).toEqual([]))
+    expect(floatingComputerPreviewSessions.getState()).toEqual(["computer-session"])
+    syncComputerPreviewRuns({})
+    await vi.waitFor(() => expect(floatingComputerPreviewSessions.getState()).toEqual([]))
   } finally {
     response.resolve()
     await call

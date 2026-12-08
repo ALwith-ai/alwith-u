@@ -16,6 +16,7 @@ import { createDocsTools } from "@/agent/docs-tools"
 import { boardService } from "@/features/board/service"
 import { configureSessionInputConfig, readSessionInputMode } from "@/features/chat/composer/input-mode-config"
 import { createComputerApplicationTools } from "@/features/computer/application-tools"
+import { syncComputerPreviewRuns } from "@/features/computer/pending-calls"
 import { computerRuntimeEnv } from "@/features/computer/runtime-config"
 import { hostSessionContext } from "@/features/computer/session-context"
 import { createDeviceTools } from "@/features/device/application-tools"
@@ -74,6 +75,12 @@ export const client =
         },
         { closeSession: closeConversationTerminals, adoptSession: adoptConversationTerminals }
       )
+
+if (!(client instanceof RemoteChatClient)) {
+  client.store.subscribe((state, previous) => {
+    if (state.runStates !== previous.runStates) syncComputerPreviewRuns(state.runStates)
+  })
+}
 
 configureSessionInputConfig({
   read: (id) => client.readInputConfig(id),

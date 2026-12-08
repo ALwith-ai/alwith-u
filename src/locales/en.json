@@ -137,7 +137,6 @@
           "description": "Start a conversation, or choose a project folder."
         },
         "image": {
-      "loading": "Loading original image…",
           "title": "What would you like to create?",
           "projectTitle": "What image would you like to create in <project>{{project}}</project>?",
           "description": "Describe your idea, or add a reference image to edit."
@@ -243,6 +242,7 @@
     },
     "image": {
       "addToChat": "Add image to chat",
+      "loading": "Loading original image…",
       "edit": {
         "moveToolbar": "Drag toolbar · Arrow keys to move, Home to reset",
         "comment": "Add comment",
@@ -1308,6 +1308,8 @@
       "collapse": "Collapse preview",
       "frame": "Live view of {{title}}",
       "unavailable": "Window preview is temporarily unavailable",
+      "thinking": "Thinking",
+      "waitingUser": "Waiting for you",
       "waiting": "Waiting for target window",
       "refreshing": "Refreshing window state"
     },

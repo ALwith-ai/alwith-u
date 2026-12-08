@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
 
 import { computerActionKey } from "./action-label"
 import { AgentCursor } from "./agent-cursor"
@@ -58,10 +57,12 @@ function WindowFrame({ preview }: { preview: ComputerPreview_Serialize }) {
 export function ComputerPreviewCard({
   preview,
   stopping,
+  status = null,
   onStop,
   onFocus
 }: {
   preview: ComputerPreview_Serialize
+  status?: "thinking" | "waitingUser" | null
   stopping: boolean
   onStop: () => void
   onFocus: () => void
@@ -82,7 +83,23 @@ export function ComputerPreviewCard({
     height: number
   } | null>(null)
   const queued = preview.activity.phase === "queued"
-  const title = preview.frame?.appName || t("computer.preview.active")
+  const title = preview.frame?.appName || t("computer.preview.title")
+  const label =
+    status === "waitingUser"
+      ? t("computer.preview.waitingUser")
+      : queued
+        ? t("computer.preview.queued", {
+            position: preview.activity.queuePosition
+          })
+        : preview.error
+          ? t("computer.preview.unavailable")
+          : status === "thinking"
+            ? t("computer.preview.thinking")
+            : preview.activity.refreshing
+              ? t("computer.preview.refreshing")
+              : null
+  const focusDisabled =
+    !preview.frame || !preview.activity.target || preview.activity.refreshing || preview.activity.phase !== "active"
   return (
     <section
       aria-label={t("computer.preview.title")}
@@ -121,7 +138,10 @@ export function ComputerPreviewCard({
               state.bounds.top + 8,
               Math.min(state.top + event.clientY - state.y, state.bounds.bottom - state.height - 8)
             )
-            setPosition({ x: state.origin.x + left - state.left, y: state.origin.y + top - state.top })
+            setPosition({
+              x: state.origin.x + left - state.left,
+              y: state.origin.y + top - state.top
+            })
           }}
           onPointerUp={() => {
             drag.current = null
@@ -132,23 +152,10 @@ export function ComputerPreviewCard({
           onLostPointerCapture={() => {
             drag.current = null
           }}
-          className={cn(
-            "z-20 flex h-7 cursor-grab touch-none items-center gap-0.5 bg-card/65 px-1.5 py-0.5 backdrop-blur-xl transition-opacity select-none active:cursor-grabbing motion-reduce:transition-none",
-            !queued &&
-              !preview.activity.refreshing &&
-              !collapsed &&
-              preview.frame &&
-              "absolute inset-x-0 top-0 opacity-0 group-focus-within/preview:opacity-100 group-hover/preview:opacity-100 hover:opacity-100 [@media(hover:none)]:opacity-100"
-          )}
+          className="relative z-20 flex h-7 shrink-0 cursor-grab touch-none items-center gap-0.5 bg-card/65 px-1.5 py-0.5 backdrop-blur-xl select-none active:cursor-grabbing"
         >
           <MonitorIcon className="size-3 shrink-0 text-muted-foreground" />
-          <span role="status" className="min-w-0 flex-1 truncate text-[11px]">
-            {queued
-              ? t("computer.preview.queued", { position: preview.activity.queuePosition })
-              : preview.activity.refreshing
-                ? `${title} · ${t("computer.preview.refreshing")}`
-                : title}
-          </span>
+          <span className="min-w-0 flex-1 truncate text-[11px]">{title}</span>
           {!queued && (
             <Tooltip>
               <TooltipTrigger
@@ -201,11 +208,11 @@ export function ComputerPreviewCard({
             <TooltipContent>{t(queued ? "computer.preview.cancelQueue" : "computer.preview.stop")}</TooltipContent>
           </Tooltip>
         </div>
-        {!queued && !collapsed && (
+        {!collapsed && (
           <Button
             variant="ghost"
-            className="block h-auto w-full overflow-hidden rounded-none bg-muted/40 p-0 hover:bg-muted/40 [&_img]:max-h-44"
-            disabled={!preview.frame || !preview.activity.target || preview.activity.refreshing}
+            className="block h-auto w-full overflow-hidden rounded-none bg-muted/40 p-0 hover:bg-muted/40 disabled:opacity-100 [&_img]:max-h-44"
+            disabled={focusDisabled}
             aria-label={
               preview.frame
                 ? t("computer.preview.focus", { app: title })
@@ -226,9 +233,9 @@ export function ComputerPreviewCard({
           </DialogHeader>
           <Button
             variant="ghost"
-            className="h-auto overflow-hidden rounded-xl border bg-muted/30 p-0"
+            className="h-auto overflow-hidden rounded-xl border bg-muted/30 p-0 disabled:opacity-100"
             onClick={onFocus}
-            disabled={!preview.frame || !preview.activity.target || preview.activity.refreshing}
+            disabled={focusDisabled}
             aria-label={
               preview.frame
                 ? t("computer.preview.focus", { app: title })
@@ -238,11 +245,7 @@ export function ComputerPreviewCard({
             <WindowFrame preview={preview} />
           </Button>
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
-              {t(
-                preview.activity.refreshing ? "computer.preview.refreshing" : computerActionKey(preview.activity.action)
-              )}
-            </span>
+            <span className="text-muted-foreground">{label ?? t(computerActionKey(preview.activity.action))}</span>
             <Button variant="outline" size="sm" disabled={stopping} onClick={onStop}>
               <SquareIcon />
               {t("computer.preview.stop")}
