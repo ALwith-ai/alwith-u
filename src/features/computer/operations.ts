@@ -40,10 +40,11 @@ export function enableComputer(): Promise<void> {
 /** Closing the shared driver revokes native execution without closing MCP discovery or chat. */
 export function stopComputer(): Promise<void> {
   return transition(
-    Effect.gen(function* () {
-      yield* attempt(() => commands.stop())
-      yield* attempt(() => updateSettings({ "computer.enabled": false }))
-    })
+    attempt(() => commands.stop()).pipe(
+      // Native closes admission before cleanup. Preserve the user's disabled intent
+      // even when a capture stream cannot confirm shutdown; still report that error.
+      Effect.ensuring(attempt(() => updateSettings({ "computer.enabled": false })).pipe(Effect.orDie))
+    )
   )
 }
 

@@ -162,12 +162,30 @@ test("failed rollback preserves both the save error and the native stop error", 
   await expect(enableComputer()).rejects.toMatchObject({ errors: [save, stop] })
 })
 
-test("a failed native stop does not claim the preference was disabled", async () => {
-  native.computerStop.mockRejectedValueOnce(new Error("driver stop failed"))
-  await expect(stopComputer()).rejects.toThrow("driver stop failed")
-  expect(settings.update).not.toHaveBeenCalled()
+test("a cleanup failure preserves disabled intent without hiding the failure or restoring access", async () => {
+  let enabled = true
+  const failure = new Error("preview stop was not confirmed")
+  native.computerStop.mockRejectedValueOnce(failure)
+  settings.update.mockImplementation(async (patch) => {
+    enabled = patch["computer.enabled"]
+  })
+  settings.get.mockImplementation(() => enabled)
+  await expect(stopComputer()).rejects.toBe(failure)
+  expect(settings.update).toHaveBeenCalledExactlyOnceWith({ "computer.enabled": false })
+  await restoreComputer()
+  expect(native.computerStatus).not.toHaveBeenCalled()
+  expect(native.computerStart).not.toHaveBeenCalled()
   await enableComputer()
   expect(settings.update).toHaveBeenLastCalledWith({ "computer.enabled": true })
+})
+
+test("stop preserves both cleanup and disabled-preference save failures", async () => {
+  const cleanup = new Error("preview stop was not confirmed")
+  const save = new Error("disk full")
+  native.computerStop.mockRejectedValueOnce(cleanup)
+  settings.update.mockRejectedValueOnce(save)
+  await expect(stopComputer()).rejects.toMatchObject({ errors: [cleanup, save] })
+  expect(settings.update).toHaveBeenCalledWith({ "computer.enabled": false })
 })
 
 test("the next transition waits for rollback finalization and proceeds after cleanup fails", async () => {
