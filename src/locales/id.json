@@ -33,7 +33,6 @@
   },
   "connection": {
     "reconnect": "Hubungkan kembali",
-    "connecting": "Memulai layanan obrolan",
     "disconnected": "Layanan obrolan tidak berjalan",
     "failed": "Gagal memulai layanan obrolan",
     "signIn": "Masuk dengan ChatGPT",
@@ -184,18 +183,6 @@
     "threeFingerSwipeDesc": "Geser horizontal dengan tiga jari untuk menggeser kanvas",
     "explorer": "Penjelajah",
     "explorerHiddenDescription": "Tampilkan file dan direktori tersembunyi yang namanya diawali titik (.)"
-  },
-  "usage": {
-    "reset": {
-      "full": "Reset penuh",
-      "redeem": "Reset",
-      "confirm": "Gunakan satu kredit reset untuk akun ChatGPT saat ini?",
-      "redeeming": "Mereset…"
-    },
-    "usage": "Penggunaan",
-    "resetsAt": "Atur ulang {{time}}",
-    "notSignedIn": "Belum masuk",
-    "accountUnavailable": "Tidak dapat membaca status akun"
   },
   "provider": {
     "saveButton": "Simpan"

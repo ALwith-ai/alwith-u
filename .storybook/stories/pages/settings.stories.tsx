@@ -165,7 +165,9 @@ export const ConfirmReset = meta.story({
   parameters: { pageStateGroup: "用量重置" },
   args: { settingsSection: "provider", accountCase: "resetAvailable" },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: i18n.t("usage.reset.redeem") }))
+    await userEvent.click(
+      await canvas.findByRole("button", { name: i18n.t("usage.reset.redeem", { ns: "alwithChat" }) })
+    )
   }
 })
 
@@ -174,7 +176,7 @@ export const ResetComplete = meta.story({
   parameters: { pageStateGroup: "用量重置" },
   args: { settingsSection: "provider", accountCase: "resetAvailable" },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const name = i18n.t("usage.reset.redeem")
+    const name = i18n.t("usage.reset.redeem", { ns: "alwithChat" })
     await userEvent.click(await canvas.findByRole("button", { name }))
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog")
     await userEvent.click(await within(dialog).findByRole("button", { name }))

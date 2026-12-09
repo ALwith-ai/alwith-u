@@ -33,8 +33,6 @@
   },
   "connection": {
     "reconnect": "Riconnetti",
-    "apiKeyTitle": "Chiave API",
-    "connecting": "Avvio del servizio chat",
     "disconnected": "Il servizio chat non è in esecuzione",
     "failed": "Impossibile avviare il servizio chat",
     "signIn": "Accedi con ChatGPT",
@@ -191,19 +189,6 @@
     "threeFingerSwipeDesc": "Scorri orizzontalmente con tre dita per spostare l’area di lavoro",
     "explorer": "Esplora file",
     "explorerHiddenDescription": "Mostra file e cartelle nascosti il cui nome inizia con un punto (.)"
-  },
-  "usage": {
-    "reset": {
-      "full": "Ripristino completo",
-      "redeem": "Ripristina",
-      "confirm": "Usare un credito di ripristino per l’account ChatGPT attuale?",
-      "redeeming": "Ripristino in corso…"
-    },
-    "usage": "Utilizzo",
-    "resetsAt": "Si azzera {{time}}",
-    "notSignedIn": "Non connesso",
-    "accountUnavailable": "Impossibile leggere lo stato dell’account",
-    "apiKey": "Chiave API"
   },
   "provider": {
     "apiKey": "Chiave API",

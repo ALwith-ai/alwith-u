@@ -34,7 +34,6 @@
   },
   "connection": {
     "reconnect": "फिर से कनेक्ट करें",
-    "connecting": "चैट सेवा शुरू हो रही है",
     "disconnected": "चैट सेवा नहीं चल रही है",
     "failed": "चैट सेवा शुरू नहीं हो सकी",
     "signIn": "ChatGPT से साइन इन करें",
@@ -197,18 +196,6 @@
     "threeFingerSwipeDesc": "कैनवास खिसकाने के लिए तीन उंगलियों से क्षैतिज स्वाइप करें",
     "explorer": "फ़ाइल एक्सप्लोरर",
     "explorerHiddenDescription": "बिंदु (.) से शुरू होने वाली छिपी फ़ाइलें और फ़ोल्डर दिखाएँ"
-  },
-  "usage": {
-    "reset": {
-      "full": "पूरा रीसेट",
-      "redeem": "रीसेट करें",
-      "confirm": "मौजूदा ChatGPT खाते के लिए एक रीसेट क्रेडिट इस्तेमाल करें?",
-      "redeeming": "रीसेट हो रहा है…"
-    },
-    "usage": "उपयोग",
-    "resetsAt": "{{time}} रीसेट होगा",
-    "notSignedIn": "साइन इन नहीं किया गया",
-    "accountUnavailable": "खाते की स्थिति पढ़ने में असमर्थ"
   },
   "provider": {
     "saveButton": "सहेजें"

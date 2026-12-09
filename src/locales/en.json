@@ -70,7 +70,6 @@
     "showLess": "Show less"
   },
   "connection": {
-    "connecting": "Starting chat service",
     "disconnected": "Chat service is not running",
     "failed": "Chat service failed to start",
     "reconnect": "Reconnect",
@@ -78,10 +77,7 @@
     "signIn": "Sign in with ChatGPT",
     "signInDevice": "Sign in with a device code",
     "signInApiKey": "Use an API key",
-    "signInHint": "Sign in to use ChatGPT models. Other providers use their own API keys.",
-    "signOut": "Sign out",
-    "apiKeyPlaceholder": "sk-…",
-    "apiKeyTitle": "API key"
+    "signOut": "Sign out"
   },
   "archives": {
     "title": "Archived chats"
@@ -528,51 +524,6 @@
     "diagnosticsExporting": "Exporting…",
     "diagnosticsExported": "Diagnostic logs exported",
     "images": "Images & video"
-  },
-  "usage": {
-    "title": "Plan usage limits",
-    "usage": "Usage",
-    "remaining": "{{percent}}% remaining",
-    "used": "{{percent}}% used",
-    "resetsAt": "Resets {{time}}",
-    "windowHours": "{{count}}-hour",
-    "windowDays": "{{count}}-day",
-    "notSignedIn": "Not signed in",
-    "accountUnavailable": "Unable to read account status",
-    "apiKey": "API key",
-    "bedrock": "Amazon Bedrock",
-    "unavailable": "No usage data",
-    "limits": "Plan limits",
-    "reset": {
-      "title": "Usage limit resets",
-      "description": "Use a reset credit to restore your 5-hour limit, weekly limit, or both.",
-      "available": "{{count}} available",
-      "full": "Full reset",
-      "expires": "Expires {{time}}",
-      "redeem": "Reset",
-      "confirm": "Use one reset credit for the current ChatGPT account?",
-      "redeeming": "Resetting…",
-      "nothingToReset": "Your usage limits are already full.",
-      "noCredit": "No reset credit is available."
-    },
-    "plan": {
-      "free": "Free",
-      "go": "Go",
-      "plus": "Plus",
-      "pro": "Pro",
-      "prolite": "Pro Lite",
-      "team": "Team",
-      "self_serve_business_prolite": "Business",
-      "self_serve_business_usage_based": "Business",
-      "business": "Business",
-      "ent26": "Enterprise",
-      "enterprise_cbp_automation": "Enterprise",
-      "enterprise_cbp_usage_based": "Enterprise",
-      "enterprise": "Enterprise",
-      "edu": "Edu",
-      "edu_plus": "Edu Plus",
-      "edu_pro": "Edu Pro"
-    }
   },
   "provider": {
     "managed": {

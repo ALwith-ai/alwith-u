@@ -34,8 +34,6 @@
   },
   "connection": {
     "reconnect": "Reconectar",
-    "apiKeyTitle": "Clave de API",
-    "connecting": "Iniciando el servicio de chat",
     "disconnected": "El servicio de chat no está en ejecución",
     "failed": "No se pudo iniciar el servicio de chat",
     "signIn": "Iniciar sesión con ChatGPT",
@@ -191,19 +189,6 @@
     "threeFingerSwipeDesc": "Desliza tres dedos horizontalmente para desplazar el lienzo",
     "explorer": "Explorador",
     "explorerHiddenDescription": "Mostrar archivos y carpetas ocultos cuyos nombres comienzan con un punto (.)"
-  },
-  "usage": {
-    "reset": {
-      "full": "Restablecimiento completo",
-      "redeem": "Restablecer",
-      "confirm": "¿Usar un crédito de restablecimiento para la cuenta actual de ChatGPT?",
-      "redeeming": "Restableciendo…"
-    },
-    "usage": "Uso",
-    "resetsAt": "Se reinicia {{time}}",
-    "notSignedIn": "No conectado",
-    "accountUnavailable": "No se puede leer el estado de la cuenta",
-    "apiKey": "Clave de API"
   },
   "provider": {
     "apiKey": "Clave de API",

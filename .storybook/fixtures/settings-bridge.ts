@@ -1,12 +1,17 @@
+import type {
+  ResetCreditAttempt,
+  ResetCreditOutcome,
+  SettingsAccount,
+  SettingsAgent,
+  SettingsBridgeClient,
+  SettingsEvents
+} from "@alwith/module-chat/settings"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 
-import type { ResetCreditAttempt, ResetCreditOutcome } from "../../src/lib/codex-rate-limit-reset"
-import type { SettingsAccount, SettingsAgent } from "../../src/lib/settings-bridge"
 import { client } from "./client"
 
-export type { SettingsAccount, SettingsAgent } from "../../src/lib/settings-bridge"
-export const ACCOUNT_CHANGED = "settings:account-changed"
+export type { SettingsAccount, SettingsAgent } from "@alwith/module-chat/settings"
 export const accountPreview = createStore<{ account: SettingsAccount | undefined }>(() => ({ account: undefined }))
 export type AccountCase =
   | "ready"
@@ -62,24 +67,24 @@ export async function resetAccount(signedIn = true, kind: AccountCase = "ready")
     }
   })
 }
-export function useSettingsAccount() {
+function useSettingsAccount() {
   return useStore(accountPreview, (state) => state.account)
 }
-export function useSettingsAgent(): SettingsAgent {
+function useSettingsAgent(): SettingsAgent {
   return { name: "Codex", version: "0.174.0", authMethods: client.state.agent?.authMethods ?? [], actions: [] }
 }
-export async function requestSignIn(): Promise<void> {
+async function requestSignIn(): Promise<void> {
   if (mode === "signingIn") return new Promise(() => {})
   if (mode === "error") throw new Error("模拟身份验证失败，请重试。")
   await resetAccount(true)
 }
-export async function requestSignOut(): Promise<void> {
+async function requestSignOut(): Promise<void> {
   if (mode === "signingOut") return new Promise(() => {})
   if (mode === "error") throw new Error("模拟退出失败，请重试。")
   await resetAccount(false)
 }
-export async function requestActionResponse(): Promise<void> {}
-export async function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
+async function requestActionResponse(): Promise<void> {}
+async function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
   if (mode === "resetAvailable" && attempt.accountKey === accountPreview.getState().account?.resetCredits?.accountKey) {
     const current = accountPreview.getState().account
     const limits = current?.rateLimits
@@ -101,6 +106,16 @@ export async function requestResetRateLimits(attempt: ResetCreditAttempt): Promi
   }
   return "noCredit"
 }
-export function serveSettingsBridge(): () => void {
-  return () => {}
+export const settingsBridge: SettingsBridgeClient = {
+  useSettingsAccount,
+  useSettingsAgent,
+  requestSignIn,
+  requestSignOut,
+  requestActionResponse,
+  requestResetRateLimits
+}
+/** Stories have no second window: nothing is sent and nothing arrives. */
+export const settingsEvents: SettingsEvents = {
+  listen: () => Promise.resolve(() => {}),
+  emitTo: () => Promise.resolve()
 }

@@ -1,5 +1,5 @@
 import { requestVibemonView } from "@alwith/module-auth/vibemon/core"
-import { hasAccount, isFormElicitation, watchSessionList } from "@alwith/module-chat/client"
+import { isFormElicitation, watchSessionList } from "@alwith/module-chat/client"
 import type { SessionSummary } from "@alwith/module-chat/client"
 import {
   type ComposerDraft,
@@ -8,6 +8,7 @@ import {
   importDraft,
   setComposerDraft
 } from "@alwith/module-chat/conversation"
+import { codexSettingsBridge, serveSettingsBridge } from "@alwith/module-chat/settings"
 import { commands as mobile } from "@alwith/module-mobile/commands"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
@@ -85,13 +86,12 @@ import {
 import { serveChatClient } from "@/lib/chat-window-client"
 import { useMainWindowSurface } from "@/lib/chat-window-state"
 import { client, markRead, useApp, useSession, watchRunStates } from "@/lib/client"
-import { rateLimitResetClient, resetCreditsOf } from "@/lib/codex-rate-limit-reset"
 import { prepareLauncher, serveLauncher, summonLauncher } from "@/lib/launcher-window"
 import { watchForNotifications } from "@/lib/notifications"
 import { type Preferences, savePreference } from "@/lib/preferences"
 import { applyProvidersWhenIdle } from "@/lib/providers"
 import { onHubExit } from "@/lib/runtime"
-import { serveSettingsBridge } from "@/lib/settings-bridge"
+import { settingsEvents } from "@/lib/settings-bridge"
 import { useProviders } from "@/lib/use-providers"
 import { useSurfaceOperation } from "@/lib/use-surface-operation"
 import { useWindowFocus } from "@/lib/window-focus"
@@ -563,51 +563,24 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   // The settings window has no agent connection of its own: it asks this window for the
   // engine identity and for sign-out, and provider keys saved there are applied here.
   useEffect(() => {
-    const stopBridge = serveSettingsBridge({
-      agent: () => {
-        const agent = client.state.agent
-        if (client.state.connection !== "ready" || !agent?.info) return null
-        return {
-          name: agent.info.title ?? agent.info.name,
-          version: agent.info.version,
-          authMethods: agent.authMethods ?? [],
-          actions: client.state.actions.filter((action) => action.sessionId === null)
+    const bridge = codexSettingsBridge(client)
+    const forgetCatalogHome = () => pluginsStore.getState().catalog.getState().clearHome()
+    const stopBridge = serveSettingsBridge(
+      {
+        ...bridge,
+        // The remote plugin catalog belongs to the signed-in account.
+        logout: async () => {
+          await bridge.logout()
+          forgetCatalogHome()
+        },
+        login: async (methodId, extra) => {
+          await bridge.login(methodId, extra)
+          forgetCatalogHome()
         }
       },
-      subscribe: (listener) => client.store.subscribe(listener),
-      logout: async () => {
-        await client.logout()
-        pluginsStore.getState().catalog.getState().clearHome()
-      },
-      login: async (methodId, extra) => {
-        await client.login(methodId, extra)
-        pluginsStore.getState().catalog.getState().clearHome()
-      },
-      respond: (actionId, answer) => client.respond(actionId, answer),
-      resetRateLimits: async ({ accountKey, ...attempt }) => {
-        const resetClient = rateLimitResetClient(client)
-        if (!resetClient) throw new Error("Codex usage reset is unavailable")
-        const [account, usage] = await Promise.all([client.readAccount(), resetClient.readRateLimitsResponse()])
-        if (resetCreditsOf(account, usage)?.accountKey !== accountKey) throw new Error("The ChatGPT account changed")
-        return (await resetClient.consumeRateLimitResetCredit(attempt)).outcome
-      },
-      account: async () => {
-        if (client.state.connection !== "ready" || !hasAccount(client.state.agent)) return null
-        const account = client.readAccount()
-        const resetClient = rateLimitResetClient(client)
-        if (resetClient) {
-          const [identity, usage] = await Promise.all([account, resetClient.readRateLimitsResponse().catch(() => null)])
-          return {
-            account: identity,
-            rateLimits: usage?.rateLimits ?? null,
-            resetCredits: usage ? resetCreditsOf(identity, usage) : null
-          }
-        }
-        const [identity, rateLimits] = await Promise.all([account, client.readRateLimits().catch(() => null)])
-        return { account: identity, rateLimits }
-      },
-      onRateLimits: (listener) => client.onRateLimits(listener)
-    })
+      settingsEvents,
+      ["main", "chat"]
+    )
     return () => {
       stopBridge()
     }

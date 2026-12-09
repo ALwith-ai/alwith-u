@@ -1,7 +1,7 @@
+import { ACCOUNT_CHANGED } from "@alwith/module-chat/settings"
 import { createImageAvailability } from "@alwith/module-media"
 
 import { client } from "@/lib/client"
-import { ACCOUNT_CHANGED } from "@/lib/settings-bridge"
 
 import { imagePreferences } from "./preferences"
 

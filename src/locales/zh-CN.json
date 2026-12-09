@@ -70,7 +70,6 @@
     "showLess": "收起"
   },
   "connection": {
-    "connecting": "正在启动对话服务",
     "disconnected": "对话服务未运行",
     "failed": "对话服务启动失败",
     "reconnect": "重新连接",
@@ -78,10 +77,7 @@
     "signIn": "通过 ChatGPT 登录",
     "signInDevice": "使用设备码登录",
     "signInApiKey": "使用 API key",
-    "signInHint": "登录以使用 ChatGPT 模型。其他供应商使用各自的 API 密钥。",
-    "signOut": "退出登录",
-    "apiKeyPlaceholder": "sk-…",
-    "apiKeyTitle": "API 密钥"
+    "signOut": "退出登录"
   },
   "archives": {
     "title": "已归档的聊天"
@@ -528,51 +524,6 @@
     "diagnosticsExporting": "正在导出…",
     "diagnosticsExported": "诊断日志已导出",
     "images": "图片视频"
-  },
-  "usage": {
-    "title": "套餐用量限额",
-    "usage": "用量",
-    "remaining": "剩余 {{percent}}%",
-    "used": "已用 {{percent}}%",
-    "resetsAt": "{{time}} 重置",
-    "reset": {
-      "title": "使用限额重置",
-      "description": "使用一次重置额度，可恢复 Codex 的 5 小时限额、每周限额，或同时恢复两者。",
-      "available": "可用 {{count}} 次",
-      "full": "完全重置",
-      "expires": "将于 {{time}} 到期",
-      "redeem": "重置",
-      "confirm": "为当前 ChatGPT 账户使用一次重置额度？",
-      "redeeming": "正在重置…",
-      "nothingToReset": "当前使用限额已满。",
-      "noCredit": "当前没有可用的重置额度。"
-    },
-    "windowHours": "{{count}} 小时",
-    "windowDays": "{{count}} 天",
-    "notSignedIn": "未登录",
-    "accountUnavailable": "暂时无法读取账号状态",
-    "apiKey": "API 密钥",
-    "bedrock": "Amazon Bedrock",
-    "unavailable": "暂无用量数据",
-    "limits": "套餐限额",
-    "plan": {
-      "free": "Free",
-      "go": "Go",
-      "plus": "Plus",
-      "pro": "Pro",
-      "prolite": "Pro Lite",
-      "team": "Team",
-      "self_serve_business_prolite": "Business",
-      "self_serve_business_usage_based": "Business",
-      "business": "Business",
-      "ent26": "Enterprise",
-      "enterprise_cbp_automation": "Enterprise",
-      "enterprise_cbp_usage_based": "Enterprise",
-      "enterprise": "Enterprise",
-      "edu": "Edu",
-      "edu_plus": "Edu Plus",
-      "edu_pro": "Edu Pro"
-    }
   },
   "provider": {
     "managed": {

@@ -34,8 +34,6 @@
   },
   "connection": {
     "reconnect": "Erneut verbinden",
-    "apiKeyTitle": "API-Schlüssel",
-    "connecting": "Chatdienst wird gestartet",
     "disconnected": "Chatdienst läuft nicht",
     "failed": "Chatdienst konnte nicht gestartet werden",
     "signIn": "Mit ChatGPT anmelden",
@@ -189,19 +187,6 @@
     "threeFingerSwipeDesc": "Mit drei Fingern horizontal über die Arbeitsfläche wischen",
     "explorer": "Explorer",
     "explorerHiddenDescription": "Versteckte Dateien und Ordner anzeigen, deren Namen mit einem Punkt (.) beginnen"
-  },
-  "usage": {
-    "reset": {
-      "full": "Vollständige Zurücksetzung",
-      "redeem": "Zurücksetzen",
-      "confirm": "Ein Guthaben zum Zurücksetzen der Limits für das aktuelle ChatGPT-Konto verwenden?",
-      "redeeming": "Wird zurückgesetzt…"
-    },
-    "usage": "Nutzung",
-    "resetsAt": "Zurücksetzung {{time}}",
-    "notSignedIn": "Nicht angemeldet",
-    "accountUnavailable": "Kontostatus konnte nicht gelesen werden",
-    "apiKey": "API-Schlüssel"
   },
   "provider": {
     "apiKey": "API-Schlüssel",

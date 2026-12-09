@@ -34,7 +34,6 @@
   },
   "connection": {
     "reconnect": "再接続",
-    "connecting": "チャットサービスを起動中",
     "disconnected": "チャットサービスは停止しています",
     "failed": "チャットサービスを起動できませんでした",
     "signIn": "ChatGPT でログイン",
@@ -197,18 +196,6 @@
     "threeFingerSwipeDesc": "3本指で横にスワイプしてキャンバスを移動",
     "explorer": "エクスプローラー",
     "explorerHiddenDescription": "名前がドット（.）で始まる隠しファイルとディレクトリを表示"
-  },
-  "usage": {
-    "reset": {
-      "full": "完全リセット",
-      "redeem": "リセット",
-      "confirm": "現在の ChatGPT アカウントにリセットクレジットを1回分使用しますか？",
-      "redeeming": "リセット中…"
-    },
-    "usage": "使用量",
-    "resetsAt": "{{time}}にリセット",
-    "notSignedIn": "ログインしていません",
-    "accountUnavailable": "アカウントの状態を取得できません"
   },
   "provider": {
     "saveButton": "保存"

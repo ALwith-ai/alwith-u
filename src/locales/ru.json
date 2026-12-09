@@ -33,8 +33,6 @@
   },
   "connection": {
     "reconnect": "Переподключить",
-    "apiKeyTitle": "API-ключ",
-    "connecting": "Запуск службы чата",
     "disconnected": "Служба чата не запущена",
     "failed": "Не удалось запустить службу чата",
     "signIn": "Войти через ChatGPT",
@@ -197,19 +195,6 @@
     "threeFingerSwipeDesc": "Проведите тремя пальцами по горизонтали для перемещения холста",
     "explorer": "Проводник",
     "explorerHiddenDescription": "Показывать скрытые файлы и папки, имена которых начинаются с точки (.)"
-  },
-  "usage": {
-    "reset": {
-      "full": "Полный сброс",
-      "redeem": "Сбросить",
-      "confirm": "Использовать один кредит на сброс лимитов для текущего аккаунта ChatGPT?",
-      "redeeming": "Сброс…"
-    },
-    "usage": "Использование",
-    "resetsAt": "Сброс {{time}}",
-    "notSignedIn": "Не выполнен вход",
-    "accountUnavailable": "Не удалось получить статус аккаунта",
-    "apiKey": "API-ключ"
   },
   "provider": {
     "apiKey": "API-ключ",

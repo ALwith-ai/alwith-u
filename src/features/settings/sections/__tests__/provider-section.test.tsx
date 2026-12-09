@@ -25,7 +25,25 @@ vi.mock("@/lib/background-errors", async (original) => ({
 }))
 vi.mock("@/features/auth/store", () => ({ requestAccountProviderRefresh: account.refresh }))
 vi.mock("@/features/auth/open-account", () => ({ openPlatformTopUp: account.topUp }))
-vi.mock("../codex-provider-section", () => ({ CodexProviderSection: () => <h2>Codex box</h2> }))
+vi.mock("@/lib/settings-bridge", () => ({
+  settingsBridge: {
+    useSettingsAgent: () => ({ name: "Codex", version: "1", authMethods: [], actions: [] }),
+    useSettingsAccount: () => ({
+      account: {
+        account: { type: "chatgpt", email: "u@example.com", planType: "plus" },
+        requiresOpenaiAuth: true,
+        workspaceRouting: null,
+        userId: null
+      },
+      rateLimits: null,
+      resetCredits: { accountKey: "account", availableCount: 1, credits: null }
+    }),
+    requestSignIn: vi.fn(),
+    requestSignOut: vi.fn(),
+    requestActionResponse: vi.fn(),
+    requestResetRateLimits: vi.fn()
+  }
+}))
 
 const snapshot = (revision: number, configured: boolean): ProviderSnapshot => ({
   revision,
@@ -54,9 +72,11 @@ async function section() {
   return { view, row: within(row) }
 }
 
-test("the module's section runs on U's port with U's Codex box, account models and toasts", async () => {
+test("the module's section runs on U's port and settings bridge, with account models and toasts", async () => {
   const { view, row } = await section()
-  expect(view.getByRole("heading", { name: "Codex box" })).toBeInTheDocument()
+  const codex = within(view.getByRole("region", { name: "Codex" }))
+  expect(codex.getByText("u@example.com · Plus")).toBeInTheDocument()
+  expect(view.getByRole("region", { name: "Usage limit resets" })).toHaveTextContent("1 available")
   expect(view.getByRole("heading", { name: "Claude" })).toBeInTheDocument()
   expect(account.refresh).toHaveBeenCalledTimes(1)
   fireEvent.click(view.getByRole("button", { name: "Top up" }))

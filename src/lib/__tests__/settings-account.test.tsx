@@ -15,7 +15,9 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
   emitTo: bus.emit
 }))
-import { useSettingsAccount } from "../settings-bridge"
+import { settingsBridge } from "../settings-bridge"
+
+const useSettingsAccount = () => settingsBridge.useSettingsAccount()
 
 test("tab remount keeps the last account during refresh and refresh failure; sign-out replaces it", async () => {
   const first = renderHook(useSettingsAccount)
