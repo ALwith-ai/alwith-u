@@ -1,4 +1,5 @@
 import { drafts } from "@alwith/module-chat/conversation"
+import { createPluginsStore } from "@alwith/module-chat/plugins"
 import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import { resetZoom } from "@alwith/module-desktop-shell/zoom"
 import { toast } from "sonner"
@@ -8,7 +9,6 @@ import { wallpaperController } from "../../src/features/appearance/wallpaper/con
 import { navigationSoundStore } from "../../src/features/chat/codex/navigation-sound-store"
 import { predictionPreference } from "../../src/features/chat/composer/prediction-preference"
 import { pluginMarketplace, pluginsStore } from "../../src/features/plugins/instance"
-import { createPluginsStore } from "../../src/features/plugins/store"
 import { sessionListClient } from "../../src/features/sessions/session-list-client"
 import { useSessionsUiStore } from "../../src/features/sessions/store"
 import { useChatWindowSurface } from "../../src/lib/chat-window-state"

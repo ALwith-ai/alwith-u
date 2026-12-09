@@ -1,8 +1,8 @@
 import type { PluginSummary } from "@alwith/module-chat/client"
+import { createPluginCatalogStore } from "@alwith/module-chat/plugins"
 import { useEffect } from "react"
 import type { ComponentProps } from "react"
 
-import { createPluginCatalogStore } from "../../../src/features/plugins/catalog-store"
 import { pluginsStore } from "../../../src/features/plugins/instance"
 import { PluginsPage } from "../../../src/features/plugins/plugins-page"
 import { client } from "../../../src/lib/client"

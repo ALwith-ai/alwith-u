@@ -218,51 +218,9 @@
     "install": "Clique para instalar e reiniciar"
   },
   "plugins": {
-    "sections": {
-      "installed": "Instalado"
-    },
-    "loadError": {
-      "retry": "Tentar novamente"
-    },
-    "card": {
-      "install": "Instalar",
-      "uninstall": "Desinstalar",
-      "installTooltip": "Instalar plugin"
-    },
-    "installModal": {
-      "about": "Sobre",
-      "connected": "Conectado"
-    },
-    "detail": {
-      "install": "Instalar plugin",
-      "uninstall": "Desinstalar",
-      "developer": "Desenvolvedor",
-      "category": "Categoria",
-      "version": "Versão",
-      "website": "Site",
-      "privacyPolicy": "política de privacidade"
-    },
     "skills": {
-      "scope": {
-        "user": "Usuário",
-        "system": "Sistema",
-        "repo": "Projeto"
-      },
-      "installed": "Instalado",
-      "open": "Abrir",
-      "revealInFinder": "Mostrar no Finder",
-      "details": "Detalhes"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Tentar novamente",
-      "partialRetry": "Tentar novamente",
-      "removeConfirm": "Remover",
-      "removeCancel": "Cancelar",
-      "sourceLabel": "Código-fonte",
-      "addCancel": "Cancelar"
-    },
-    "previousPage": "Anterior",
-    "nextPage": "Próximo"
+      "revealInFinder": "Mostrar no Finder"
+    }
   },
   "shortcuts": {
     "title": "Atalhos",

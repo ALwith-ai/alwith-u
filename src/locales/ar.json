@@ -294,73 +294,9 @@
     "install": "أعد التشغيل للتحديث"
   },
   "plugins": {
-    "title": "المكونات الإضافية",
-    "search": "البحث عن plugins",
-    "sections": {
-      "installed": "تم التثبيت",
-      "showLess": "عرض أقل"
-    },
-    "loadError": {
-      "retry": "أعد المحاولة"
-    },
-    "card": {
-      "install": "ثَبَّتَ",
-      "uninstall": "إلغاء التثبيت",
-      "installTooltip": "تثبيت البرنامج المساعد"
-    },
-    "installModal": {
-      "about": "عن",
-      "includesSkills": "مهارات",
-      "includesApps": "تطبيقات",
-      "includesMcpServers": "خوادم MCP",
-      "connected": "متصل"
-    },
-    "detail": {
-      "root": "الإضافات",
-      "install": "تثبيت البرنامج المساعد",
-      "uninstall": "إلغاء التثبيت",
-      "loading": "تحميل",
-      "skills": "مهارات",
-      "apps": "تطبيقات",
-      "mcpServers": "خوادم MCP",
-      "developer": "المطور",
-      "category": "فئة",
-      "version": "إصدار",
-      "website": "موقع إلكتروني",
-      "privacyPolicy": "سياسة الخصوصية"
-    },
-    "manageTabs": {
-      "plugins": "الإضافات",
-      "skills": "مهارات",
-      "marketplace": "السوق"
-    },
-    "headings": {
-      "plugins": "الإضافات",
-      "skills": "مهارات",
-      "marketplace": "السوق"
-    },
     "skills": {
-      "scope": {
-        "user": "مستخدم",
-        "repo": "المشروع",
-        "system": "نظام"
-      },
-      "installed": "تم التثبيت",
-      "refresh": "تحديث",
-      "open": "يفتح",
-      "revealInFinder": "كشف في الباحث",
-      "details": "تفاصيل"
-    },
-    "marketplace": {
-      "loadErrorRetry": "أعد المحاولة",
-      "partialRetry": "أعد المحاولة",
-      "removeConfirm": "يزيل",
-      "removeCancel": "يلغي",
-      "sourceLabel": "مصدر",
-      "addCancel": "يلغي"
-    },
-    "previousPage": "سابق",
-    "nextPage": "التالي"
+      "revealInFinder": "كشف في الباحث"
+    }
   },
   "shortcuts": {
     "title": "مفاتيح الاختصار",

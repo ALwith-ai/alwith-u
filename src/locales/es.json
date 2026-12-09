@@ -218,59 +218,9 @@
     "install": "Haga clic para instalar y reiniciar"
   },
   "plugins": {
-    "sections": {
-      "installed": "Instalado"
-    },
-    "loadError": {
-      "retry": "Reintentar"
-    },
-    "card": {
-      "install": "Instalar",
-      "uninstall": "Desinstalar",
-      "installTooltip": "Instalar plugin"
-    },
-    "installModal": {
-      "about": "Acerca de",
-      "includesSkills": "Habilidades",
-      "connected": "Conectado"
-    },
-    "detail": {
-      "install": "Instalar plugin",
-      "uninstall": "Desinstalar",
-      "skills": "Habilidades",
-      "developer": "Desarrollador",
-      "category": "Categoría",
-      "version": "Versión",
-      "website": "Sitio web",
-      "privacyPolicy": "política de privacidad"
-    },
-    "manageTabs": {
-      "skills": "Habilidades"
-    },
-    "headings": {
-      "skills": "Habilidades"
-    },
     "skills": {
-      "scope": {
-        "user": "Usuario",
-        "system": "Sistema",
-        "repo": "Proyecto"
-      },
-      "installed": "Instalado",
-      "open": "Abrir",
-      "revealInFinder": "Mostrar en Finder",
-      "details": "Detalles"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Reintentar",
-      "partialRetry": "Reintentar",
-      "removeConfirm": "Quitar",
-      "removeCancel": "Cancelar",
-      "sourceLabel": "Fuente",
-      "addCancel": "Cancelar"
-    },
-    "previousPage": "Anterior",
-    "nextPage": "Siguiente"
+      "revealInFinder": "Mostrar en Finder"
+    }
   },
   "shortcuts": {
     "title": "Atajos",

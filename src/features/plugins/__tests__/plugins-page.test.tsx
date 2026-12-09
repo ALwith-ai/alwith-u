@@ -1,4 +1,5 @@
 import type { PluginMarketplaceEntry, PluginSummary, SkillMetadata } from "@alwith/module-chat/client"
+import { createPluginCatalogStore, type PluginCatalogPage } from "@alwith/module-chat/plugins"
 import { fakeProjectContext, projectContext } from "@alwith/module-chat/testing"
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { useState } from "react"
@@ -9,9 +10,7 @@ import { client } from "@/lib/client"
 import * as clipboard from "@/lib/clipboard"
 import i18n, { initI18n } from "@/lib/i18n"
 
-import { createPluginCatalogStore } from "../catalog-store"
 import { pluginsStore } from "../instance"
-import type { PluginCatalogPage } from "../marketplace"
 import { PluginDetailPage } from "../plugin-detail-page"
 import { PluginsPage } from "../plugins-page"
 

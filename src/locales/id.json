@@ -209,67 +209,9 @@
     "install": "Klik untuk memasang dan memulai ulang"
   },
   "plugins": {
-    "title": "Plugin",
-    "sections": {
-      "installed": "Terpasang"
-    },
-    "loadError": {
-      "retry": "Coba lagi"
-    },
-    "card": {
-      "install": "Instal",
-      "uninstall": "Hapus instalasi",
-      "installTooltip": "Pasang plugin"
-    },
-    "installModal": {
-      "about": "Tentang",
-      "includesSkills": "Skill",
-      "includesApps": "Aplikasi",
-      "includesMcpServers": "MCP server",
-      "connected": "Terhubung"
-    },
-    "detail": {
-      "root": "Plugin",
-      "install": "Pasang plugin",
-      "uninstall": "Hapus instalasi",
-      "skills": "Skill",
-      "apps": "Aplikasi",
-      "mcpServers": "MCP server",
-      "developer": "Pengembang",
-      "category": "Kategori",
-      "version": "Versi",
-      "website": "Situs web",
-      "privacyPolicy": "kebijakan privasi"
-    },
-    "manageTabs": {
-      "plugins": "Plugin",
-      "skills": "Skill"
-    },
-    "headings": {
-      "plugins": "Plugin",
-      "skills": "Skill"
-    },
     "skills": {
-      "scope": {
-        "user": "Pengguna",
-        "system": "Sistem",
-        "repo": "Proyek"
-      },
-      "installed": "Terpasang",
-      "open": "Buka",
-      "revealInFinder": "Tampilkan di Finder",
-      "details": "Detail"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Coba lagi",
-      "partialRetry": "Coba lagi",
-      "removeConfirm": "Hapus",
-      "removeCancel": "Batal",
-      "sourceLabel": "Sumber",
-      "addCancel": "Batal"
-    },
-    "previousPage": "Sebelumnya",
-    "nextPage": "Berikutnya"
+      "revealInFinder": "Tampilkan di Finder"
+    }
   },
   "shortcuts": {
     "title": "Pintasan",

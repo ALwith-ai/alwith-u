@@ -218,67 +218,9 @@
     "install": "Clicca per installare e riavviare"
   },
   "plugins": {
-    "title": "Plugin",
-    "sections": {
-      "installed": "Installato"
-    },
-    "loadError": {
-      "retry": "Riprova"
-    },
-    "card": {
-      "install": "Installa",
-      "uninstall": "Disinstalla",
-      "installTooltip": "Installa plugin"
-    },
-    "installModal": {
-      "about": "Informazioni",
-      "includesSkills": "Skill",
-      "includesApps": "App",
-      "includesMcpServers": "MCP server",
-      "connected": "Connesso"
-    },
-    "detail": {
-      "root": "Plugin",
-      "install": "Installa plugin",
-      "uninstall": "Disinstalla",
-      "skills": "Skill",
-      "apps": "App",
-      "mcpServers": "MCP server",
-      "developer": "Sviluppatore",
-      "category": "Categoria",
-      "version": "Versione",
-      "website": "Sito web",
-      "privacyPolicy": "informativa sulla privacy"
-    },
-    "manageTabs": {
-      "plugins": "Plugin",
-      "skills": "Skill"
-    },
-    "headings": {
-      "plugins": "Plugin",
-      "skills": "Skill"
-    },
     "skills": {
-      "scope": {
-        "user": "Utente",
-        "system": "Sistema",
-        "repo": "Progetto"
-      },
-      "installed": "Installato",
-      "open": "Apri",
-      "revealInFinder": "Mostra nel Finder",
-      "details": "Dettagli"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Riprova",
-      "partialRetry": "Riprova",
-      "removeConfirm": "Rimuovi",
-      "removeCancel": "Annulla",
-      "sourceLabel": "Sorgente",
-      "addCancel": "Annulla"
-    },
-    "previousPage": "Precedente",
-    "nextPage": "Successivo"
+      "revealInFinder": "Mostra nel Finder"
+    }
   },
   "shortcuts": {
     "title": "Scorciatoie",

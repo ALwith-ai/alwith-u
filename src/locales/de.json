@@ -216,47 +216,9 @@
     "install": "Zum Installieren und Neustarten klicken"
   },
   "plugins": {
-    "sections": {
-      "installed": "Installiert"
-    },
-    "loadError": {
-      "retry": "Wiederholen"
-    },
-    "card": {
-      "install": "Installieren",
-      "uninstall": "Deinstallieren",
-      "installTooltip": "Plugin installieren"
-    },
-    "installModal": {
-      "about": "Über",
-      "connected": "Verbunden"
-    },
-    "detail": {
-      "install": "Plugin installieren",
-      "uninstall": "Deinstallieren",
-      "developer": "Entwickler",
-      "category": "Kategorie",
-      "privacyPolicy": "Datenschutzrichtlinie"
-    },
     "skills": {
-      "scope": {
-        "user": "Nutzer",
-        "repo": "Projekt"
-      },
-      "installed": "Installiert",
-      "open": "Öffnen",
       "revealInFinder": "Im Finder anzeigen"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Wiederholen",
-      "partialRetry": "Wiederholen",
-      "removeConfirm": "Entfernen",
-      "removeCancel": "Abbrechen",
-      "sourceLabel": "Quelle",
-      "addCancel": "Abbrechen"
-    },
-    "previousPage": "Vorherige",
-    "nextPage": "Nächste"
+    }
   },
   "shortcuts": {
     "title": "Tastenkombinationen",

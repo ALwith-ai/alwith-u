@@ -217,57 +217,9 @@
     "install": "Cliquez pour installer et redémarrer"
   },
   "plugins": {
-    "sections": {
-      "installed": "Installé"
-    },
-    "loadError": {
-      "retry": "Réessayer"
-    },
-    "card": {
-      "install": "Installer",
-      "uninstall": "Désinstaller",
-      "installTooltip": "Installer le plugin"
-    },
-    "installModal": {
-      "about": "À propos",
-      "includesSkills": "Compétences",
-      "connected": "Connecté"
-    },
-    "detail": {
-      "install": "Installer le plugin",
-      "uninstall": "Désinstaller",
-      "skills": "Compétences",
-      "developer": "Développeur",
-      "category": "Catégorie",
-      "website": "Site web",
-      "privacyPolicy": "politique de confidentialité"
-    },
-    "manageTabs": {
-      "skills": "Compétences"
-    },
-    "headings": {
-      "skills": "Compétences"
-    },
     "skills": {
-      "scope": {
-        "user": "Utilisateur",
-        "system": "Système",
-        "repo": "Projet"
-      },
-      "installed": "Installé",
-      "open": "Ouvrir",
-      "revealInFinder": "Afficher dans le Finder",
-      "details": "Détails"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Réessayer",
-      "partialRetry": "Réessayer",
-      "removeConfirm": "Retirer",
-      "removeCancel": "Annuler",
-      "addCancel": "Annuler"
-    },
-    "previousPage": "Précédent",
-    "nextPage": "Suivant"
+      "revealInFinder": "Afficher dans le Finder"
+    }
   },
   "shortcuts": {
     "title": "Raccourcis",

@@ -222,67 +222,9 @@
     "install": "クリックしてインストールし、再起動"
   },
   "plugins": {
-    "title": "プラグイン",
-    "sections": {
-      "installed": "インストール済み"
-    },
-    "loadError": {
-      "retry": "再試行"
-    },
-    "card": {
-      "install": "インストール",
-      "uninstall": "アンインストール",
-      "installTooltip": "プラグインをインストール"
-    },
-    "installModal": {
-      "about": "概要",
-      "includesSkills": "スキル",
-      "includesApps": "アプリ",
-      "connected": "接続済み"
-    },
-    "detail": {
-      "root": "プラグイン",
-      "install": "プラグインをインストール",
-      "uninstall": "アンインストール",
-      "skills": "スキル",
-      "apps": "アプリ",
-      "developer": "開発者",
-      "category": "カテゴリ",
-      "version": "バージョン",
-      "website": "Webサイト",
-      "privacyPolicy": "プライバシーポリシー"
-    },
-    "manageTabs": {
-      "plugins": "プラグイン",
-      "skills": "スキル",
-      "marketplace": "マーケットプレイス"
-    },
-    "headings": {
-      "plugins": "プラグイン",
-      "skills": "スキル",
-      "marketplace": "マーケットプレイス"
-    },
     "skills": {
-      "scope": {
-        "user": "ユーザー",
-        "system": "システム",
-        "repo": "プロジェクト"
-      },
-      "installed": "インストール済み",
-      "open": "開く",
-      "revealInFinder": "Finderで表示",
-      "details": "詳細"
-    },
-    "marketplace": {
-      "loadErrorRetry": "再試行",
-      "partialRetry": "再試行",
-      "removeConfirm": "削除",
-      "removeCancel": "キャンセル",
-      "sourceLabel": "ソース",
-      "addCancel": "キャンセル"
-    },
-    "previousPage": "前へ",
-    "nextPage": "次へ"
+      "revealInFinder": "Finderで表示"
+    }
   },
   "shortcuts": {
     "title": "ホットキー",

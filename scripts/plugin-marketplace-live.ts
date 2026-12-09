@@ -4,10 +4,9 @@ import { join } from "node:path"
 
 import { startTestRuntime } from "@alwith/api/node"
 import { CodexClient } from "@alwith/module-chat/client"
+import { createPluginCatalogStore, createPluginMarketplace } from "@alwith/module-chat/plugins"
 import { chatAdapterArtifact } from "@alwith/module-chat/stage"
 
-import { createPluginCatalogStore } from "../src/features/plugins/catalog-store"
-import { createPluginMarketplace } from "../src/features/plugins/marketplace"
 import { staged } from "./lib/runtime"
 
 for (const transport of ["stdio", "ws"] as const) {

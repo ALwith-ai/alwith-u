@@ -1,3 +1,4 @@
+import { MoreActionsMenu } from "@alwith/module-chat/plugins"
 import { useState } from "react"
 
 import { Button } from "@/components/alwith-ui/button"
@@ -14,7 +15,6 @@ import {
 } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { MoreActionsMenu } from "@/features/plugins/more-actions-menu"
 
 import preview from "../../preview"
 const meta = preview.meta({ title: "组件/菜单与弹窗", parameters: { layout: "centered" } })

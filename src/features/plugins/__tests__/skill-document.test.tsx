@@ -1,11 +1,11 @@
+import { SkillDocument, skillDocuments, skillMarkdownBody } from "@alwith/module-chat/plugins"
 import * as core from "@tauri-apps/api/core"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
-import { skillDocuments } from "../request-cache"
-import { readSkillDocument, SkillDocument, skillMarkdownBody } from "../skill-document"
+import { PluginsHostProvider, readSkillFile as readSkillDocument } from "../plugins-host"
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
   ...(await importOriginal<typeof core>()),
@@ -65,7 +65,7 @@ test("shows read errors and retries into rendered Markdown", async () => {
     return Promise.resolve(null)
   })
   serve("---\nname: hidden-metadata\n---\n# Instructions\n\nUse **evidence**.")
-  const view = render(<SkillDocument path="/skills/SKILL.md" />)
+  const view = render(<SkillDocument path="/skills/SKILL.md" />, { wrapper: PluginsHostProvider })
   expect(await view.findByRole("alert")).toHaveTextContent("File unavailable")
   failed = false
   fireEvent.click(view.getByRole("button", { name: "Retry" }))
@@ -81,10 +81,10 @@ test("reopening a skill uses the cached document and invalidation reloads its co
     return Promise.resolve(null)
   })
   serve("# Cached instructions")
-  const view = render(<SkillDocument path="/skills/research/SKILL.md" />)
+  const view = render(<SkillDocument path="/skills/research/SKILL.md" />, { wrapper: PluginsHostProvider })
   expect(await view.findByRole("heading", { name: "Cached instructions" })).toBeVisible()
   view.unmount()
-  const reopened = render(<SkillDocument path="/skills/research/SKILL.md" />)
+  const reopened = render(<SkillDocument path="/skills/research/SKILL.md" />, { wrapper: PluginsHostProvider })
   expect(reopened.getByRole("heading", { name: "Cached instructions" })).toBeVisible()
   expect(invoke).toHaveBeenCalledTimes(3)
   reopened.unmount()

@@ -222,65 +222,9 @@
     "install": "इंस्टॉल करने और पुनरारंभ करने के लिए क्लिक करें"
   },
   "plugins": {
-    "title": "प्लगइन्स",
-    "sections": {
-      "installed": "इंस्टॉल किया गया"
-    },
-    "loadError": {
-      "retry": "पुनः प्रयास करें"
-    },
-    "card": {
-      "install": "इंस्टॉल करें",
-      "uninstall": "अनइंस्टॉल करें",
-      "installTooltip": "प्लगइन इंस्टॉल करें"
-    },
-    "installModal": {
-      "about": "के बारे में",
-      "includesSkills": "स्किल्स",
-      "includesApps": "ऐप्स",
-      "connected": "जुड़ा हुआ"
-    },
-    "detail": {
-      "root": "प्लगइन",
-      "install": "प्लगइन इंस्टॉल करें",
-      "uninstall": "अनइंस्टॉल करें",
-      "skills": "स्किल्स",
-      "apps": "ऐप्स",
-      "developer": "डेवलपर",
-      "category": "श्रेणी",
-      "version": "संस्करण",
-      "website": "वेबसाइट",
-      "privacyPolicy": "गोपनीयता नीति"
-    },
-    "manageTabs": {
-      "plugins": "प्लगइन",
-      "skills": "स्किल्स"
-    },
-    "headings": {
-      "plugins": "प्लगइन",
-      "skills": "स्किल्स"
-    },
     "skills": {
-      "scope": {
-        "user": "उपयोगकर्ता",
-        "system": "सिस्टम",
-        "repo": "प्रोजेक्ट"
-      },
-      "installed": "इंस्टॉल किया गया",
-      "open": "खोलें",
-      "revealInFinder": "Finder में दिखाएं",
-      "details": "विवरण"
-    },
-    "marketplace": {
-      "loadErrorRetry": "पुनः प्रयास करें",
-      "partialRetry": "पुनः प्रयास करें",
-      "removeConfirm": "हटाएँ",
-      "removeCancel": "रद्द करें",
-      "sourceLabel": "सोर्स",
-      "addCancel": "रद्द करें"
-    },
-    "previousPage": "पिछला",
-    "nextPage": "अगला"
+      "revealInFinder": "Finder में दिखाएं"
+    }
   },
   "shortcuts": {
     "title": "हॉटकी",

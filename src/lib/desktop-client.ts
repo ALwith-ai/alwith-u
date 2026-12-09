@@ -7,12 +7,12 @@ import type {
   SessionRequestOptions
 } from "@alwith/module-chat/client"
 import { CodexClient } from "@alwith/module-chat/client"
+import { appToolsResponse, type PluginAppTool } from "@alwith/module-chat/plugins"
 import type { TerminalClient } from "@alwith/module-terminal"
 
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { deleteSessionInputMode } from "@/features/chat/composer/input-mode-config"
 import { deleteChatFolder } from "@/features/chat/folder-chat"
-import { appToolsResponse, type PluginAppTool } from "@/features/plugins/app-tools"
 import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 
 import { logBackgroundError } from "./background-errors"

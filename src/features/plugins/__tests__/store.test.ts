@@ -1,16 +1,29 @@
 import type { PluginDetail, PluginMarketplaceEntry, PluginSummary, SkillMetadata } from "@alwith/module-chat/client"
+import {
+  createPluginsStore as createStore,
+  installParams,
+  type PluginCatalogApi,
+  type PluginsApi
+} from "@alwith/module-chat/plugins"
 import { toast } from "sonner"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 import i18n from "@/lib/i18n"
 
-import { createPluginsStore as createStore, installParams, type PluginsApi } from "../store"
-
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }))
 
 function createPluginsStore(api: ReturnType<typeof fakeApi>) {
-  return createStore(api, api, async () => [])
+  // U shows what the store reports as toasts.
+  return createStore(api, api, async () => [], {
+    t: (key, values) => i18n.t(key, { ...values, ns: "alwithChat" }),
+    notify: (message) => {
+      toast.success(message)
+    },
+    reportError: (error) => {
+      toast.error(error instanceof Error ? error.message : String(error))
+    }
+  })
 }
 
 function plugin(id: string, installed: boolean): PluginSummary {
@@ -41,8 +54,7 @@ function skill(path: string, enabled: boolean): SkillMetadata {
   return { name: path, description: "", path, scope: "user", enabled, pluginId: null }
 }
 
-function fakeApi(): PluginsApi &
-  import("../marketplace").PluginCatalogApi & { calls: string[]; installed: Set<string> } {
+function fakeApi(): PluginsApi & PluginCatalogApi & { calls: string[]; installed: Set<string> } {
   const installed = new Set<string>(["alpha"])
   const calls: string[] = []
   const catalog: PluginMarketplaceEntry = {
@@ -391,7 +403,7 @@ test.each([true, false])(
     refresh.resolve(snapshot)
     await operation
     expect(toast.success).toHaveBeenCalledExactlyOnceWith(
-      i18n.t(enabled ? "plugins.toast.enabled" : "plugins.toast.disabled", { pluginName: "alpha" })
+      i18n.t(enabled ? "plugins.toast.enabled" : "plugins.toast.disabled", { pluginName: "alpha", ns: "alwithChat" })
     )
   }
 )

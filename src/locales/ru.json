@@ -224,65 +224,9 @@
     "install": "Нажмите, чтобы установить и перезапустить"
   },
   "plugins": {
-    "title": "Плагины",
-    "sections": {
-      "installed": "Установлено"
-    },
-    "loadError": {
-      "retry": "Повторить"
-    },
-    "card": {
-      "install": "Установить",
-      "uninstall": "Удалить",
-      "installTooltip": "Установить плагин"
-    },
-    "installModal": {
-      "about": "О программе",
-      "includesSkills": "Навыки",
-      "includesApps": "Приложения",
-      "connected": "Подключено"
-    },
-    "detail": {
-      "root": "Плагины",
-      "install": "Установить плагин",
-      "uninstall": "Удалить",
-      "skills": "Навыки",
-      "apps": "Приложения",
-      "developer": "Разработчик",
-      "category": "Категория",
-      "version": "Версия",
-      "website": "Сайт",
-      "privacyPolicy": "политику конфиденциальности"
-    },
-    "manageTabs": {
-      "plugins": "Плагины",
-      "skills": "Навыки"
-    },
-    "headings": {
-      "plugins": "Плагины",
-      "skills": "Навыки"
-    },
     "skills": {
-      "scope": {
-        "user": "Пользователь",
-        "system": "Система",
-        "repo": "Проект"
-      },
-      "installed": "Установлено",
-      "open": "Открыть",
-      "revealInFinder": "Показать в Finder",
-      "details": "Подробности"
-    },
-    "marketplace": {
-      "loadErrorRetry": "Повторить",
-      "partialRetry": "Повторить",
-      "removeConfirm": "Удалить",
-      "removeCancel": "Отмена",
-      "sourceLabel": "Исходник",
-      "addCancel": "Отмена"
-    },
-    "previousPage": "Предыдущее",
-    "nextPage": "Следующее"
+      "revealInFinder": "Показать в Finder"
+    }
   },
   "shortcuts": {
     "title": "Горячие клавиши",

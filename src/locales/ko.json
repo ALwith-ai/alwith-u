@@ -222,69 +222,9 @@
     "install": "클릭하여 설치 및 재시작"
   },
   "plugins": {
-    "title": "플러그인",
-    "sections": {
-      "installed": "설치됨"
-    },
-    "loadError": {
-      "retry": "다시 시도"
-    },
-    "card": {
-      "install": "설치",
-      "uninstall": "제거",
-      "installTooltip": "플러그인 설치"
-    },
-    "installModal": {
-      "about": "정보",
-      "includesSkills": "스킬",
-      "includesApps": "앱",
-      "includesMcpServers": "MCP 서버",
-      "connected": "연결됨"
-    },
-    "detail": {
-      "root": "플러그인",
-      "install": "플러그인 설치",
-      "uninstall": "제거",
-      "skills": "스킬",
-      "apps": "앱",
-      "mcpServers": "MCP 서버",
-      "developer": "개발자",
-      "category": "카테고리",
-      "version": "버전",
-      "website": "웹사이트",
-      "privacyPolicy": "개인정보 보호정책"
-    },
-    "manageTabs": {
-      "plugins": "플러그인",
-      "skills": "스킬",
-      "marketplace": "마켓플레이스"
-    },
-    "headings": {
-      "plugins": "플러그인",
-      "skills": "스킬",
-      "marketplace": "마켓플레이스"
-    },
     "skills": {
-      "scope": {
-        "user": "사용자",
-        "system": "시스템",
-        "repo": "프로젝트"
-      },
-      "installed": "설치됨",
-      "open": "열기",
-      "revealInFinder": "Finder에서 보기",
-      "details": "세부 정보"
-    },
-    "marketplace": {
-      "loadErrorRetry": "다시 시도",
-      "partialRetry": "다시 시도",
-      "removeConfirm": "제거",
-      "removeCancel": "취소",
-      "sourceLabel": "소스",
-      "addCancel": "취소"
-    },
-    "previousPage": "이전",
-    "nextPage": "다음"
+      "revealInFinder": "Finder에서 보기"
+    }
   },
   "shortcuts": {
     "title": "단축키",
