@@ -1126,42 +1126,6 @@ impl<T> UnsafeSend<T> {
 #[cfg_attr(docsrs, doc(cfg(feature = "test")))]
 pub mod test;
 
-#[cfg(feature = "specta")]
-#[allow(deprecated)]
-const _: () = {
-  use specta::{Types, datatype::DataType, function::FunctionArg};
-
-  impl<T: Send + Sync + 'static> FunctionArg for crate::State<'_, T> {
-    fn to_datatype(_: &mut Types) -> Option<DataType> {
-      None
-    }
-  }
-
-  impl<R: crate::Runtime> FunctionArg for crate::AppHandle<R> {
-    fn to_datatype(_: &mut Types) -> Option<DataType> {
-      None
-    }
-  }
-
-  impl<R: crate::Runtime> FunctionArg for crate::Window<R> {
-    fn to_datatype(_: &mut Types) -> Option<DataType> {
-      None
-    }
-  }
-
-  impl<R: crate::Runtime> FunctionArg for crate::Webview<R> {
-    fn to_datatype(_: &mut Types) -> Option<DataType> {
-      None
-    }
-  }
-
-  impl<R: crate::Runtime> FunctionArg for crate::WebviewWindow<R> {
-    fn to_datatype(_: &mut Types) -> Option<DataType> {
-      None
-    }
-  }
-};
-
 #[cfg(test)]
 mod tests {
   use cargo_toml::Manifest;

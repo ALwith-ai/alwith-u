@@ -12,9 +12,10 @@ take a window's own webview to be the one whose label is the window's, where
 upstream requires the window to hold no other webview. A window that embeds
 further webviews, as the browser's tabs are, keeps its `WebviewWindow`.
 
-Lint: the `specta` feature block in `src/lib.rs` carries `#[allow(deprecated)]`.
-specta 2.0.0-rc.29 deprecates `function::FunctionArg`, which upstream still
-implements; a registry crate has such warnings capped, a path patch does not.
+Change: the `specta` feature no longer implements `specta::function::FunctionArg`
+for `State`, `AppHandle`, `Window`, `Webview` and `WebviewWindow` (`src/lib.rs`).
+specta 2.0.0-rc.29 deprecates that trait and nothing reads it: `tauri3-specta`
+recognises injected command arguments itself.
 
 Removal: when upstream takes the same change on its `v3` line and publishes it,
 drop this directory and its `[patch.crates-io]` entry.
