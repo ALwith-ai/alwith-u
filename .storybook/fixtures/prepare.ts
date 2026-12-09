@@ -206,8 +206,10 @@ export const preparePreview: LoaderFunction = async ({ args, globals }) => {
         }
       })
     client.store.setState((previous) => ({ sessions: { ...previous.sessions, [session.id]: session } }))
-    if (chatCase === "question" || chatCase === "questionUnavailable")
-      client.store.setState({ actions: [pendingAction("question", session.id)] })
+    if (chatCase === "question" || chatCase === "questionUnavailable") {
+      const asking = session.items.findLast((item) => item.kind === "assistant")
+      client.store.setState({ actions: [pendingAction("question", session.id, asking?.id)] })
+    }
     if (["permission", "form", "formQueue", "url"].includes(chatCase)) {
       const actionKind = chatCase === "formQueue" ? "form" : chatCase
       const action = pendingAction(actionKind as "permission" | "form" | "url", session.id)

@@ -7,9 +7,11 @@ import {
   codexTurnId,
   createSession,
   forkTitle,
+  isFormElicitation,
   isSelectOption,
   isText
 } from "@alwith/module-chat/client"
+import { answeredQuestions, elicitationFields } from "@alwith/module-chat/schema-elicitation-form"
 import { useStore } from "zustand"
 
 import {
@@ -309,6 +311,40 @@ client.respond = (id, value) => {
   const action = client.state.actions.find((action) => action.id === id)
   actionsTaken.push({ type: "respond", id, value })
   client.store.setState((state) => ({ actions: state.actions.filter((action) => action.id !== id) }))
+  if (action?.sessionId && action.kind === "elicitation" && isFormElicitation(action.params)) {
+    const meta = action.params._meta?.codex as { delivery?: string; messageId?: string } | undefined
+    if (meta?.delivery === "async") {
+      const { sessionId } = action
+      const { requestedSchema } = action.params
+      if ("action" in value && value.action === "accept" && meta.messageId) {
+        const fields = elicitationFields(requestedSchema)
+        const replies = answeredQuestions(requestedSchema, value).map((reply) => ({
+          ...reply,
+          questionItemId: JSON.stringify([
+            "request_user_input_async",
+            meta.messageId,
+            fields.findIndex((field) => field.title === reply.question)
+          ])
+        }))
+        later(() => {
+          const session = client.state.sessions[sessionId]
+          if (!session || replies.length === 0) return
+          publish(
+            applyUpdate(session, {
+              sessionUpdate: "tool_call_update",
+              toolCallId: "async-question-reply:preview-" + action.id,
+              name: "request_user_input_async",
+              title: "Answered questions",
+              kind: "other",
+              status: "completed",
+              rawOutput: replies
+            })
+          )
+        }, 300)
+      }
+      return
+    }
+  }
   if (action?.sessionId)
     finish(
       action.sessionId,

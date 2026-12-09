@@ -44,7 +44,7 @@ test("a pending async form reaches a late phone and is answered once through its
       sessionId,
       mode: "form",
       message: "Choose a destination",
-      _meta: { codex: { delivery: "async" } },
+      _meta: { codex: { delivery: "async", messageId: "first-question" } },
       requestedSchema: {
         type: "object",
         properties: {
@@ -55,8 +55,7 @@ test("a pending async form reaches a late phone and is answered once through its
               { const: "Remote", title: "Remote" }
             ]
           }
-        },
-        required: ["destination"]
+        }
       }
     })
     await vi.waitFor(() => expect(client.state.actions).toHaveLength(1))
@@ -94,12 +93,13 @@ test("a pending async form reaches a late phone and is answered once through its
       })
     for (const messageId of ["first-question", "next-question"]) {
       await asking(messageId)
-      await vi.waitFor(() =>
+      await vi.waitFor(() => {
+        emit("get-session-actions", { sessionId, deviceId: "phone", requestId: "after-" + messageId })
         expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({
           sessionId,
-          actions: [{ id: action!.id, params: { _meta: { alwith: { displayMessageId: messageId } } } }]
+          actions: [{ id: action!.id, params: { _meta: { alwith: { displayMessageId: "first-question" } } } }]
         })
-      )
+      })
     }
     const address = { sessionId, deviceId: "phone", epoch: snapshot!.epoch, actionId: action!.id }
     const answer = { action: "accept", content: { destination: "Remote" } }

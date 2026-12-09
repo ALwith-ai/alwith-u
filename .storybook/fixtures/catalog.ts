@@ -615,7 +615,11 @@ export function makeSession(kind: ChatCase, id: string = kind): Session {
   return session
 }
 
-export function pendingAction(kind: "permission" | "form" | "url" | "question", sessionId: string): PendingAction {
+export function pendingAction(
+  kind: "permission" | "form" | "url" | "question",
+  sessionId: string,
+  messageId?: string
+): PendingAction {
   // The form the adapter opens for an async question: one field per question, a note beside a choice.
   if (kind === "question")
     return {
@@ -652,7 +656,7 @@ export function pendingAction(kind: "permission" | "form" | "url" | "question", 
             question_1: { type: "string", title: "补充说明", _meta: { codex: { isOther: false, isSecret: false } } }
           }
         },
-        _meta: { codex: { delivery: "async" } }
+        _meta: { codex: { delivery: "async", messageId } }
       }
     }
   if (kind === "permission")

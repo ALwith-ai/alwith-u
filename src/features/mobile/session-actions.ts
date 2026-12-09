@@ -1,6 +1,7 @@
 import type { AppState, CodexClient, PendingAction } from "@alwith/module-chat/client"
 import { inSessionTree, isFormElicitation } from "@alwith/module-chat/client"
-import { elicitationFields, isAnswered } from "@alwith/module-chat/schema-elicitation-form"
+import { answeredQuestions, elicitationFields, isAnswered } from "@alwith/module-chat/schema-elicitation-form"
+import { questionMessageId } from "@alwith/module-chat/session-timeline"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 
@@ -34,41 +35,12 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value as Record<string, unknown>
 }
 
-function isQuestionMessage(meta: unknown): boolean {
-  const codex = record(record(meta)?.codex)
-  if (codex?.delivery !== "async" || !Array.isArray(codex.questions) || codex.questions.length === 0) return false
-  return codex.questions.every((value: unknown) => {
-    const question = record(value)
-    return (
-      typeof question?.title === "string" &&
-      question.title.trim().length > 0 &&
-      (question.options === null ||
-        (Array.isArray(question.options) && question.options.every((option: unknown) => typeof option === "string")))
-    )
-  })
-}
-
-/** Match the desktop timeline: open async forms appear under this session's latest asking message. */
 function displayPositions(state: AppState, actions: PendingAction[]): Map<string, string> {
-  const messages = new Map<string, string | undefined>()
   const positions = new Map<string, string>()
   for (const action of actions) {
-    if (
-      action.kind !== "elicitation" ||
-      !action.sessionId ||
-      !isFormElicitation(action.params) ||
-      record(action.params._meta?.codex)?.delivery !== "async"
-    )
-      continue
-    if (!messages.has(action.sessionId)) {
-      const items = state.sessions[action.sessionId]?.items
-      messages.set(
-        action.sessionId,
-        items?.findLast((item) => item.kind === "assistant" && isQuestionMessage(item._meta))?.id
-      )
-    }
-    const messageId = messages.get(action.sessionId)
-    if (messageId) positions.set(action.id, messageId)
+    if (action.sessionId === null) continue
+    const id = questionMessageId(state.sessions[action.sessionId], action)
+    if (id !== null) positions.set(action.id, id)
   }
   return positions
 }
@@ -100,6 +72,11 @@ function validAnswer(action: PendingAction, answer: Answer): boolean {
   const content: Record<string, unknown> = Object.fromEntries(Object.entries(candidate))
   if (fields.required?.some((key) => !Object.hasOwn(content, key))) return false
   if (Object.keys(content).some((key) => !Object.hasOwn(fields.properties, key))) return false
+  if (
+    record(action.params._meta?.codex)?.delivery === "async" &&
+    answeredQuestions(fields, { action: "accept", content }).length === 0
+  )
+    return false
   return elicitationFields(fields).every((field) => {
     if (!Object.hasOwn(content, field.key)) return !field.required
     const value = content[field.key]
