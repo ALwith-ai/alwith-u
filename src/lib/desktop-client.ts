@@ -7,7 +7,6 @@ import type {
   SessionRequestOptions
 } from "@alwith/module-chat/client"
 import { CodexClient } from "@alwith/module-chat/client"
-import { appToolsResponse, type PluginAppTool } from "@alwith/module-chat/plugins"
 import type { TerminalClient } from "@alwith/module-terminal"
 
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
@@ -70,11 +69,6 @@ export class DesktopCodexClient extends CodexClient {
 
   override prompt(...[id, prompt, options]: Parameters<CodexClient["prompt"]>): Promise<string> {
     return super.prompt(id, pluginCreatorPrompt(prompt), options)
-  }
-
-  async readPluginAppTools(appId: string): Promise<PluginAppTool[]> {
-    const response = await this.live().request("_codex/apps_read", { appIds: [appId], includeTools: true })
-    return appToolsResponse.parse(response).apps.find((app) => app.id === appId)?.toolSummaries ?? []
   }
 
   protected override replay(id: string, cwd: string, options?: SessionRequestOptions): Promise<void> {
