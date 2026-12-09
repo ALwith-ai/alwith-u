@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^2.13.2",
-    "@alwith/api": "^0.6.4",
+    "@alwith/api": "^0.6.5",
     "@alwith/enterprise-client": "^0.6.5",
     "@alwith/module-auth": "^0.6.11",
     "@alwith/module-browser": "^0.6.0",
