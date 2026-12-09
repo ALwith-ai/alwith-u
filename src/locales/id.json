@@ -583,6 +583,7 @@
     "clearSiteData": "Hapus data situs ini",
     "siteDataCleared": "Data situs ini telah dihapus",
     "clearCookies": "Hapus cookie dan cache",
+    "clearCookiesHint": "Anda akan keluar dari semua situs.",
     "cookiesCleared": "Cookie dan cache semua situs telah dihapus",
     "duplicateTab": "Duplikatkan tab",
     "pinTab": "Sematkan tab",

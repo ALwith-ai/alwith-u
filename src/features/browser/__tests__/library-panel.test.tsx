@@ -114,3 +114,16 @@ test("a password file is handed over by its path and the list is read again", as
   expect(within(panel).getAllByRole("listitem")).toHaveLength(2)
   invoke.mockImplementation(async () => undefined)
 })
+
+test("cookies and cache are cleared only after the user confirms", async () => {
+  render(<LibraryPanel onOpen={vi.fn()} onClose={vi.fn()} />)
+  invoke.mockClear()
+  fireEvent.click(screen.getByRole("button", { name: "清除 Cookie 和缓存" }))
+  const dialog = await screen.findByRole("alertdialog")
+  expect(within(dialog).getByText("所有网站都会退出登录。")).toBeInTheDocument()
+  expect(invoke).not.toHaveBeenCalledWith("cef_clear_browsing_data")
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "清除 Cookie 和缓存" }))
+  })
+  expect(invoke).toHaveBeenCalledWith("cef_clear_browsing_data")
+})

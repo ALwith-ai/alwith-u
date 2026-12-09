@@ -576,6 +576,7 @@
     "clearSiteData": "Limpar os dados deste site",
     "siteDataCleared": "Os dados deste site foram limpos",
     "clearCookies": "Limpar cookies e cache",
+    "clearCookiesHint": "Você será desconectado de todos os sites.",
     "cookiesCleared": "Os cookies e o cache de todos os sites foram limpos",
     "duplicateTab": "Duplicar aba",
     "pinTab": "Fixar aba",

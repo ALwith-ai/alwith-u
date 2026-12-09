@@ -599,6 +599,7 @@
     "clearSiteData": "이 사이트의 데이터 삭제",
     "siteDataCleared": "이 사이트의 데이터가 삭제되었습니다",
     "clearCookies": "쿠키 및 캐시 삭제",
+    "clearCookiesHint": "모든 사이트에서 로그아웃됩니다.",
     "cookiesCleared": "모든 사이트의 쿠키와 캐시가 삭제되었습니다",
     "duplicateTab": "탭 복제",
     "pinTab": "탭 고정",

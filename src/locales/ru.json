@@ -597,6 +597,7 @@
     "clearSiteData": "Удалить данные этого сайта",
     "siteDataCleared": "Данные этого сайта удалены",
     "clearCookies": "Удалить файлы cookie и кеш",
+    "clearCookiesHint": "Вы выйдете из всех сайтов.",
     "cookiesCleared": "Файлы cookie и кеш всех сайтов удалены",
     "duplicateTab": "Дублировать вкладку",
     "pinTab": "Закрепить вкладку",

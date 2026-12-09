@@ -567,6 +567,7 @@
     "clearSiteData": "Daten dieser Website löschen",
     "siteDataCleared": "Die Daten dieser Website wurden gelöscht",
     "clearCookies": "Cookies und Cache löschen",
+    "clearCookiesHint": "Sie werden von allen Websites abgemeldet.",
     "cookiesCleared": "Cookies und Cache aller Websites wurden gelöscht",
     "duplicateTab": "Tab duplizieren",
     "pinTab": "Tab anpinnen",

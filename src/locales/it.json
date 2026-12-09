@@ -592,6 +592,7 @@
     "clearSiteData": "Cancella i dati di questo sito",
     "siteDataCleared": "I dati di questo sito sono stati cancellati",
     "clearCookies": "Cancella cookie e cache",
+    "clearCookiesHint": "Verrai disconnesso da tutti i siti.",
     "cookiesCleared": "I cookie e la cache di tutti i siti sono stati cancellati",
     "duplicateTab": "Duplica scheda",
     "pinTab": "Appunta scheda",

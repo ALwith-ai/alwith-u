@@ -597,6 +597,7 @@
     "clearSiteData": "このサイトのデータを消去",
     "siteDataCleared": "このサイトのデータを消去しました",
     "clearCookies": "Cookie とキャッシュを消去",
+    "clearCookiesHint": "すべてのサイトからサインアウトされます。",
     "cookiesCleared": "すべてのサイトの Cookie とキャッシュを消去しました",
     "duplicateTab": "タブを複製",
     "pinTab": "タブを固定",

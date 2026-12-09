@@ -576,6 +576,7 @@
     "clearSiteData": "Effacer les données de ce site",
     "siteDataCleared": "Les données de ce site ont été effacées",
     "clearCookies": "Effacer les cookies et le cache",
+    "clearCookiesHint": "Vous serez déconnecté de tous les sites.",
     "cookiesCleared": "Les cookies et le cache de tous les sites ont été effacés",
     "duplicateTab": "Dupliquer l’onglet",
     "pinTab": "Épingler l’onglet",

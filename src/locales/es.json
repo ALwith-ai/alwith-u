@@ -581,6 +581,7 @@
     "clearSiteData": "Borrar los datos de este sitio",
     "siteDataCleared": "Se han borrado los datos de este sitio",
     "clearCookies": "Borrar cookies y caché",
+    "clearCookiesHint": "Se cerrará la sesión en todos los sitios.",
     "cookiesCleared": "Se han borrado las cookies y la caché de todos los sitios",
     "duplicateTab": "Duplicar pestaña",
     "pinTab": "Fijar pestaña",

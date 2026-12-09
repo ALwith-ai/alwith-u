@@ -6,6 +6,14 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { useStore } from "zustand"
 
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -24,6 +32,8 @@ export function LibraryPanel({ onOpen, onClose }: { onOpen: (url: string) => voi
   const library = useStore(libraryStore)
   const [filter, setFilter] = useState("")
   const importInput = useRef<HTMLInputElement>(null)
+  // Clearing signs the user out everywhere, so it is asked first.
+  const [clearing, setClearing] = useState(false)
   const query = filter.trim().toLowerCase()
   const matches = (page: { url: string; title: string }) =>
     !query || page.url.toLowerCase().includes(query) || page.title.toLowerCase().includes(query)
@@ -109,15 +119,7 @@ export function LibraryPanel({ onOpen, onClose }: { onOpen: (url: string) => voi
           <Button variant="ghost" size="sm" className="ml-auto" onClick={() => importInput.current?.click()}>
             {t("browser.importBookmarks")}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              void invoke("cef_clear_browsing_data")
-                .then(() => toast.success(t("browser.cookiesCleared")))
-                .catch((error: unknown) => toast.error(String(error)))
-            }
-          >
+          <Button variant="ghost" size="sm" onClick={() => setClearing(true)}>
             {t("browser.clearCookies")}
           </Button>
           <Button variant="ghost" size="sm" disabled={library.history.length === 0} onClick={clearHistory}>
@@ -193,6 +195,30 @@ export function LibraryPanel({ onOpen, onClose }: { onOpen: (url: string) => voi
           )}
         </TabsContent>
       </Tabs>
+      <AlertDialog open={clearing} onOpenChange={setClearing}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("browser.clearCookies")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("browser.clearCookiesHint")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={() => setClearing(false)}>
+              {t("browser.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setClearing(false)
+                void invoke("cef_clear_browsing_data")
+                  .then(() => toast.success(t("browser.cookiesCleared")))
+                  .catch((error: unknown) => toast.error(String(error)))
+              }}
+            >
+              {t("browser.clearCookies")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   )
 }

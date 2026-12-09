@@ -1654,6 +1654,7 @@
     "clearSiteData": "清除此网站的数据",
     "siteDataCleared": "已清除此网站的数据",
     "clearCookies": "清除 Cookie 和缓存",
+    "clearCookiesHint": "所有网站都会退出登录。",
     "cookiesCleared": "已清除所有网站的 Cookie 和缓存",
     "duplicateTab": "复制标签页",
     "pinTab": "固定标签页",

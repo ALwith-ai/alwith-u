@@ -595,6 +595,7 @@
     "clearSiteData": "इस साइट का डेटा मिटाएँ",
     "siteDataCleared": "इस साइट का डेटा मिटा दिया गया",
     "clearCookies": "कुकी और कैश मिटाएँ",
+    "clearCookiesHint": "आप सभी साइटों से साइन आउट हो जाएँगे।",
     "cookiesCleared": "सभी साइटों की कुकी और कैश मिटा दिए गए",
     "duplicateTab": "टैब का डुप्लीकेट बनाएँ",
     "pinTab": "टैब पिन करें",

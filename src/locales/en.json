@@ -1654,6 +1654,7 @@
     "clearSiteData": "Clear this site's data",
     "siteDataCleared": "This site's data was cleared",
     "clearCookies": "Clear cookies and cache",
+    "clearCookiesHint": "You will be signed out of every site.",
     "cookiesCleared": "Cookies and cache of all sites were cleared",
     "duplicateTab": "Duplicate tab",
     "pinTab": "Pin tab",
