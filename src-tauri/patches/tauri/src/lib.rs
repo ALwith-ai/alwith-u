@@ -1127,6 +1127,7 @@ impl<T> UnsafeSend<T> {
 pub mod test;
 
 #[cfg(feature = "specta")]
+#[allow(deprecated)]
 const _: () = {
   use specta::{Types, datatype::DataType, function::FunctionArg};
 
