@@ -198,10 +198,7 @@
     "accountUnavailable": "Tidak dapat membaca status akun"
   },
   "provider": {
-    "testButton": "Uji koneksi",
-    "customButton": "Kustom",
-    "saveButton": "Simpan",
-    "remove": "Hapus"
+    "saveButton": "Simpan"
   },
   "updater": {
     "installing": "Memasang...",

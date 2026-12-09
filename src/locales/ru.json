@@ -213,10 +213,7 @@
   },
   "provider": {
     "apiKey": "API-ключ",
-    "testButton": "Проверить соединение",
-    "customButton": "Пользовательский",
-    "saveButton": "Сохранить",
-    "remove": "Удалить"
+    "saveButton": "Сохранить"
   },
   "updater": {
     "installing": "Установка...",

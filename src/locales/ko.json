@@ -211,10 +211,7 @@
     "accountUnavailable": "계정 상태를 읽을 수 없습니다"
   },
   "provider": {
-    "testButton": "연결 테스트",
-    "customButton": "커스텀",
-    "saveButton": "저장",
-    "remove": "제거"
+    "saveButton": "저장"
   },
   "updater": {
     "installing": "설치 중...",

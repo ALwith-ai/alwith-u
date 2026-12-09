@@ -27,7 +27,7 @@ import { CodexUsageReset } from "./codex-usage-reset"
 import { SettingGroup, SettingLabel } from "./shared"
 
 /** Desktop's `UsageLimitRow`: label, a long bar, "n% remaining", then the reset time under it. */
-export function UsageLimitRow({ label, window }: { label?: string; window?: RateLimitWindow }) {
+function UsageLimitRow({ label, window }: { label?: string; window?: RateLimitWindow }) {
   const { t } = useTranslation()
   const percent = window ? 100 - Math.round(Math.min(100, Math.max(0, window.usedPercent))) : 0
   const resets =
@@ -72,7 +72,7 @@ export function UsageLimitRow({ label, window }: { label?: string; window?: Rate
 }
 
 /** The window label: "5 hours" / "Weekly" from the window length Codex reports. */
-export function limitWindowLabel(window: RateLimitWindow, t: TFunction): string {
+function limitWindowLabel(window: RateLimitWindow, t: TFunction): string {
   const minutes = window.windowDurationMins
   if (minutes === null) return t("usage.usage")
   if (minutes % (24 * 60) === 0) return t("usage.windowDays", { count: minutes / (24 * 60) })

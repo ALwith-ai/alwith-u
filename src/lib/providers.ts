@@ -4,41 +4,21 @@
 import {
   applyProvidersWhenIdle as applyWhenIdle,
   createProvidersPort,
-  type CustomProviderInput,
   gatewayModelId,
   isAccountModel as sharedAccountModel,
-  type ProviderInput,
+  presentProviderError,
   PROVIDERS as sharedProviders,
   type ProviderSnapshot,
-  type ProviderTestResult,
-  type ProviderUsage,
   resolveSessionModel as sharedResolveSessionModel
 } from "@alwith/module-chat/settings"
 
-export type {
-  CustomProvider,
-  CustomProviderInput,
-  Provider,
-  ProviderInput,
-  ProviderKey,
-  ProviderSnapshot,
-  ProviderTestResult,
-  ProviderUsage
-} from "@alwith/module-chat/settings"
-export {
-  gatewayModelId,
-  parseCustomModels,
-  providerGroups,
-  providerKeyUrl,
-  providerRegion
-} from "@alwith/module-chat/settings"
+export type { CustomProvider, ProviderSnapshot, ProviderTestResult } from "@alwith/module-chat/settings"
+export { gatewayModelId, parseCustomModels, providerGroups } from "@alwith/module-chat/settings"
 import { PROVIDER_PREFIX } from "@alwith/enterprise-client/models"
 import { listen } from "@tauri-apps/api/event"
 
 import { commands } from "@/bindings"
 import { enterpriseCatalog, isEnterpriseModel, projectEnterpriseProviders } from "@/features/auth/enterprise-providers"
-
-import { presentProviderError } from "./provider-errors"
 
 export const PROVIDERS = sharedProviders
 
@@ -132,31 +112,4 @@ export function loadProviders(): Promise<ProviderSnapshot> {
  */
 export function applyProvidersWhenIdle(): Promise<ProviderSnapshot> {
   return applyWhenIdle(providersPort)
-}
-
-export function saveProviderKey(
-  revision: number,
-  providerId: string,
-  input: ProviderInput | null
-): Promise<ProviderSnapshot> {
-  return providersPort.save(revision, providerId, input)
-}
-export function saveCustomProvider(revision: number, input: CustomProviderInput): Promise<ProviderSnapshot> {
-  return providersPort.saveCustom(revision, input)
-}
-export function removeCustomProvider(revision: number, providerId: string): Promise<ProviderSnapshot> {
-  return providersPort.removeCustom(revision, providerId)
-}
-/** Opens the browser for a Claude subscription sign-in; resolves once the user has consented. */
-export function claudeLogin(revision: number): Promise<ProviderSnapshot> {
-  return providersPort.claudeLogin(revision)
-}
-export function claudeLogout(revision: number): Promise<ProviderSnapshot> {
-  return providersPort.claudeLogout(revision)
-}
-export function claudeUsage(): Promise<ProviderUsage> {
-  return providersPort.claudeUsage()
-}
-export function testProvider(providerId: string): Promise<ProviderTestResult> {
-  return providersPort.test(providerId)
 }

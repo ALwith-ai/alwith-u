@@ -211,10 +211,7 @@
     "accountUnavailable": "खाते की स्थिति पढ़ने में असमर्थ"
   },
   "provider": {
-    "testButton": "कनेक्शन परीक्षण",
-    "customButton": "कस्टम",
-    "saveButton": "सहेजें",
-    "remove": "हटाएँ"
+    "saveButton": "सहेजें"
   },
   "updater": {
     "installing": "इंस्टॉल हो रहा है...",

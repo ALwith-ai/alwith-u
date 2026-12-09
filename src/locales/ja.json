@@ -211,10 +211,7 @@
     "accountUnavailable": "アカウントの状態を取得できません"
   },
   "provider": {
-    "testButton": "接続テスト",
-    "customButton": "カスタム",
-    "saveButton": "保存",
-    "remove": "削除"
+    "saveButton": "保存"
   },
   "updater": {
     "installing": "インストール中...",

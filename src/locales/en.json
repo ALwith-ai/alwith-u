@@ -575,70 +575,16 @@
     }
   },
   "provider": {
-    "subscription": {
-      "description": "Use your Claude Pro or Max plan.",
-      "signIn": "Sign in with Claude",
-      "waiting": "Waiting for the browser…",
-      "signedIn": "Signed in",
-      "active": "Runs on the Claude subscription signed in above. Sign out to use an API key.",
-      "plan": {
-        "pro": "Pro",
-        "max": "Max",
-        "max_5x": "Max 5x",
-        "max_20x": "Max 20x",
-        "team": "Team",
-        "enterprise": "Enterprise"
-      }
-    },
     "managed": {
       "aliases": "Model aliases",
       "aliasHint": "Choose display names for account models. Their original identities stay unchanged.",
-      "saveAlias": "Save",
-      "resume": "Continue with selected model",
-      "reselect": "Select a model to continue. History remains available.",
-      "description": "Models supplied by your signed-in ALwith account.",
-      "topUp": "Top up"
+      "saveAlias": "Save"
     },
-    "pending": "Settings saved. Remaining changes apply when chats using the affected providers finish.",
-    "label": "Other models",
     "active": "{{count}} models available. Select them in each chat's model picker.",
-    "configured": "Configured",
-    "connectionSettings": "Connection settings",
-    "models": "Available models",
-    "editModels": "Edit JSON",
-    "previewModels": "Preview models",
     "inactive": "Not configured.",
-    "modelUnavailable": "Configure this model's provider or select another model.",
-    "catalogUnavailable": "The connected agent does not support provider models.",
     "apiKey": "API key",
     "apiKeyPlaceholder": "Paste an API key",
     "apiKeyKept": "A key is saved; enter a new one to replace it",
-    "baseUrl": "API base URL",
-    "baseUrlDescription": "Leave blank to use the provider's default Responses API endpoint.",
-    "testButton": "Test connection",
-    "testDescription": "Connection tests send a minimal real request and may use a small amount of provider credit.",
-    "testSuccess": "Connected in {{latency}} ms",
-    "testErrors": {
-      "forbidden": "This key cannot access the verification endpoint; validity could not be confirmed",
-      "verification_unsupported": "This endpoint does not support verification without generation",
-      "verification_invalid_response": "The verification endpoint returned an invalid response",
-      "unauthorized": "The API key was rejected",
-      "not_found": "The endpoint or model was not found",
-      "rate_limited": "The provider is rate-limiting requests or the account has insufficient balance",
-      "request_rejected": "The provider rejected the test request",
-      "server_error": "The provider returned a server error",
-      "timeout": "The connection timed out",
-      "network": "Could not connect to the endpoint",
-      "request_failed": "The connection test failed",
-      "invalid_response": "The endpoint did not return a valid Responses API result"
-    },
-    "addCustom": "Add custom provider",
-    "customButton": "Custom",
-    "editCustom": "Edit custom provider",
-    "customDescription": "Configure an OpenAI Responses API-compatible endpoint and its models.",
-    "name": "Provider name",
-    "modelsJson": "Models (JSON)",
-    "modelsJsonDescription": "Desktop-compatible fields: label, api_id, contextWindow, and description.",
     "showKey": "Show key",
     "hideKey": "Hide key",
     "getKey": "Get an API key from {{name}}",
@@ -647,11 +593,7 @@
       "intl": "International",
       "cn": "China"
     },
-    "saveButton": "Save",
-    "remove": "Remove",
-    "saved": "{{name}} added to the model pickers",
-    "removed": "{{name}} removed",
-    "note": "Keys stay in this app's preferences and only route chats whose model picker is set to that provider's model. Nothing in ~/.codex changes."
+    "saveButton": "Save"
   },
   "updater": {
     "installing": "Installing...",

@@ -276,18 +276,13 @@
     }
   },
   "provider": {
-    "label": "مزود",
     "apiKey": "مفتاح واجهة برمجة التطبيقات",
-    "baseUrl": "عنوان URL الأساسي لواجهة برمجة التطبيقات",
-    "testButton": "اتصال الاختبار",
-    "customButton": "مخصص",
     "region": "منطقة",
     "regions": {
       "intl": "دولي",
       "cn": "الصين"
     },
-    "saveButton": "يحفظ",
-    "remove": "يزيل"
+    "saveButton": "يحفظ"
   },
   "updater": {
     "installing": "جارٍ التثبيت...",

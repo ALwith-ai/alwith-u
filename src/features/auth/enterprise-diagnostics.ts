@@ -1,7 +1,7 @@
+import { describeProviderError } from "@alwith/module-chat/settings"
 import { info } from "@tauri-apps/plugin-log"
 
 import { logBackgroundError } from "@/lib/background-errors"
-import { describeProviderError } from "@/lib/provider-errors"
 
 /** Never log browser proofs, callback URLs, account tokens or request payloads. */
 export function logEnterpriseError(stage: string, reason: unknown): void {

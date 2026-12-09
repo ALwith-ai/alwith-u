@@ -207,10 +207,7 @@
   },
   "provider": {
     "apiKey": "Chiave API",
-    "testButton": "Testa connessione",
-    "customButton": "Personalizzato",
-    "saveButton": "Salva",
-    "remove": "Rimuovi"
+    "saveButton": "Salva"
   },
   "updater": {
     "installing": "Installazione...",

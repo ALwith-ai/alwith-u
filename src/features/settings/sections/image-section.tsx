@@ -1,3 +1,11 @@
+import {
+  ProviderActions,
+  ProviderBaseUrl,
+  ProviderConnectionSettings,
+  type ProviderOperation,
+  ProviderTab,
+  useProviderTestFeedback
+} from "@alwith/module-chat/settings"
 import { commands, type ImageSettings_Serialize as ImageSettings } from "@alwith/module-media/commands"
 import { emit, listen } from "@tauri-apps/api/event"
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon } from "lucide-react"
@@ -16,10 +24,7 @@ import { IMAGE_PROVIDERS_CHANGED } from "@/features/images/provider-events"
 import { openExternal } from "@/lib/open"
 import type { ProviderTestResult } from "@/lib/providers"
 
-import { ProviderActions, type ProviderOperation } from "./provider-actions"
-import { ProviderBaseUrl, ProviderConnectionSettings } from "./provider-connection-settings"
-import { ProviderTab } from "./provider-tab"
-import { useProviderTestFeedback } from "./provider-test-feedback"
+import { logProviderError, ProviderSettingsHost } from "./provider-host"
 import { SettingGroup, SettingLabel, SettingRow } from "./shared"
 
 const minimaxRegions = {
@@ -35,7 +40,16 @@ const minimaxRegions = {
 
 type ExternalImageProvider = "seedream" | "minimax"
 
+/** Image providers share the provider settings' controls, so they share their host. */
 export function ImageSection({ onOpenModels }: { onOpenModels: () => void }) {
+  return (
+    <ProviderSettingsHost>
+      <ImageProviders onOpenModels={onOpenModels} />
+    </ProviderSettingsHost>
+  )
+}
+
+function ImageProviders({ onOpenModels }: { onOpenModels: () => void }) {
   const { t } = useTranslation()
   const [activeProvider, setActiveProvider] = useState<ExternalImageProvider>("seedream")
   const [busyProvider, setBusyProvider] = useState<ExternalImageProvider | null>(null)
@@ -97,7 +111,7 @@ function ImageProviderSettings({
   onConfigured: (provider: ExternalImageProvider, configured: boolean) => void
 }) {
   const { t } = useTranslation()
-  const testFeedback = useProviderTestFeedback()
+  const testFeedback = useProviderTestFeedback(logProviderError)
   const [key, setKey] = useState("")
   const [baseUrl, setBaseUrl] = useState("")
   const [region, setRegion] = useState<"cn" | "intl">("cn")

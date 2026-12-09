@@ -575,70 +575,16 @@
     }
   },
   "provider": {
-    "subscription": {
-      "description": "使用你的 Claude Pro 或 Max 套餐。",
-      "signIn": "使用 Claude 登录",
-      "waiting": "等待浏览器…",
-      "signedIn": "已登录",
-      "active": "正在使用上方登录的 Claude 订阅。退出登录后可使用 API 密钥。",
-      "plan": {
-        "pro": "Pro",
-        "max": "Max",
-        "max_5x": "Max 5x",
-        "max_20x": "Max 20x",
-        "team": "Team",
-        "enterprise": "Enterprise"
-      }
-    },
     "managed": {
       "aliases": "模型别名",
       "aliasHint": "为账户模型设置显示名称，模型标识保持不变。",
-      "saveAlias": "保存",
-      "resume": "使用所选模型继续",
-      "reselect": "请选择模型后继续对话，历史记录仍可查看。",
-      "description": "模型由当前登录的 ALwith U 账户提供。",
-      "topUp": "充值"
+      "saveAlias": "保存"
     },
-    "pending": "设置已保存，剩余变更将在使用相关提供方的对话结束后生效。",
-    "label": "其他模型",
     "active": "已提供 {{count}} 个模型，可在各聊天中选择。",
-    "configured": "已配置",
-    "connectionSettings": "连接设置",
-    "models": "可用模型",
-    "editModels": "编辑 JSON",
-    "previewModels": "预览模型",
     "inactive": "未配置。",
-    "modelUnavailable": "请配置此模型的供应商，或选择其他模型。",
-    "catalogUnavailable": "当前连接的 Agent 不支持供应商模型。",
     "apiKey": "API 密钥",
     "apiKeyPlaceholder": "粘贴 API 密钥",
     "apiKeyKept": "已保存密钥,输入新密钥可替换",
-    "baseUrl": "API 接口地址",
-    "baseUrlDescription": "留空时使用供应商默认的 Responses API 地址。",
-    "testButton": "测试连接",
-    "testDescription": "连接测试会发送一次最小真实请求，可能消耗少量供应商额度。",
-    "testSuccess": "连接成功，耗时 {{latency}} 毫秒",
-    "testErrors": {
-      "forbidden": "此 Key 无权访问校验接口，无法确认其有效性",
-      "verification_unsupported": "此接口不支持免生成校验",
-      "verification_invalid_response": "校验接口返回了无效响应",
-      "unauthorized": "API 密钥无效或无权访问",
-      "not_found": "接口或模型不存在",
-      "rate_limited": "请求受限或账户余额不足",
-      "request_rejected": "供应商拒绝了测试请求",
-      "server_error": "供应商服务异常",
-      "timeout": "连接超时",
-      "network": "无法连接到接口地址",
-      "request_failed": "连接测试失败",
-      "invalid_response": "接口未返回有效的 Responses API 结果"
-    },
-    "addCustom": "添加自定义供应商",
-    "customButton": "自定义",
-    "editCustom": "编辑自定义供应商",
-    "customDescription": "配置兼容 OpenAI Responses API 的接口及模型。",
-    "name": "供应商名称",
-    "modelsJson": "模型列表（JSON）",
-    "modelsJsonDescription": "兼容 Desktop 字段：label、api_id、contextWindow 和 description。",
     "showKey": "显示密钥",
     "hideKey": "隐藏密钥",
     "getKey": "到 {{name}} 获取 API 密钥",
@@ -647,11 +593,7 @@
       "intl": "国际",
       "cn": "中国"
     },
-    "saveButton": "保存",
-    "remove": "移除",
-    "saved": "{{name}} 已加入模型选择器",
-    "removed": "已移除 {{name}}",
-    "note": "密钥只存在本应用偏好里,只有模型选择器选了该提供方模型的聊天才走它,~/.codex 不会被改动。"
+    "saveButton": "保存"
   },
   "updater": {
     "installing": "正在安装...",

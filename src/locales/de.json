@@ -205,10 +205,7 @@
   },
   "provider": {
     "apiKey": "API-Schlüssel",
-    "testButton": "Verbindung testen",
-    "customButton": "Benutzerdefiniert",
-    "saveButton": "Speichern",
-    "remove": "Entfernen"
+    "saveButton": "Speichern"
   },
   "updater": {
     "installing": "Installation...",

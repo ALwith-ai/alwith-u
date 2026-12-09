@@ -206,10 +206,7 @@
   },
   "provider": {
     "apiKey": "Clé API",
-    "testButton": "Tester la connexion",
-    "customButton": "Personnalisé",
-    "saveButton": "Enregistrer",
-    "remove": "Retirer"
+    "saveButton": "Enregistrer"
   },
   "updater": {
     "installing": "Installation...",
