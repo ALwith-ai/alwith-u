@@ -71,6 +71,13 @@ pre,
   --atlas-layout-duration: 0ms;
 }
 
+/* Extend the 2px divider to a 12px pointer target without widening its hover paint. */
+.main-canvas-viewport .desktop-shell-divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Inter Variable", sans-serif;
