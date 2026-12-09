@@ -11,8 +11,12 @@ import { expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { ChatWindow } from "@/features/chat-window/chat-window"
+import * as imageAvailability from "@/features/images/availability"
+import * as imagePreferences from "@/features/images/preferences"
+import * as terminals from "@/features/terminal/view-preferences"
 import { must } from "@/lib/__tests__/must"
 import * as chatWindow from "@/lib/chat-window"
+import * as projectPicker from "@/lib/choose-folder"
 import { client, useApp, useSession } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 import type { Preferences } from "@/lib/preferences"
@@ -21,8 +25,9 @@ import { mockOf } from "@/test/mock-of"
 
 import { ChatView } from "../chat-view"
 import { navigationSoundStore } from "../codex/navigation-sound-store"
+import { MainInputModeProvider } from "../composer/input-mode"
+import * as inputModeConfig from "../composer/input-mode-config"
 import { DRAFT_SESSION_ID, DraftChat } from "../draft-chat"
-import * as projectPicker from "@/lib/choose-folder"
 import { Composer } from "./timeline-host"
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
@@ -90,6 +95,8 @@ function environment(nativeWindow = false, resolveModel?: ClientOptions["resolve
       vi.spyOn(client, "refreshProjectContext").mockImplementation((...args) => real.refreshProjectContext(...args)),
       vi.spyOn(client, "session").mockImplementation((id) => real.session(id)),
       vi.spyOn(client, "prepareDraft").mockImplementation((...args) => real.prepareDraft(...args)),
+      vi.spyOn(client, "newSession").mockImplementation((...args) => real.newSession(...args)),
+      vi.spyOn(client, "delete").mockImplementation((...args) => real.delete(...args)),
       vi.spyOn(client, "discardDraft").mockImplementation((...args) => real.discardDraft(...args)),
       vi.spyOn(client, "setConfig").mockImplementation((...args) => real.setConfig(...args)),
       vi.spyOn(client, "prompt").mockImplementation((...args) => real.prompt(...args)),
@@ -936,6 +943,145 @@ test.each(["main", "chat"] as const)("%s first send shows its message before acc
     env.restore()
   }
 })
+
+test.each(["ready", "pending", "failure", "chat"] as const)(
+  "the first send uses the selected draft and previews its reference while image preparation is pending (%s)",
+  async (outcome) => {
+    const env = await environment()
+    const binding = Promise.withResolvers<void>()
+    const receipt = Promise.withResolvers<void>()
+    const availability = vi.spyOn(imageAvailability, "useImageAvailability").mockReturnValue({
+      available: true,
+      chatgptConnected: true,
+      seedreamConfigured: false,
+      minimaxConfigured: false,
+      canGenerate: true,
+      checking: false,
+      error: null,
+      retry: vi.fn()
+    })
+    const preferences = vi.spyOn(imagePreferences, "useImagePreferenceSync").mockImplementation(() => {})
+    const saveMode = vi.spyOn(inputModeConfig, "saveSessionInputMode").mockResolvedValue(undefined)
+    const transferTerminals = vi.spyOn(terminals, "adoptConversationTerminals").mockResolvedValue(undefined)
+    const open = vi.spyOn(client, "open").mockImplementation((...args) => env.real.open(...args))
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ close: vi.fn() }))
+    const prepare = mockOf(client, "newSession").mockImplementation(async (...args) => {
+      await binding.promise
+      if (outcome === "failure") throw new Error("Image session preparation failed")
+      return env.real.newSession(...args)
+    })
+    const prompt = mockOf(client, "prompt").mockImplementation(async (...args) => {
+      const accepted = await env.real.prompt(...args)
+      await receipt.promise
+      return accepted
+    })
+    const created = vi.fn()
+    const sending = vi.fn()
+    const message = "Draw a paper bird from this reference"
+    const url =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jvXkAAAAASUVORK5CYII="
+    const attachment = { id: "reference", type: "file" as const, url, mediaType: "image/png", filename: "bird.png" }
+    importDraft(DRAFT_SESSION_ID, { text: message, mentions: [], attachments: [attachment], modelId: null })
+    const view = render(
+      <MainInputModeProvider>
+        <DraftChat
+          owner="main"
+          cwd="/tmp/image-first-send"
+          onCwdChange={() => {}}
+          onCreated={created}
+          onSendingChange={sending}
+          onNewChat={() => {}}
+          providerSnapshot={providers}
+        />
+      </MainInputModeProvider>
+    )
+    const reference = () => view.container.querySelector(`img[src="${url}"]`)
+    try {
+      const send = view.getByRole("button", { name: "Send" })
+      await waitFor(() => expect(send).toBeEnabled())
+      const draftId = must(created.mock.lastCall, "ordinary draft")[0] as string
+      expect(prepare).not.toHaveBeenCalled()
+      fireEvent.click(view.getByRole("button", { name: "Images" }))
+      await waitFor(() => expect(prepare).toHaveBeenCalledTimes(1))
+      expect(prepare.mock.lastCall?.[1]).toMatchObject({
+        draft: true,
+        meta: { alwith: { draft: true, inputMode: "image" } }
+      })
+      expect(view.getByRole("textbox")).toHaveValue(message)
+      fireEvent.click(view.getByRole("button", { name: "Chat" }))
+      fireEvent.click(view.getByRole("button", { name: "Images" }))
+      expect(prepare).toHaveBeenCalledTimes(1)
+      expect(drafts.get(draftId)?.attachments).toEqual([attachment])
+      if (outcome === "ready") {
+        await act(() => Promise.try(binding.resolve))
+        await waitFor(() => expect(Object.keys(env.real.state.drafts)).toHaveLength(2))
+        fireEvent.click(view.getByRole("button", { name: "Chat" }))
+        fireEvent.click(view.getByRole("button", { name: "Images" }))
+        expect(prepare).toHaveBeenCalledTimes(1)
+      }
+      if (outcome === "chat") fireEvent.click(view.getByRole("button", { name: "Chat" }))
+      fireEvent.click(send)
+      const log = await view.findByRole("log", { name: "Conversation" })
+      expect(await within(log).findByText(message)).toBeVisible()
+      expect(reference()).toBeVisible()
+      expect(view.getByRole("textbox")).toHaveValue("")
+      if (outcome === "pending" || outcome === "failure") {
+        expect(prompt).not.toHaveBeenCalled()
+        expect(env.real.session(draftId).items).toEqual([])
+        expect(env.real.state.sessionList).toEqual([])
+        await act(() => Promise.try(binding.resolve))
+      }
+      if (outcome === "failure") {
+        await waitFor(() => expect(view.getByRole("textbox")).toHaveValue(message))
+        expect(view.getAllByText(message)).toEqual([view.getByRole("textbox")])
+        expect(drafts.get(draftId)?.attachments).toEqual([attachment])
+        expect(view.getByRole("button", { name: "Images" })).toHaveAttribute("aria-pressed", "true")
+        expect(send).toBeEnabled()
+        expect(prompt).not.toHaveBeenCalled()
+        return
+      }
+
+      await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
+      const target = must(prompt.mock.lastCall, "sent prompt")[0]
+      if (outcome === "chat") expect(target).toBe(draftId)
+      else expect(target).not.toBe(draftId)
+      await waitFor(() => expect(env.real.session(target).items.some((item) => item.kind === "user")).toBe(true))
+      expect(view.getAllByText(message)).toHaveLength(1)
+      expect(reference()).toBeVisible()
+      await act(() => Promise.try(receipt.resolve))
+      await waitFor(() =>
+        expect(sending.mock.calls).toEqual([
+          [target, true],
+          [target, false]
+        ])
+      )
+      if (outcome === "chat") {
+        await act(() => Promise.try(binding.resolve))
+        const imageDraftId = await must(prepare.mock.results[0], "image draft preparation").value
+        await waitFor(() => expect(env.real.state.sessions[imageDraftId]).toBeUndefined())
+      }
+      await waitFor(() => expect(env.real.state.drafts).toEqual({}))
+      if (outcome === "chat") expect(transferTerminals).not.toHaveBeenCalled()
+      else {
+        expect(transferTerminals).toHaveBeenCalledWith(draftId, target)
+        expect(env.real.state.sessionWindows[target]).toBe("main")
+      }
+      expect(view.getAllByText(message)).toHaveLength(1)
+      expect(reference()).toBeVisible()
+    } finally {
+      binding.resolve()
+      receipt.resolve()
+      await act(() => Promise.try(() => view.unmount()))
+      availability.mockRestore()
+      preferences.mockRestore()
+      saveMode.mockRestore()
+      transferTerminals.mockRestore()
+      open.mockRestore()
+      vi.unstubAllGlobals()
+      env.restore()
+    }
+  }
+)
 
 test("floating first send leaves the window interactive while acceptance is pending", async () => {
   const env = await windowEnvironment(true)

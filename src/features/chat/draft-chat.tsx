@@ -1,7 +1,13 @@
 // A draft owns a real ACP session before the first send, as in Desktop.
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
-import { createSession, isAuthenticationRequired, type PromptOptions } from "@alwith/module-chat/client"
-import type { DraftOwner } from "@alwith/module-chat/client"
+import {
+  addPrompt,
+  createSession,
+  type DraftOwner,
+  isAuthenticationRequired,
+  type PromptOptions,
+  type Session
+} from "@alwith/module-chat/client"
 import {
   ConversationBody,
   DraftProjectPicker,
@@ -16,6 +22,8 @@ import { useTranslation } from "react-i18next"
 
 import { Pane } from "@/components/alwith-ui/pane"
 import { dispatchCollection, reportCollection } from "@/features/collection/collections"
+import { adoptConversationTerminals } from "@/features/terminal/view-preferences"
+import { reportActionError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
 import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"
@@ -30,6 +38,7 @@ import { chatModelMenu } from "./composer/model-catalog"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
 import { ChatDirectoryContext } from "./file-actions"
 import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./folder-chat"
+import { useImageDraft } from "./image-draft"
 
 export const DRAFT_SESSION_ID = "draft"
 
@@ -111,6 +120,7 @@ export function DraftChat({
     () => Object.keys(client.state.draftSessions).find((key) => client.state.draftSessions[key] === owner) ?? null
   )
   const session = useSession(id)
+  const ownedDraft = useApp((state) => id !== null && state.draftSessions[id] === owner)
   const inheritedProjectId = useApp((state) => (id === null ? undefined : state.draftProjectIds[id]))
   const quickChat =
     cwd === null || (requestedProjectId === undefined && inheritedProjectId === null && session?.cwd === cwd)
@@ -120,7 +130,30 @@ export function DraftChat({
       : (requestedProjectId ?? (session?.cwd === cwd ? (inheritedProjectId ?? undefined) : undefined))
   // Local input exists before ACP does; this detached view never enters the client store.
   const pendingComposer = useMemo(() => createSession(DRAFT_SESSION_ID, cwd ?? ""), [cwd])
+  const [submittingImageId, setSubmittingImageId] = useState<string | null>(null)
+  const imageSession = useSession(submittingImageId)
+  const [pendingImagePrompt, setPendingImagePrompt] = useState<{
+    cwd: string | null
+    requestedProjectId: string | undefined
+    session: Session
+  } | null>(null)
+  const submittedSession = imageSession ?? session
+  const conversation =
+    submittedSession && submittedSession.items.length > 0
+      ? submittedSession
+      : pendingImagePrompt !== null &&
+          pendingImagePrompt.requestedProjectId === requestedProjectId &&
+          (pendingImagePrompt.cwd === null || pendingImagePrompt.cwd === cwd)
+        ? pendingImagePrompt.session
+        : null
   const [preparing, setPreparing] = useState(true)
+  const imageSource = owner === "main" && ownedDraft && session?.attached ? session : null
+  const prepareImageDraft = useImageDraft(
+    imageSource,
+    quickChat,
+    projectId,
+    inputMode?.mode === "image" && !preparing && !inputDisabled
+  )
   const [lastSession, setLastSession] = useState(session)
   if (session !== null && session !== lastSession) setLastSession(session)
   // The owner can retire the previous draft before its replacement reply reaches this window.
@@ -134,7 +167,6 @@ export function DraftChat({
   currentId.current = id
   const mounted = useRef(false)
   const preparation = useRef<Promise<string | null> | null>(null)
-  const preparedMode = useRef<"chat" | "image">("chat")
   const context = useRef({ owner, cwd, projectId, inputDisabled })
   context.current = { owner, cwd, projectId, inputDisabled }
   const adoptDraft = useCallback((next: string) => {
@@ -197,7 +229,6 @@ export function DraftChat({
         "chat",
         projectId
       )
-      preparedMode.current = "chat"
       adoptDraft(next)
       if (!mounted.current) return next
       if (active && cwd !== null && cwd !== directory) callbacks.current.onCwdChange(directory, projectId)
@@ -225,54 +256,62 @@ export function DraftChat({
     }
   }, [owner, cwd, projectId, quickChat, providerRevision, providerSnapshot?.status, model, adoptDraft])
 
-  const send = async (
-    prompt: acp.ContentBlock[],
-    accept?: (receipt: string) => void,
-    options?: PromptOptions
-  ): Promise<void> => {
-    let target: string | null
+  const assertCurrentDraft = () => {
+    if (
+      !mounted.current ||
+      context.current.owner !== owner ||
+      context.current.projectId !== projectId ||
+      (cwd !== null && context.current.cwd !== cwd)
+    )
+      throw new Error("The draft changed before the message was sent")
+  }
+
+  const prepareTarget = async (mode: "chat" | "image"): Promise<{ target: string; source: string }> => {
     // Follow preparation retries, but never send into a different project or abandoned surface.
     for (;;) {
       const pending = preparation.current
       if (pending === null) throw new Error("The draft session has not started preparing")
+      let target: string | null
       try {
         target = await pending
       } catch (failure) {
         if (mounted.current && pending !== preparation.current) continue
         throw failure
       }
-      if (
-        !mounted.current ||
-        context.current.owner !== owner ||
-        context.current.projectId !== projectId ||
-        (cwd !== null && context.current.cwd !== cwd)
-      )
-        throw new Error("The draft changed before the message was sent")
+      assertCurrentDraft()
       if (pending !== preparation.current) continue
       if (target === null) throw new Error("The draft session preparation was cancelled")
-      const mode = inputMode?.mode ?? "chat"
-      if (preparedMode.current !== mode) {
-        // UI switches stay local; bind tools only for the mode being sent.
-        const next = client
-          .prepareDraft(owner, quickChat ? undefined : client.session(target).cwd, null, false, mode, projectId)
-          .then((id) => {
-            preparedMode.current = mode
-            adoptDraft(id)
-            return id
-          })
-        preparation.current = next
-        try {
-          await next
-        } catch (failure) {
-          if (preparation.current === next) preparation.current = pending
-          throw failure
-        }
+      if (mode === "chat") return { target, source: target }
+      const chat = client.session(target)
+      const image = await prepareImageDraft(chat, quickChat, projectId)
+      assertCurrentDraft()
+      if (pending !== preparation.current || client.state.sessions[target]?.configOptions !== chat.configOptions)
         continue
-      }
-      break
+      if (!client.state.drafts[image] || client.state.draftSessions[target] !== owner)
+        throw new Error("The image draft changed before the message was sent")
+      return { target: image, source: target }
     }
-    onSendingChange(target, true)
+  }
+
+  const send = async (
+    prompt: acp.ContentBlock[],
+    accept?: (receipt: string) => void,
+    options?: PromptOptions
+  ): Promise<void> => {
+    const mode = inputMode?.mode ?? "chat"
+    // Only the rendered timeline sees this echo. The client takes over once it dispatches the prompt.
+    if (mode === "image")
+      setPendingImagePrompt({
+        cwd,
+        requestedProjectId,
+        session: addPrompt({ ...pendingComposer, cwd: session?.cwd ?? pendingComposer.cwd }, options?.display ?? prompt)
+      })
+    let submission: Awaited<ReturnType<typeof prepareTarget>> | null = null
     try {
+      submission = await prepareTarget(mode)
+      const { target } = submission
+      if (mode === "image") setSubmittingImageId(target)
+      onSendingChange(target, true)
       const context =
         folder && !sameChatDirectory(folder.cwd, folder.path)
           ? { ...options, meta: { ...options?.meta, workspaceFolder: folder.path } }
@@ -285,9 +324,31 @@ export function DraftChat({
       if (collectionId !== undefined)
         reportCollection(dispatchCollection({ type: "add", collectionId, sessionId: target }))
     } finally {
-      // On failure, keep the input and let native draft ownership decide the view:
-      // a request dispatched without a receipt may already have started a turn.
-      onSendingChange(target, false)
+      if (submission !== null) {
+        const { target, source } = submission
+        const submittedImage = client.state.sessions[target]
+        // A dispatched request can materialize its session even when acceptance fails.
+        if (target !== source && submittedImage && !client.state.drafts[target]) {
+          if (mounted.current && currentId.current === source) {
+            if (submittedImage.attached)
+              void client
+                .open(target, submittedImage.cwd, owner)
+                .catch((error: unknown) => reportActionError("chat/image-draft/open", error))
+            adoptDraft(target)
+          }
+          if (client.state.draftSessions[source] === owner)
+            void adoptConversationTerminals(source, target)
+              .then(async () => {
+                if (client.state.draftSessions[source] === owner) await client.delete(source)
+              })
+              .catch((error: unknown) => reportActionError("chat/image-draft/retire", error))
+        }
+        onSendingChange(target, false)
+      }
+      if (mode === "image") {
+        setSubmittingImageId(null)
+        setPendingImagePrompt(null)
+      }
     }
   }
   const picker = (
@@ -329,10 +390,10 @@ export function DraftChat({
             onNewProject={onNewProject}
           />
         </ChatHeader>
-        {owner === "main" && (!session || session.items.length === 0) && <MainInputModeSwitch />}
-        {session && session.items.length > 0 ? (
-          <ChatDirectoryContext value={session.cwd}>
-            <ConversationBody session={session} timeline={timeline} />
+        {owner === "main" && conversation === null && <MainInputModeSwitch />}
+        {conversation ? (
+          <ChatDirectoryContext value={conversation.cwd}>
+            <ConversationBody session={conversation} timeline={timeline} />
           </ChatDirectoryContext>
         ) : (
           <ChatWelcome cwd={cwd} />
