@@ -772,7 +772,7 @@
     "copyPath": "Copy path",
     "copyRelativePath": "Copy relative path",
     "moveTo": "Move to…",
-    "reveal": "Reveal in file manager",
+    "reveal": "Open in folder",
     "importFiles": "Import files",
     "importFolder": "Import folder",
     "open": "Open",

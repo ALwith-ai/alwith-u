@@ -1225,7 +1225,7 @@ test("the Windows tree reveal menu sends a Shell path instead of a verbatim path
   render(<Surface cwd={root} />)
   fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
   fireEvent.contextMenu(await screen.findByRole("treeitem", { name: "专项分析" }))
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Reveal in file manager" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Open in folder" }))
   await waitFor(() =>
     expect(reveal).toHaveBeenCalledExactlyOnceWith(String.raw`C:\Users\finture\YUP Drive\我的空间\项目\专项分析`)
   )

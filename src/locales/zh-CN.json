@@ -772,7 +772,7 @@
     "copyPath": "复制路径",
     "copyRelativePath": "复制相对路径",
     "moveTo": "移动到…",
-    "reveal": "在文件管理器中显示",
+    "reveal": "在文件夹中打开",
     "importFiles": "导入文件",
     "importFolder": "导入文件夹",
     "open": "打开",
