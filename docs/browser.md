@@ -9,7 +9,8 @@ repository.
 - The CEF runtime and the bindings to the CEF build it needs are the npm packages
   `@nyssance/tauri-runtime-cef` and `@nyssance/cef-rs`, which `bun install` puts in `node_modules`;
   `src-tauri/Cargo.toml` patches the crates from there under `[patch.crates-io]`. Nothing else is
-  needed to build. To take a newer runtime and bindings, move both to the same exact version.
+  needed to build. Cargo rejects bindings the runtime was not built for, so a newer runtime and its
+  bindings are taken together.
 - The patched `tauri` crate is vendored in `src-tauri/patches/tauri`; `PATCH.md` there says what it
   changes and when it can go.
 - `tauri-plugin-hasgard` comes from crates.io.
