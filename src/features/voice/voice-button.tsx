@@ -233,7 +233,7 @@ function EnabledVoiceButton({
             </PromptInputButton>
           }
         />
-        <TooltipContent>{label}</TooltipContent>
+        <TooltipContent data-device-rounded-overlay>{label}</TooltipContent>
       </Tooltip>
       {(busy || phase === "starting" || phase === "recording" || phase === "finishing") && (
         <PromptInputButton

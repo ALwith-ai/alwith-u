@@ -1,4 +1,4 @@
-import { appendComposerDraft, updateDraftAttachments } from "@alwith/module-chat/conversation"
+import { appendComposerDraft } from "@alwith/module-chat/conversation"
 import { DetachedPaneGrip } from "@alwith/module-desktop-shell/react"
 import { DevicePanel } from "@alwith/module-device/preview"
 import { deviceBridge, openCaptureWindow } from "@alwith/module-device/tauri"
@@ -22,12 +22,14 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
+import { PointRemarkInput } from "@/features/pointing/point-remark-input"
 import { useWorkspace } from "@/features/workspace/context"
 import { PanelControlsContext } from "@/features/workspace/panel-controls-context"
 import { PreviewPaneContext } from "@/features/workspace/preview-pane-context"
+import { client } from "@/lib/client"
 
 import { devicePresentation } from "./presentation"
-import { deviceSelections, sendDeviceRemark } from "./window-routing"
+import { addDeviceCapture, deviceSelections, sendDetachedDeviceRemark, sendDeviceRemark } from "./window-routing"
 
 /** Keep device controls behind a compact workspace overflow menu. */
 export function DeviceWorkspaceMenu({ children }: { children?: ReactNode }) {
@@ -173,26 +175,21 @@ export function DeviceWorkspacePane({
           if (detached) await emitTo("main", "device-window-context", { sessionId, text })
           else appendComposerDraft(sessionId, text)
         }}
-        onRemark={async ({ text, context }) => {
-          if (detached) await emitTo("main", "device-window-remark", { sessionId, text, context })
-          else await sendDeviceRemark(sessionId, text, context)
-        }}
+        onRemark={(remark) =>
+          detached ? sendDetachedDeviceRemark(sessionId, remark) : sendDeviceRemark(sessionId, remark)
+        }
+        renderRemarkInput={(input) => (
+          <PointRemarkInput
+            {...input}
+            cwd={async () =>
+              client.state.sessions[sessionId]?.cwd ?? (await client.refreshProjectContext(true)).chatDirectory
+            }
+          />
+        )}
         onAddCapture={async (capture, url) => {
           if (detached) {
-            await emitTo("main", "device-window-context", {
-              sessionId,
-              text: `Device capture: ${capture.name}\n${capture.path}`,
-              capture,
-              url
-            })
-            return
-          }
-          appendComposerDraft(sessionId, `Device capture: ${capture.name}\n${capture.path}`)
-          if (capture.kind === "image")
-            updateDraftAttachments(sessionId, (attachments) => [
-              ...attachments,
-              { id: crypto.randomUUID(), type: "file", mediaType: "image/png", filename: capture.name, url }
-            ])
+            await emitTo("main", "device-window-capture", { sessionId, capture, url })
+          } else addDeviceCapture(sessionId, capture, url)
         }}
         platform={platform() === "windows" ? "android" : "ios"}
         language={i18n.language}

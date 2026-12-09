@@ -14,6 +14,17 @@
 @source "../node_modules/@alwith/module-device/dist";
 @source "../node_modules/@nyssance/shadcn/dist/vega";
 
+[data-point-button][aria-pressed="true"] {
+  color: var(--switch-checked);
+  background-color: color-mix(in oklab, var(--switch-checked) 15%, transparent);
+}
+
+@media (hover: hover) {
+  [data-point-button][aria-pressed="true"]:hover {
+    background-color: color-mix(in oklab, var(--switch-checked) 20%, transparent);
+  }
+}
+
 /* Isolate technical notation from the interface direction. */
 [data-slot="kbd"],
 [data-slot="kbd-group"],

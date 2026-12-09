@@ -1072,7 +1072,7 @@
     "panel": {
       "title": "iOS Simulator",
       "open": "Simulator",
-      "close": "Hide simulator",
+      "close": "Simulator",
       "detach": "Move to new window",
       "dock": "Return to main window"
     }

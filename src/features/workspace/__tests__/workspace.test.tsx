@@ -1,4 +1,7 @@
-import { projectContext } from "@alwith/module-chat/testing"
+import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
+
+import { CodexClient } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort, projectContext } from "@alwith/module-chat/testing"
 import {
   type DesktopCanvas,
   DesktopCanvasContext as CanvasContext,
@@ -8,6 +11,7 @@ import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { TextEditorProps } from "@alwith/module-editor"
 import { type FsAdapter, normalizePath, type WriteOptions } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
+import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { error as logError } from "@tauri-apps/plugin-log"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -15,15 +19,18 @@ import { type ReactNode, StrictMode, useLayoutEffect, useState } from "react"
 import { toast } from "sonner"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
+import { ErrorBoundary } from "@/components/error-boundary"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Composer } from "@/features/chat/__tests__/timeline-host"
 import { ChatHeader } from "@/features/chat/chat-header"
 import type { FolderChatTarget } from "@/features/chat/folder-chat"
 import { drive } from "@/features/drive/controller"
 import { openGuideWindow } from "@/features/guide/guide-window"
+import { MainSidebarLayout } from "@/features/layout/components/main-sidebar-layout"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 
-import { useWorkspace, WorkspaceBrowserEntryContext, WorkspaceHeaderContext } from "../context"
+import { useWorkspace, WorkspaceBrowserEntryContext, WorkspaceHeaderContext, WorkspaceSessionContext } from "../context"
 import { FileWorkspace } from "../file-workspace"
 import { PreviewPaneContext } from "../preview-pane-context"
 
@@ -43,7 +50,10 @@ vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
     return Promise.resolve()
   }
 }))
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+vi.mock("@/components/theme-provider", () => ({
+  ThemeProvider: ({ children }: { children: ReactNode }) => children,
+  useTheme: () => ({ resolvedTheme: "light" })
+}))
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: native.invoke,
   isTauri: () => native.nativeMode,
@@ -539,6 +549,88 @@ function NavigationProbe() {
     </>
   )
 }
+
+test("the simulator stays open when a chat sends with the embedded browser enabled", async () => {
+  vi.stubGlobal("ReadableStream", ReadableStream)
+  vi.stubGlobal("TransformStream", TransformStream)
+  vi.stubGlobal("WritableStream", WritableStream)
+  vi.stubGlobal("__TAURI_OS_PLUGIN_INTERNALS__", { platform: "macos" })
+  mockWindows("main")
+  mockIPC(
+    (command) => {
+      if (command === "plugin:app|identifier") return "ai.alwith.u.contract-test"
+      if (command === "plugin:window|is_fullscreen") return false
+      throw Error(`Unexpected desktop shell command: ${command}`)
+    },
+    { shouldMockEvents: true }
+  )
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const chat = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const previous = client.state
+  const unsubscribe = chat.store.subscribe((state) => client.store.setState(state))
+  const host: (...args: unknown[]) => unknown = required(native.invoke.getMockImplementation())
+  native.nativeMode = true
+  native.invoke.mockImplementation((command: string, ...args: unknown[]) => {
+    if (command === "runtime_capabilities") return Promise.resolve({ backend: "cef", embeddedBrowser: true })
+    if (command === "device_window_find") return Promise.resolve(null)
+    if (
+      command === "plugin:alwith-device|list" ||
+      command === "plugin:alwith-device|capture_list" ||
+      command === "plugin:alwith-device|attachments"
+    )
+      return Promise.resolve([])
+    return host(command, ...args)
+  })
+  vi.spyOn(client, "prompt").mockImplementation((...args) => chat.prompt(...args))
+  const consoleError = console.error
+  const errors = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    // Fail on React's first warning so an unfixed effect loop cannot keep rendering during the test.
+    if (String(args[0]).includes("Maximum update depth exceeded")) throw Error(String(args[0]))
+    consoleError(...args)
+  })
+  const caught = vi.fn()
+  try {
+    await chat.connect()
+    const sessionId = await chat.newSession("/a", null, "main")
+    const message = "Check how pointing works in the simulator"
+    render(
+      <ErrorBoundary>
+        <MainSidebarLayout
+          initialPinned={false}
+          screen="main"
+          sidebar={null}
+          leading={null}
+          main={
+            <WorkspaceSessionContext.Provider value={sessionId}>
+              <Surface cwd="/a">
+                <Composer session={chat.session(sessionId)} />
+              </Surface>
+            </WorkspaceSessionContext.Provider>
+          }
+        />
+      </ErrorBoundary>,
+      { onCaughtError: caught }
+    )
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }))
+    expect(await screen.findByRole("menuitem", { name: "Open the embedded browser" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("menuitem", { name: "Simulator" }))
+    await waitFor(() => expect(document.querySelector("[data-device-workspace]")).toBeInTheDocument())
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: message } })
+    fireEvent.click(screen.getByRole("button", { name: "Send" }))
+    await waitFor(() => expect(fake.prompts).toEqual([expect.objectContaining({ sessionId, text: message })]))
+    expect(document.querySelector("[data-device-workspace]")).toBeInTheDocument()
+    expect(caught).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+  } finally {
+    cleanup()
+    unsubscribe()
+    chat.disconnect()
+    client.store.setState(previous, true)
+    clearMocks()
+  }
+})
 
 test("a chat link opens an outside tab while preserving the project tree selection", async () => {
   const errors = vi.spyOn(toast, "error")

@@ -32,6 +32,8 @@ vi.mock("@/features/device/window-routing", () => ({
   deviceSelections: new Map<string, string>(),
   sendDeviceRemark: vi.fn()
 }))
+vi.mock("@/features/pointing/point-remark-input", () => ({ PointRemarkInput: () => null }))
+vi.mock("@/lib/client", () => ({ client: {} }))
 vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }))
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }))

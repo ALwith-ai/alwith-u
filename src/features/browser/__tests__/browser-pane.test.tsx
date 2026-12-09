@@ -69,6 +69,7 @@ test("navigation within a tab keeps its pointing overlay and toolbar toggle", as
   render(<BrowserPane {...props} request={{ id: "point-1", url: "https://example.com" }} />)
   const toggle = screen.getByRole("button", { name: "指给 AI 看" })
   await waitFor(() => expect(toggle).toBeEnabled())
+  expect(toggle).toHaveAttribute("data-point-button")
   fireEvent.click(toggle)
   const remark = await screen.findByRole("textbox", { name: "批注" })
   expect(toggle).toHaveAttribute("aria-pressed", "true")

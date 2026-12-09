@@ -1,13 +1,9 @@
-import { type DraftPort, RevisionDraft } from "@alwith/module-voice/chat"
 import { invoke } from "@tauri-apps/api/core"
-import { ArrowUp, Loader2Icon } from "lucide-react"
-import { type CSSProperties, type PointerEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { VoiceButton } from "@/features/voice/voice-button"
+import { PointRemarkInput } from "@/features/pointing/point-remark-input"
 import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { client } from "@/lib/client"
 
@@ -33,88 +29,6 @@ interface Gesture {
 
 async function remarkDirectory() {
   return useBrowserQuickChat.getState().cwd ?? (await client.refreshProjectContext(true)).chatDirectory
-}
-
-function RemarkInput({
-  style,
-  sending,
-  onSend
-}: {
-  style: CSSProperties
-  sending: boolean
-  onSend: (text: string) => void
-}) {
-  const { t } = useTranslation()
-  const target = useId()
-  const input = useRef<HTMLInputElement>(null)
-  const cancelVoice = useRef<(() => void) | null>(null)
-  const [revision] = useState(() => new RevisionDraft(target, "", [0, 0]))
-  const [text, setText] = useState("")
-  const nextSelection = useRef<readonly [number, number] | null>(null)
-  const [draft] = useState<DraftPort>(() => ({
-    read: () => revision.read(),
-    compareAndSet: (expected, value, selection) => {
-      const updated = revision.compareAndSet(expected, value, selection)
-      if (updated) {
-        nextSelection.current = selection
-        setText(value)
-      }
-      return updated
-    }
-  }))
-  useLayoutEffect(() => {
-    const selection = nextSelection.current
-    nextSelection.current = null
-    if (selection) input.current?.setSelectionRange(...selection)
-  }, [text])
-
-  return (
-    <form
-      className="absolute flex items-center gap-1 rounded-full border bg-popover p-1 shadow-lg"
-      style={style}
-      onSubmit={(event) => {
-        event.preventDefault()
-        const words = revision.read().text.trim()
-        if (sending || words === "") return
-        cancelVoice.current?.()
-        onSend(words)
-      }}
-    >
-      <Input
-        ref={input}
-        autoFocus
-        value={text}
-        disabled={sending}
-        aria-label={t("browser.pointSay")}
-        placeholder={t("browser.pointSay")}
-        onChange={({ currentTarget }) => {
-          const { value, selectionStart, selectionEnd } = currentTarget
-          revision.edit(value, [selectionStart ?? value.length, selectionEnd ?? value.length])
-          setText(value)
-        }}
-        onSelect={({ currentTarget }) => {
-          const { value, selectionStart, selectionEnd } = currentTarget
-          const current = revision.read()
-          if (current.text !== value || selectionStart === null || selectionEnd === null) return
-          if (current.selection[0] !== selectionStart || current.selection[1] !== selectionEnd) {
-            revision.edit(value, [selectionStart, selectionEnd])
-          }
-        }}
-        className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
-      />
-      <VoiceButton draft={draft} cwd={remarkDirectory} enabled={!sending} cancelRef={cancelVoice} dictationOnly />
-      <Button
-        type="submit"
-        size="icon-sm"
-        className="rounded-full"
-        aria-label={t("browser.pointSend")}
-        aria-busy={sending}
-        disabled={sending || text.trim() === ""}
-      >
-        {sending ? <Loader2Icon className="animate-spin" /> : <ArrowUp />}
-      </Button>
-    </form>
-  )
 }
 
 /**
@@ -418,8 +332,12 @@ export function PagePointer({
         />
       )}
       {chosen && place && (
-        <RemarkInput
+        <PointRemarkInput
           key={chosen.revision}
+          className="absolute"
+          say={t("browser.pointSay")}
+          send={t("browser.pointSend")}
+          cwd={remarkDirectory}
           style={{
             left: `${place.left * 100}%`,
             top: `calc(${place.top * 100}% + 8px)`,

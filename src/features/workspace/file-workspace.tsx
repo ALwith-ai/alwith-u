@@ -1056,6 +1056,12 @@ export function FileWorkspace({
     },
     [ensure]
   )
+  // The simulator registers its detach action with the main layout using this callback.
+  const closeToolPane = useCallback(() => {
+    setVisible(false)
+    setViewMode(false)
+    setPane("files")
+  }, [])
   const openPane = useCallback(
     (next: WorkspacePane): void => {
       if (next === "terminal" && (!isTauri() || paneSessionId === null)) return
@@ -1217,38 +1223,16 @@ export function FileWorkspace({
         chat={children}
         preview={
           pane === "board" && cwd !== null ? (
-            <BoardPane
-              cwd={cwd}
-              file={boardFile}
-              sessionId={paneSessionId}
-              onClose={() => {
-                setVisible(false)
-                setViewMode(false)
-                setPane("files")
-              }}
-            />
+            <BoardPane cwd={cwd} file={boardFile} sessionId={paneSessionId} onClose={closeToolPane} />
           ) : pane === "terminal" && paneSessionId !== null ? (
-            <TerminalWorkspacePane
-              key={paneSessionId}
-              sessionId={paneSessionId}
-              cwd={cwd}
-              onClose={() => {
-                setVisible(false)
-                setViewMode(false)
-                setPane("files")
-              }}
-            />
+            <TerminalWorkspacePane key={paneSessionId} sessionId={paneSessionId} cwd={cwd} onClose={closeToolPane} />
           ) : pane === "simulator" && paneSessionId !== null ? (
             <DeviceWorkspacePane
               key={paneSessionId}
               sessionId={paneSessionId}
               maximized={viewMode}
               onMaximize={() => setViewMode((value) => !value)}
-              onClose={() => {
-                setVisible(false)
-                setViewMode(false)
-                setPane("files")
-              }}
+              onClose={closeToolPane}
             />
           ) : (
             workspace && (

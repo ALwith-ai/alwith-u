@@ -1072,7 +1072,7 @@
     "panel": {
       "title": "iOS 模拟器",
       "open": "模拟器",
-      "close": "隐藏模拟器",
+      "close": "模拟器",
       "detach": "移到独立窗口",
       "dock": "收回主窗口"
     }
