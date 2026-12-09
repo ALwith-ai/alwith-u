@@ -670,20 +670,20 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   const main = (() => {
     // The engine starts in the background; the home screen is there from the first frame, as
     // in Desktop and the official app. Only a failed or dropped connection says so, inline.
-    const connectionNotice =
-      connection === "failed" || connection === "disconnected" ? (
-        <div className="mx-auto w-full max-w-3xl px-6 pt-12">
-          <Alert variant="destructive">
-            <AlertTitle>{connection === "failed" ? t("connection.failed") : t("connection.disconnected")}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center gap-2">
-              {connectionError !== null && <span className="font-mono">{connectionError}</span>}
-              <Button size="sm" variant="outline" onClick={() => void connect()}>
-                {t("connection.reconnect")}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : null
+    const offline = connection === "failed" || connection === "disconnected"
+    const connectionNotice = offline ? (
+      <div className="mx-auto w-full max-w-3xl px-6 pt-12">
+        <Alert variant="destructive">
+          <AlertTitle>{connection === "failed" ? t("connection.failed") : t("connection.disconnected")}</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            {connectionError !== null && <span className="font-mono">{connectionError}</span>}
+            <Button size="sm" variant="outline" onClick={() => void connect()}>
+              {t("connection.reconnect")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    ) : null
     if (view === "story") return <StoryPage />
     // Keyed: the thread and the composer keep per-session state (draft, scroll memory) and start fresh per session.
     const moveToWindow = (): void => {
@@ -715,9 +715,16 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     if (session !== null && !draftSessions[session.id] && submittingDraftId !== session.id)
       return (
         <>
-          {restoreError?.sessionId === session.id && !session.attached && !session.restoring && (
+          {/* A dropped connection is said where the user is, with the way back; so is a conversation that did not restore. */}
+          {(offline || (restoreError?.sessionId === session.id && !session.attached && !session.restoring)) && (
             <div className="flex items-center justify-between gap-2 px-4 py-2 text-sm" role="status">
-              <span>{restoreError.message}</span>
+              <span className="min-w-0 truncate">
+                {offline
+                  ? [connection === "failed" ? t("connection.failed") : t("connection.disconnected"), connectionError]
+                      .filter(Boolean)
+                      .join(": ")
+                  : restoreError?.message}
+              </span>
               <Button variant="outline" size="sm" onClick={() => void connect()}>
                 {t("connection.reconnect")}
               </Button>
