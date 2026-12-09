@@ -101,7 +101,9 @@ these are CI's gates and match ALwith Desktop's (`bun lint`, knip for dead
 code). `bun fmt` before committing; formatting is not a gate. Run
 `bun run test:live` (uses the user's Codex login) when touching the protocol or
 turn lifecycle. In `src-tauri` when touching Rust: `cargo fmt`, `cargo clippy
---all-targets`, `cargo test --lib` (rustfmt.toml is Desktop's).
+--all-targets`, `cargo test --lib` (rustfmt.toml is Desktop's). Stable toolchain
+only: never pass `+nightly` or any other `+<toolchain>` to `cargo` or `rustfmt`
+(see "Rust formatting: stable only, never nightly").
 
 ## Never bump a minor or major version on your own
 
@@ -235,4 +237,5 @@ Origin: explicit user instruction following stale Storybook catalog verification
 
 - Format Rust with stable `cargo fmt` only. `rustfmt.toml` keeps options that only nightly applies; on stable they are ignored with a warning, which is known and accepted.
 - Never run `cargo +nightly`, `rustfmt +nightly` or `rustup toolchain install nightly`, and never install a nightly toolchain to make those warnings go away.
-- Origin: user instruction (2026-07-25 in alwith-desktop; repeated here 2026-11-25 after a session auto-installed nightly through `cargo +nightly fmt`).
+- The nightly-only options in `rustfmt.toml` are not a reason to do anything: do not check, apply or edit them. A `+<toolchain>` argument makes rustup install that toolchain when it is missing, so none is ever passed.
+- Origin: user instruction (2026-07-25 in alwith-desktop; repeated here 2026-11-25 after a session auto-installed nightly through `cargo +nightly fmt`; repeated again 2026-12-09 after `rustfmt +nightly --check` did the same).
