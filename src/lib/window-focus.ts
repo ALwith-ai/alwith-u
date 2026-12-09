@@ -20,3 +20,10 @@ export function useWindowFocus(): boolean {
   }, [])
   return focused
 }
+
+/** This window's focus as a port, for code that is handed a focus source instead of calling a hook. */
+export const windowFocus = {
+  current: (): Promise<boolean> => getCurrentWebviewWindow().isFocused(),
+  subscribe: (listener: (focused: boolean) => void): Promise<() => void> =>
+    getCurrentWebviewWindow().onFocusChanged(({ payload }) => listener(payload))
+}

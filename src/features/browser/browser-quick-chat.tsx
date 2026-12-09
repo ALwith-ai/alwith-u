@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { ChatBranchProvider } from "@/features/chat/chat-branches"
 import { useChatHost, useTimelineSlots } from "@/features/chat/chat-host"
 import { ChatComposer } from "@/features/chat/composer"
 import { MainInputModeProvider } from "@/features/chat/composer/input-mode"
@@ -15,9 +14,7 @@ import { FilePreviewModal } from "@/features/chat/dialogs/file-preview-modal"
 import { ChatDirectoryContext } from "@/features/chat/file-actions"
 import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
-import { useReadVisibleSession } from "@/lib/use-read-visible-session"
 import { cn } from "@/lib/utils"
-import { useWindowFocus } from "@/lib/window-focus"
 
 import {
   nearestQuickChatCorner,
@@ -34,35 +31,37 @@ import "./browser-quick-chat.css"
 
 const BrowserConversation = memo(function BrowserConversation({
   session,
-  disabled
+  disabled,
+  visible
 }: {
   session: Session
   disabled: boolean
+  /** The panel is open in the tab in front; a finished answer is read only then. */
+  visible: boolean
 }) {
   const { t } = useTranslation()
   const host = useChatHost(session.id)
   const timeline = useTimelineSlots(session.readOnly ? undefined : session.id)
   return (
     <MainInputModeProvider sessionId={session.id} draft={false}>
-      <ChatBranchProvider session={session}>
-        <ChatDirectoryContext value={session.cwd}>
-          <ConversationView
-            session={session}
-            client={client}
-            host={host}
-            timeline={timeline}
-            search={false}
-            welcome={
-              <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                {t("browser.quickChat.welcome")}
-              </div>
-            }
-            composer={<ChatComposer session={session} inputDisabled={disabled} />}
-          >
-            <FilePreviewModal />
-          </ConversationView>
-        </ChatDirectoryContext>
-      </ChatBranchProvider>
+      <ChatDirectoryContext value={session.cwd}>
+        <ConversationView
+          session={session}
+          visible={visible}
+          client={client}
+          host={host}
+          timeline={timeline}
+          search={false}
+          welcome={
+            <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+              {t("browser.quickChat.welcome")}
+            </div>
+          }
+          composer={<ChatComposer session={session} inputDisabled={disabled} />}
+        >
+          <FilePreviewModal />
+        </ConversationView>
+      </ChatDirectoryContext>
     </MainInputModeProvider>
   )
 })
@@ -87,8 +86,6 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
   const session = useSession(state.sessionId)
   const connection = useApp((s) => s.connection)
   const record = useApp((s) => (state.sessionId === null ? undefined : s.runStates[state.sessionId]))
-  const focused = useWindowFocus()
-  useReadVisibleSession(state.sessionId, active && state.expanded && focused)
   const root = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -563,7 +560,11 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
             )}
             <div className="min-h-0 flex-1 overflow-hidden rounded-b-3xl" aria-busy={busy}>
               {session ? (
-                <BrowserConversation session={session} disabled={busy || error !== null || connection !== "ready"} />
+                <BrowserConversation
+                  session={session}
+                  disabled={busy || error !== null || connection !== "ready"}
+                  visible={active && state.expanded}
+                />
               ) : busy ? (
                 <div className="grid h-full place-items-center">
                   <Spinner />

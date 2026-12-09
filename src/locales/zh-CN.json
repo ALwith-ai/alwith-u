@@ -155,12 +155,6 @@
       "unsupported": "暂不支持预览此文件类型或大小。可以用系统应用打开，或在文件管理器中查看。"
     },
     "stopped": "会话已终止",
-    "branches": {
-      "creating": "正在创建分支会话…",
-      "create": "创建聊天分支",
-      "continuedFrom": "从原聊天继续",
-      "sourceUnavailable": "原会话不可用"
-    },
     "project": {
       "chatCount_one": "{{count}} 个会话",
       "chatCount_other": "{{count}} 个会话",
@@ -182,8 +176,7 @@
     "readOnly": {
       "title": "已在另一个应用中打开",
       "description": "请先在那边关闭会话，才能在这里继续。",
-      "retry": "重试",
-      "fork": "创建聊天分叉"
+      "retry": "重试"
     },
     "detached": "这个聊天尚未打开。打开后可继续上次的对话。",
     "working": "工作中",
@@ -1447,14 +1440,6 @@
     "bareCaption": "无需 ALwith 账号，独立使用与定制。",
     "location": "项目位置",
     "chooseLocation": "选择新项目路径"
-  },
-  "undo": {
-    "undo": "撤销修改",
-    "reapply": "重新应用",
-    "working": "处理中…",
-    "unsupported": "这些修改缺少完整的可撤销文本补丁，或超出了支持范围。",
-    "busy": "请等待当前会话结束后再操作。",
-    "failed": "已处理 {{count}} 批修改，其余未执行：{{detail}}"
   },
   "device": {
     "panel": {

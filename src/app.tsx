@@ -744,6 +744,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
               />
             }
             onSelectSession={select}
+            visible={view === "chat"}
             onOpenWindow={moveToWindow}
             onNewChat={newProjectChat}
             onDeleted={deleted}

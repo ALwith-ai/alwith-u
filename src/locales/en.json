@@ -155,12 +155,6 @@
       "unsupported": "This file type or size cannot be previewed here. Open it with a system app or show it in the file manager."
     },
     "stopped": "Session stopped",
-    "branches": {
-      "creating": "Creating chat branch…",
-      "create": "Create chat branch",
-      "continuedFrom": "Continue from original chat",
-      "sourceUnavailable": "Original chat unavailable"
-    },
     "project": {
       "chatCount_one": "{{count}} chat",
       "chatCount_other": "{{count}} chats",
@@ -182,8 +176,7 @@
     "readOnly": {
       "title": "Open in another app",
       "description": "Close the conversation there before continuing here.",
-      "retry": "Retry",
-      "fork": "Branch chat"
+      "retry": "Retry"
     },
     "detached": "This chat is not open. Open it to continue your previous conversation.",
     "working": "Working",
@@ -1447,14 +1440,6 @@
     "bareCaption": "Use and customize your app independently, without an ALwith account.",
     "location": "Project location",
     "chooseLocation": "Choose a new project path"
-  },
-  "undo": {
-    "undo": "Undo",
-    "reapply": "Reapply",
-    "working": "Working…",
-    "unsupported": "These edits lack complete reversible text patches or exceed the supported limits.",
-    "busy": "Wait for this conversation to finish before changing files.",
-    "failed": "Applied {{count}} batches. Remaining batches were not applied: {{detail}}"
   },
   "device": {
     "panel": {

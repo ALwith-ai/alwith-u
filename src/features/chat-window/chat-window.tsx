@@ -35,10 +35,8 @@ import {
 import { client, useApp, useSession } from "@/lib/client"
 import type { Preferences } from "@/lib/preferences"
 import { useProviders } from "@/lib/use-providers"
-import { useReadVisibleSession } from "@/lib/use-read-visible-session"
 import { useSurfaceOperation } from "@/lib/use-surface-operation"
 import { cn } from "@/lib/utils"
-import { useWindowFocus } from "@/lib/window-focus"
 import { openSettingsWindow } from "@/lib/window-manager"
 
 import { openChatWindowFile } from "./file-links"
@@ -86,7 +84,6 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
   // DraftChat receives the reply that binds the replacement to this surface.
   const replacingDraft = session === null && Object.values(draftSessions).includes("chat")
   const surfaceRevision = useRef(0)
-  const focused = useWindowFocus()
   const providers = useProviders()
   const { busy, operation } = useSurfaceOperation()
   const transparent = useStore(chatWindowTransparency, (state) => state.transparent)
@@ -394,8 +391,6 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     }
   }, [selectedId, ready, contentMounted])
 
-  useReadVisibleSession(selectedId, focused && ready && contentMounted, acknowledgeInMain)
-
   useEffect(() => {
     const keydown = (event: KeyboardEvent): void => {
       // Dialogs and IME own Escape first; a plain Escape dismisses the window.
@@ -497,6 +492,8 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
                 onNewProject={newProject}
                 onReturnToMain={returnToMain}
                 onSelectSession={selectSession}
+                visible={ready && contentMounted}
+                acknowledgeRead={acknowledgeInMain}
                 onDeleted={deleted}
               />
             ) : null)}

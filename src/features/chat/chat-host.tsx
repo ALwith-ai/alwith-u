@@ -1,8 +1,8 @@
-import { codexTurnId } from "@alwith/module-chat/client"
 import { commands as chatCommands } from "@alwith/module-chat/commands"
 import { type ConversationHost, ConversationProvider, type TimelineSlots } from "@alwith/module-chat/conversation"
 import type { NavigationRailAudio, TimelineViewportProps } from "@alwith/module-chat/session-timeline"
-import { type ComponentProps, type ReactNode, useMemo } from "react"
+import { commands as fsCommands, events as fsEvents } from "@alwith/module-fs/commands"
+import { type ReactNode, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { useStore } from "zustand"
 
@@ -11,11 +11,11 @@ import { useTheme } from "@/components/theme-provider"
 import { computerActionKey, privateComputerAction } from "@/features/computer/action-label"
 import { skillIconSrc } from "@/features/plugins/skill-icon"
 import { reportActionError } from "@/lib/background-errors"
-import { client } from "@/lib/client"
+import { client, markRead } from "@/lib/client"
 import { turnRetryNotice } from "@/lib/turn-retry"
+import { windowFocus } from "@/lib/window-focus"
 import { openSettingsWindow } from "@/lib/window-manager"
 
-import { ForkOriginDivider, ForkTurnButton } from "./chat-branches"
 import { useChatActivityHost } from "./codex/activity-host"
 import {
   installTimelineUserMessageNavigationAudioUnlock,
@@ -24,24 +24,31 @@ import {
 } from "./codex/navigation-audio"
 import { navigationSoundStore } from "./codex/navigation-sound-store"
 import { TimelineViewport } from "./codex/timeline-viewport"
-import { UndoActions } from "./undo-actions"
 
 function reportError(error: unknown) {
   reportActionError("chat/action", error)
 }
 
-/** U's host for the package conversation: activity host, theme, tool labels, files and errors. */
-export function useChatHost(sessionId?: string): ConversationHost {
+/** Records of undone edits are the workspace's own, so another window's undo is a change to read again. */
+const watchFilePatches: NonNullable<ConversationHost["watchFilePatches"]> = (listener) =>
+  fsEvents["workspace:change"].listen(({ payload }) => {
+    if (payload.subscriptionIds === null) listener()
+  })
+
+const toRuntime: NonNullable<ConversationHost["acknowledgeRead"]> = (sessionId, version) => markRead(sessionId, version)
+
+/**
+ * U's host for the package conversation: activity host, theme, tool labels, files and errors.
+ * `acknowledgeRead` is how this window tells Runtime a finished answer was seen; a hidden or
+ * background window never does.
+ */
+export function useChatHost(
+  sessionId?: string,
+  acknowledgeRead: NonNullable<ConversationHost["acknowledgeRead"]> = toRuntime
+): ConversationHost {
   const activity = useChatActivityHost(sessionId)
   const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
-  const EditedFilesActions = useMemo(
-    () =>
-      sessionId
-        ? (props: Pick<ComponentProps<typeof UndoActions>, "items">) => <UndoActions sessionId={sessionId} {...props} />
-        : undefined,
-    [sessionId]
-  )
   return useMemo(
     () => ({
       ...activity,
@@ -64,12 +71,15 @@ export function useChatHost(sessionId?: string): ConversationHost {
         await chatCommands.saveFile({ name, data })
       },
       FileIcon: CodexFileIcon,
-      EditedFilesActions,
+      filePatchOperation: fsCommands.workspacePatchOperation,
+      watchFilePatches,
+      acknowledgeRead,
+      windowFocus,
       reportError,
       openSettings: openSettingsWindow,
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text })
     }),
-    [activity, resolvedTheme, t, EditedFilesActions]
+    [activity, resolvedTheme, t, acknowledgeRead]
   )
 }
 
@@ -100,7 +110,7 @@ function useNavigationAudio(): NavigationRailAudio {
   )
 }
 
-/** U's timeline slots: fork lineage and actions, the Pane scroller and navigation sounds. */
+/** U's timeline slots: the Pane scroller and navigation sounds. */
 export function useTimelineSlots(sessionId?: string): TimelineSlots {
   const audio = useNavigationAudio()
   const Viewport = useMemo(
@@ -109,9 +119,6 @@ export function useTimelineSlots(sessionId?: string): TimelineSlots {
   )
   return useMemo(
     () => ({
-      leading: <ForkOriginDivider />,
-      afterTurn: (turn) => <ForkOriginDivider turn={turn} />,
-      answerActions: (turn) => <ForkTurnButton turnId={codexTurnId(turn.final.at(-1)?._meta)} />,
       navigation: { audio },
       Viewport
     }),

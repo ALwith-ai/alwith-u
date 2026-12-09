@@ -1,17 +1,16 @@
 import type { Session, SessionSummary } from "@alwith/module-chat/client"
-import { nativeTurnId } from "@alwith/module-chat/client"
-import { ConversationView } from "@alwith/module-chat/conversation"
+import { type ConversationHost, ConversationView } from "@alwith/module-chat/conversation"
 import { type ReactNode, type RefObject, useCallback, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CollectionPicker } from "@/features/collection/collection-menu"
 import { SessionPreview } from "@/features/computer/session-preview"
 import { prepareImageEdit } from "@/features/images/prepare-edit"
+import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
 import type { VoiceResume } from "@/features/voice/use-voice-handoff"
 import { client } from "@/lib/client"
 
 import { ChatActionsMenu } from "./chat-actions-menu"
-import { ChatBranchProvider, ForkProgress, ForkTurnButton } from "./chat-branches"
 import { ChatHeader } from "./chat-header"
 import { useChatHost, useTimelineSlots } from "./chat-host"
 import { ChatWelcome } from "./chat-welcome"
@@ -34,6 +33,10 @@ type ChatViewProps = {
   onNewChat: () => void
   onNewProject?: () => void
   onDeleted: (sessionId: string) => void
+  /** Whether this surface is showing the conversation; a finished answer is read only then. Default: shown. */
+  visible?: boolean
+  /** How this window acknowledges a read. Default: straight to Runtime. */
+  acknowledgeRead?: ConversationHost["acknowledgeRead"]
 }
 
 function Conversation({
@@ -47,46 +50,48 @@ function Conversation({
   onNewChat,
   onNewProject,
   onDeleted,
+  onSelectSession,
+  visible = true,
+  acknowledgeRead,
   rootRef
 }: ChatViewProps & { rootRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   const inputMode = useInputMode()
-  const host = useChatHost(session.id)
+  const host = useChatHost(session.id, acknowledgeRead)
   const timeline = useTimelineSlots(session.readOnly ? undefined : session.id)
-  const lastNativeItem = session.items.findLast((item) => nativeTurnId(item) !== null)
+  const onPage = useCanvasPaneVisible("chat")
   return (
     <ConversationView
       session={session}
+      visible={visible && onPage}
+      onSelectSession={onSelectSession}
       client={client}
       host={host}
       rootRef={rootRef}
       timeline={timeline}
       header={
-        <>
-          <ChatHeader
-            target={headerTarget}
-            title={session.title ?? (session.items.length === 0 ? t("sidebar.newChat") : t("sidebar.untitled"))}
-            project={projectMenu}
-          >
-            <CollectionPicker
-              sessionId={session.id}
-              favorite
-              hoverBackground="control"
-              className="transition-colors duration-150 ease-out hover:bg-foreground/8 aria-expanded:bg-foreground/8 dark:hover:bg-foreground/8"
-            />
-            <ChatActionsMenu
-              surface={headerTarget === undefined ? "main" : "floating"}
-              onOpenWindow={inputMode?.mode === "image" ? undefined : onOpenWindow}
-              onReturnToMain={onReturnToMain}
-              session={session}
-              cwd={session.cwd}
-              onNewChat={onNewChat}
-              onNewProject={onNewProject}
-              onDeleted={onDeleted}
-            />
-          </ChatHeader>
-          <ForkProgress />
-        </>
+        <ChatHeader
+          target={headerTarget}
+          title={session.title ?? (session.items.length === 0 ? t("sidebar.newChat") : t("sidebar.untitled"))}
+          project={projectMenu}
+        >
+          <CollectionPicker
+            sessionId={session.id}
+            favorite
+            hoverBackground="control"
+            className="transition-colors duration-150 ease-out hover:bg-foreground/8 aria-expanded:bg-foreground/8 dark:hover:bg-foreground/8"
+          />
+          <ChatActionsMenu
+            surface={headerTarget === undefined ? "main" : "floating"}
+            onOpenWindow={inputMode?.mode === "image" ? undefined : onOpenWindow}
+            onReturnToMain={onReturnToMain}
+            session={session}
+            cwd={session.cwd}
+            onNewChat={onNewChat}
+            onNewProject={onNewProject}
+            onDeleted={onDeleted}
+          />
+        </ChatHeader>
       }
       overlay={
         <>
@@ -98,9 +103,6 @@ function Conversation({
           </div>
           <ChatSearch rootRef={rootRef} sessionId={session.id} />
         </>
-      }
-      readOnlyActions={
-        <ForkTurnButton labelled turnId={lastNativeItem === undefined ? null : nativeTurnId(lastNativeItem)} />
       }
       composer={
         <ChatComposer
@@ -152,13 +154,11 @@ export function ChatView(props: ChatViewProps) {
     [onSelectSession, session.cwd]
   )
   return (
-    <ChatBranchProvider key={session.id} session={session} onSelect={onSelectSession}>
-      <ChatOpenSessionContext value={openSession}>
-        {/* Relative links and image paths resolve against the session's directory. */}
-        <ChatDirectoryContext value={session.cwd}>
-          <Conversation {...props} rootRef={rootRef} />
-        </ChatDirectoryContext>
-      </ChatOpenSessionContext>
-    </ChatBranchProvider>
+    <ChatOpenSessionContext value={openSession}>
+      {/* Relative links and image paths resolve against the session's directory. */}
+      <ChatDirectoryContext value={session.cwd}>
+        <Conversation {...props} rootRef={rootRef} />
+      </ChatDirectoryContext>
+    </ChatOpenSessionContext>
   )
 }

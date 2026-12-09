@@ -9,6 +9,12 @@ import { expect, vi } from "vitest"
 // resolve to a different instance.
 expect.extend(matchers)
 
+// No test window has focus unless a test says so: nothing is acknowledged as read by accident.
+vi.mock("@/lib/window-focus", async (original) => ({
+  ...(await original<typeof import("@/lib/window-focus")>()),
+  windowFocus: { current: async () => false, subscribe: async () => () => {} }
+}))
+
 if (typeof document !== "undefined") {
   const { ChatWorkerStub } = await import("@/features/chat/codex/__tests__/chat-worker-stub")
   // jsdom has no matchMedia or Web Animations; components only need the API surface.

@@ -16,6 +16,8 @@ vi.mock("@/features/chat/codex/navigation-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/chat/codex/navigation-audio")>()),
   preloadTimelineUserMessageNavigationInstrument: vi.fn()
 }))
+// This file drives the real focus port through the window it mocks below.
+vi.unmock("@/lib/window-focus")
 const windowFocus = vi.hoisted(() => ({ onChange: (_event: { payload: boolean }) => {} }))
 vi.mock("@tauri-apps/api/webviewWindow", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/webviewWindow")>()),
@@ -212,7 +214,7 @@ test("a completed browser chat stays blue until its response is visible in the f
   expect(markRead).not.toHaveBeenCalled()
 
   act(() => windowFocus.onChange({ payload: true }))
-  expect(markRead).toHaveBeenCalledExactlyOnceWith(sessionId, 7)
+  await waitFor(() => expect(markRead).toHaveBeenCalledExactlyOnceWith(sessionId, 7))
   expect(clientModule.client.state.runStates[sessionId]?.state).toBe("done")
 
   act(() => clientModule.client.applyRunStates([{ ...done, state: "running", version: 8 }]))

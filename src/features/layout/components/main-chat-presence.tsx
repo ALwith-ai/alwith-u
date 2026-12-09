@@ -4,7 +4,6 @@ import { toast } from "sonner"
 
 import { updateMainVibemonSurface } from "@/features/vibemon/main-host"
 import { useMainWindowSurface } from "@/lib/chat-window-state"
-import { useReadVisibleSession } from "@/lib/use-read-visible-session"
 
 import { useCanvasPaneVisible } from "../use-canvas-pane-visible"
 
@@ -19,7 +18,6 @@ export function MainChatPresence({
 }) {
   const onPage = useCanvasPaneVisible("chat")
   const showing = chatView && onPage
-  useReadVisibleSession(sessionId, focused && showing)
   useEffect(() => {
     void updateMainVibemonSurface(sessionId, showing).catch((error: unknown) =>
       toast.error(error instanceof Error ? error.message : String(error))
