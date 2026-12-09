@@ -89,18 +89,18 @@ function WorkspaceFileReferences() {
   const register = useWorkspace()?.registerFileReference
   const { t } = useTranslation()
   const sessionId = composer.session.id
-  const { inputReady, sending, shellMode, addMention, textareaRef } = composer
+  const { attachmentsReady, addMention, textareaRef } = composer
   useLayoutEffect(
     () =>
       register?.({
         sessionId,
         add: (path) => {
-          if (!inputReady || sending || shellMode) throw new Error(t("chat.input.dropUnavailable"))
+          if (!attachmentsReady) throw new Error(t("chat.input.dropUnavailable"))
           addMention(path)
           textareaRef.current?.focus()
         }
       }),
-    [register, sessionId, inputReady, sending, shellMode, addMention, textareaRef, t]
+    [register, sessionId, attachmentsReady, addMention, textareaRef, t]
   )
   return null
 }

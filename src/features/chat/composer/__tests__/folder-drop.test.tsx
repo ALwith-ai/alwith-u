@@ -1,10 +1,11 @@
-import { addPrompt, createSession } from "@alwith/module-chat/client"
+import { addPrompt, applyUpdate, createSession } from "@alwith/module-chat/client"
 import { drafts, formatMentionUri } from "@alwith/module-chat/conversation"
 import { PhysicalPosition } from "@tauri-apps/api/dpi"
 import type { getCurrentWindow } from "@tauri-apps/api/window"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
+import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 
 import { Composer, renderTimeline } from "../../__tests__/timeline-host"
@@ -40,17 +41,22 @@ afterEach(() => {
 const folder = "/tmp/项目 #1.png"
 const secondFolder = "/tmp/Archive"
 const regularFile = "/tmp/readme.md"
+const imagePath = "/tmp/compaction.png"
 function session(id: string) {
   return { ...createSession(id, "/workspace"), attached: true }
 }
 
-function setup() {
+function setup(clipboardPaths = [folder]) {
   vi.stubGlobal("isTauri", true)
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke: native.invoke })
   native.listen.mockResolvedValue(() => {})
   native.invoke.mockImplementation(async (command, args) => {
-    if (command === "plugin:alwith-chat|clipboard_file_paths") return [folder]
+    if (command === "plugin:alwith-chat|clipboard_file_paths") return clipboardPaths
+    if (command === "plugin:dialog|open") return [regularFile, imagePath]
     if (command === "plugin:alwith-chat|read_dropped_file") {
+      if (args?.path === imagePath) {
+        return { path: imagePath, name: "compaction.png", directory: false, image: { mimeType: "image/png", data: "" } }
+      }
       if ((args?.path === folder || args?.path === secondFolder) && args.allowDirectory)
         return { directory: true, path: args.path, image: null }
       return { path: regularFile, name: "readme.md", image: null, directory: false }
@@ -61,6 +67,77 @@ function setup() {
     value: () => screen.getByRole("textbox")
   })
 }
+
+test.each(["drop", "paste", "picker"] as const)(
+  "accepts files and images during compaction without changing the send gate (%s)",
+  async (method) => {
+    const paths = [regularFile, imagePath]
+    setup(paths)
+    const id = "compaction-attachments"
+    const attached = session(id)
+    const receipt = Promise.withResolvers<string>()
+    const prompt = vi.spyOn(client, "prompt").mockReturnValueOnce(receipt.promise).mockResolvedValueOnce("next-message")
+    const apps = vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
+    const view = render(<Composer session={attached} />)
+    try {
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "Original message" } })
+      fireEvent.click(screen.getByRole("button", { name: "Send" }))
+      await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
+      view.rerender(
+        <Composer
+          session={applyUpdate(
+            { ...attached, state: "running" },
+            { sessionUpdate: "compaction_update", compactionId: "current-compaction", status: "in_progress" }
+          )}
+        />
+      )
+
+      if (method === "drop") drop(paths)
+      if (method === "paste") {
+        fireEvent.paste(screen.getByRole("textbox"), {
+          clipboardData: { files: [], items: [], types: ["Files"], getData: () => "" }
+        })
+      }
+      if (method === "picker") {
+        fireEvent.click(screen.getByRole("button", { name: "Add attachments, commands or apps" }))
+        fireEvent.click(await screen.findByRole("option", { name: "Add attachment…" }))
+        await waitFor(() =>
+          expect(native.invoke).toHaveBeenCalledWith("plugin:dialog|open", { options: { multiple: true } }, undefined)
+        )
+      }
+
+      await waitFor(() => {
+        expect(drafts.get(id)?.mentions).toEqual([regularFile])
+        expect(drafts.get(id)?.attachments.map((file) => file.sourcePath)).toEqual([imagePath])
+      })
+      expect(screen.getByRole("button", { name: "Steer" })).toBeDisabled()
+      expect(prompt).toHaveBeenCalledTimes(1)
+
+      await act(async () => receipt.resolve("original-receipt"))
+      fireEvent.click(screen.getByRole("button", { name: "Steer" }))
+      await waitFor(() =>
+        expect(prompt).toHaveBeenNthCalledWith(2, id, [
+          {
+            type: "resource_link",
+            uri: formatMentionUri({ kind: "file", absPath: regularFile }),
+            name: "readme.md"
+          },
+          {
+            type: "image",
+            uri: "file:///tmp/compaction.png",
+            mimeType: "image/png",
+            data: "",
+            _meta: { "alwith.localImage": true }
+          }
+        ])
+      )
+    } finally {
+      await act(async () => receipt.resolve("original-receipt"))
+      apps.mockRestore()
+      prompt.mockRestore()
+    }
+  }
+)
 
 function drop(paths: string[]) {
   const listener = native.listen.mock.calls.at(-1)?.[0]
