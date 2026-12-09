@@ -77,6 +77,8 @@ vi.mock("@alwith/module-desktop-shell/react", async () => {
     })
   }
 })
+// The chords under test are the macOS ones.
+vi.mock("@/lib/platform", () => ({ isMac: () => true }))
 vi.mock("../browser-pane", async () => {
   const { useEffect, useImperativeHandle } = await import("react")
   return {

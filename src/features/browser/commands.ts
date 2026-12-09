@@ -1,3 +1,5 @@
+import { isMac } from "@/lib/platform"
+
 /** Browser-level commands. The native guest claims the same chords before page content. */
 const paneCommands = [
   "focus-address",
@@ -68,18 +70,40 @@ const shifted: Record<string, BrowserCommand> = {
   Equal: "zoom-in"
 }
 
-/** The command of a key press in the application document; mirrors the native guest filter. */
-export function keyCommand(event: {
-  code: string
-  metaKey: boolean
-  ctrlKey: boolean
-  altKey: boolean
-  shiftKey: boolean
-  isComposing?: boolean
-}): BrowserCommand | undefined {
-  if (!event.metaKey || event.ctrlKey || event.isComposing) return undefined
-  // Cmd+Option+U, as Chrome has it; no other chord takes Option.
-  if (event.altKey) return event.code === "KeyU" && !event.shiftKey ? "view-source" : undefined
+/** Windows tab stepping, beside the bracket chords both platforms share. */
+const windowsTabs: Record<string, [BrowserCommand, BrowserCommand]> = {
+  Tab: ["next-tab", "previous-tab"],
+  PageDown: ["next-tab", "next-tab"],
+  PageUp: ["previous-tab", "previous-tab"]
+}
+
+/**
+ * The command of a key press in the application document; mirrors the native guest filter.
+ * Command is the modifier on macOS and Control elsewhere.
+ */
+export function keyCommand(
+  event: {
+    code: string
+    metaKey: boolean
+    ctrlKey: boolean
+    altKey: boolean
+    shiftKey: boolean
+    isComposing?: boolean
+  },
+  macos = isMac()
+): BrowserCommand | undefined {
+  const [primary, other] = macos ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey]
+  if (!primary || other || event.isComposing) return undefined
+  if (macos) {
+    // Cmd+Option+U, as Chrome has it; no other chord takes Option.
+    if (event.altKey) return event.code === "KeyU" && !event.shiftKey ? "view-source" : undefined
+  } else {
+    // Control with Alt is AltGr on many layouts and types a character.
+    if (event.altKey) return undefined
+    if (event.code === "KeyU" && !event.shiftKey) return "view-source"
+    const step = windowsTabs[event.code]
+    if (step) return step[event.shiftKey ? 1 : 0]
+  }
   return (event.shiftKey ? shifted : plain)[event.code]
 }
 

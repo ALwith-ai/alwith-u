@@ -517,7 +517,7 @@ export function BrowserWorkspace({
       if (!disposed)
         setState((state) => {
           const tab = state.tabs.find((tab) => tab.label === payload.label)
-          return tab ? { ...state, selected: tab.id } : state
+          return tab ? select(state, tab.id) : state
         })
     })
     // An extension asks for a tab to be moved or pinned; the strip is the user's and does it by its own rules.

@@ -326,19 +326,41 @@ impl ChromeState {
 const CERTIFICATE_ERRORS: std::ops::RangeInclusive<i32> = -219..=-200;
 
 /// Browser-level commands a guest hands to the tab strip instead of its page.
-/// macOS conventions; the page never sees a claimed chord.
+/// Each platform's own conventions; the page never sees a claimed chord.
 pub fn browser_command(chord: KeyChord) -> Option<&'static str> {
-    // Cmd+Option+I: a tab's developer tools, as in any browser. A page is an
-    // ordinary website and never receives the application's shortcut script.
-    if chord.command && chord.alt && !chord.control && !chord.shift && chord.key_code == 0x49 {
-        return Some(DEVTOOLS);
-    }
-    // Cmd+Option+U: the page's source, in a tab.
-    if chord.command && chord.alt && !chord.control && !chord.shift && chord.key_code == 0x55 {
-        return Some("view-source");
-    }
-    if !chord.command || chord.control || chord.alt {
+    command_on(chord, cfg!(target_os = "macos"))
+}
+
+/// The command of a chord under macOS conventions (Command is the modifier) or
+/// Windows ones (Control is).
+fn command_on(chord: KeyChord, macos: bool) -> Option<&'static str> {
+    let (primary, other) = if macos { (chord.command, chord.control) } else { (chord.control, chord.command) };
+    if !primary || other {
         return None;
+    }
+    if macos {
+        // Cmd+Option+I: a tab's developer tools, as in any browser. A page is an
+        // ordinary website and never receives the application's shortcut script.
+        // Cmd+Option+U: the page's source, in a tab.
+        if chord.alt {
+            return match (chord.key_code, chord.shift) {
+                (0x49, false) => Some(DEVTOOLS),
+                (0x55, false) => Some("view-source"),
+                _ => None,
+            };
+        }
+    } else {
+        // Control with Alt is AltGr on many layouts and types a character.
+        if chord.alt {
+            return None;
+        }
+        match (chord.key_code, chord.shift) {
+            (0x49, true) => return Some(DEVTOOLS),
+            (0x55, false) => return Some("view-source"),
+            (0x09, true) | (0x21, false) => return Some("previous-tab"),
+            (0x09, false) | (0x22, false) => return Some("next-tab"),
+            _ => {}
+        }
     }
     Some(match (chord.key_code, chord.shift) {
         (0x4C, false) => "focus-address",
@@ -1115,6 +1137,33 @@ mod tests {
     }
     fn chord(key_code: i32, shift: bool) -> KeyChord {
         KeyChord { key_code, command: true, control: false, shift, alt: false }
+    }
+
+    /// macOS conventions, whichever platform runs the test.
+    fn browser_command(chord: KeyChord) -> Option<&'static str> {
+        command_on(chord, true)
+    }
+
+    #[test]
+    fn windows_chords_take_control() {
+        let control = |key_code, shift| KeyChord { key_code, command: false, control: true, shift, alt: false };
+        let windows = |chord| command_on(chord, false);
+        assert_eq!(windows(control(0x4C, false)), Some("focus-address"));
+        assert_eq!(windows(control(0x54, true)), Some("reopen-tab"));
+        assert_eq!(windows(control(0x57, false)), Some("close-tab"));
+        assert_eq!(windows(control(0x49, true)), Some("devtools"));
+        assert_eq!(windows(control(0x55, false)), Some("view-source"));
+        assert_eq!(windows(control(0x09, false)), Some("next-tab"));
+        assert_eq!(windows(control(0x09, true)), Some("previous-tab"));
+        assert_eq!(windows(control(0x21, false)), Some("previous-tab"));
+        assert_eq!(windows(control(0x22, false)), Some("next-tab"));
+        // Editing chords stay with the page, AltGr types, and Command is not the modifier here.
+        for key in [0x41, 0x43, 0x56, 0x58, 0x5A] {
+            assert_eq!(windows(control(key, false)), None);
+        }
+        assert_eq!(windows(KeyChord { alt: true, ..control(0x4C, false) }), None);
+        assert_eq!(windows(chord(0x4C, false)), None);
+        assert_eq!(command_on(control(0x4C, false), true), None);
     }
     #[test]
     fn only_browser_chords_are_claimed_from_the_page() {

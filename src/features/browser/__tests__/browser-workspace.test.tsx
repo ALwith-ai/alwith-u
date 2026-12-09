@@ -9,6 +9,8 @@ vi.mock("../browser-quick-chat", () => ({
   BrowserQuickChat: ({ active }: { active: boolean }) => <div data-testid="quick-chat" data-active={active} />
 }))
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+// The chords under test are the macOS ones.
+vi.mock("@/lib/platform", () => ({ isMac: () => true }))
 vi.mock("../browser-pane", () => ({
   BrowserPane: ({ request, active }: { request?: { url: string }; active: boolean }) => (
     <div data-active={active}>
