@@ -10,10 +10,19 @@ use tauri::{Emitter, Manager, State};
 pub struct SharedSettings(pub Arc<Mutex<SettingsStore>>);
 pub fn initialize(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let store = SettingsStore::load(app.path().app_data_dir()?)?;
-    app.state::<crate::power::PreventSleep>()
-        .set_enabled(store.values.get("system.preventSleep").and_then(Value::as_bool).unwrap_or(false))?;
-    app.state::<crate::clipboard::Clipboard>()
-        .set_enabled(app, store.values.get("clipboard.enabled").and_then(Value::as_bool).unwrap_or(false))?;
+    // A service that cannot start leaves the application usable; its setting stays as stored.
+    if let Err(error) = app
+        .state::<crate::power::PreventSleep>()
+        .set_enabled(store.values.get("system.preventSleep").and_then(Value::as_bool).unwrap_or(false))
+    {
+        log::error!("Sleep inhibition failed at startup: {error}");
+    }
+    if let Err(error) = app
+        .state::<crate::clipboard::Clipboard>()
+        .set_enabled(app, store.values.get("clipboard.enabled").and_then(Value::as_bool).unwrap_or(false))
+    {
+        log::error!("Clipboard history failed at startup: {error}");
+    }
     let store = Arc::new(Mutex::new(store));
     if app.state::<VoiceCredentials>().0.set(store.clone()).is_err() {
         return Err("Voice credentials are already bound to the settings store".into());
@@ -130,6 +139,10 @@ pub fn settings_request(
     if action != "read" {
         let changes: BTreeMap<String, Value> = serde_json::from_value(input["changes"].clone())
             .map_err(|error| format!("Invalid settings changes: {error}"))?;
+        // Refused before it is stored: a stored switch is applied again at every start.
+        if changes.get("clipboard.enabled") == Some(&Value::Bool(true)) && !crate::clipboard::clipboard_supported() {
+            return Err("Clipboard history is not available on this platform".into());
+        }
         match action {
             "update" => store.update(changes, expected)?,
             "importBrowser" => store.import_browser(changes)?,

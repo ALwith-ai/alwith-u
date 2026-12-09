@@ -201,13 +201,42 @@ pub fn migrate_service(path: &std::path::Path, old: &str, new: &str) -> Result<(
     Ok(())
 }
 
+/// The stored list; none yet is an empty one.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn read_index(path: &std::path::Path) -> Result<Index, String> {
+    match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| error.to_string()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Index::default()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 impl Logins {
     /// Logins kept for good: the list in the application's data, passwords in the keychain.
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn persistent(path: PathBuf, identifier: &str) -> Self {
-        let index = std::fs::read(&path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+        let (index, path) = match read_index(&path) {
+            Ok(index) => (index, Some(path)),
+            // The list is never written over one that could not be read: its passwords are
+            // still in the keychain and only that list finds them.
+            Err(error) => {
+                let kept = path.with_extension(format!("unreadable-{}.json", now()));
+                match std::fs::rename(&path, &kept) {
+                    Ok(()) => {
+                        log::error!("Saved logins could not be read ({error}); the list is kept as {}", kept.display());
+                        (Index::default(), Some(path))
+                    }
+                    Err(rename) => {
+                        log::error!(
+                            "Saved logins could not be read ({error}) or set aside ({rename}); nothing is saved this run"
+                        );
+                        (Index::default(), None)
+                    }
+                }
+            }
+        };
         Self {
-            path: Some(path),
+            path,
             index: Mutex::new(index),
             #[cfg(target_os = "macos")]
             secrets: Secrets::Keychain(format!("{identifier}.website-logins")),
@@ -741,6 +770,21 @@ mod tests {
         if let Err(panic) = result {
             std::panic::resume_unwind(panic);
         }
+    }
+
+    /// Opening the store reads the list only; no keychain item is touched.
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[test]
+    fn an_unreadable_list_is_set_aside_and_never_written_over() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("browser-logins.json");
+        std::fs::write(&path, b"{ not a list").unwrap();
+        let logins = Logins::persistent(path.clone(), "ai.alwith.u.contract-test");
+        assert!(logins.all().is_empty());
+        assert!(!path.exists());
+        let kept: Vec<_> = std::fs::read_dir(root.path()).unwrap().map(|entry| entry.unwrap().path()).collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read(&kept[0]).unwrap(), b"{ not a list");
     }
 
     #[test]
