@@ -161,8 +161,6 @@
       "loading": "正在加载会话…"
     },
     "draft": {
-      "workOutsideProject": "不在项目中工作",
-      "selectProject": "选择项目",
       "newProject": "新建项目",
       "configureProvider": "配置服务商"
     },

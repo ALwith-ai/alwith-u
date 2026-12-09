@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button"
 import { usePlatformAuth } from "@/features/auth/store"
 import { ChatView } from "@/features/chat/chat-view"
 import { DRAFT_SESSION_ID, DraftChat } from "@/features/chat/draft-chat"
-import { chooseFolder } from "@/features/chat/draft-project-picker"
 import { ChatOpenLocalLinkContext } from "@/features/chat/file-actions"
 import { newChatDirectory, newChatProjectId } from "@/features/chat/new-chat-directory"
 import { ChatProjectMenu } from "@/features/chat/project-session-popover"
@@ -32,6 +31,7 @@ import {
   requestChatSurface,
   serveChatSurface
 } from "@/lib/chat-window"
+import { chooseFolder } from "@/lib/choose-folder"
 import { client, useApp, useSession } from "@/lib/client"
 import type { Preferences } from "@/lib/preferences"
 import { useProviders } from "@/lib/use-providers"

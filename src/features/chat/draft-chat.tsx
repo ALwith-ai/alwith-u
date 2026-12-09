@@ -2,11 +2,19 @@
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { createSession, isAuthenticationRequired, type PromptOptions } from "@alwith/module-chat/client"
 import type { DraftOwner } from "@alwith/module-chat/client"
-import { ConversationBody, drafts, importDraft, ModelMenu, SessionActions } from "@alwith/module-chat/conversation"
+import {
+  ConversationBody,
+  DraftProjectPicker,
+  drafts,
+  importDraft,
+  ModelMenu,
+  SessionActions
+} from "@alwith/module-chat/conversation"
 import { invoke } from "@tauri-apps/api/core"
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Pane } from "@/components/alwith-ui/pane"
 import { dispatchCollection, reportCollection } from "@/features/collection/collections"
 import { client, useApp, useSession } from "@/lib/client"
 import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
@@ -20,11 +28,19 @@ import { ChatComposer } from "./composer"
 import { MainInputModeSwitch, useInputMode } from "./composer/input-mode"
 import { chatModelMenu } from "./composer/model-catalog"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
-import { DraftProjectPicker } from "./draft-project-picker"
 import { ChatDirectoryContext } from "./file-actions"
 import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./folder-chat"
 
 export const DRAFT_SESSION_ID = "draft"
+
+/** The project list scrolls in U's own pane. */
+function ProjectScroll({ children }: { children: ReactNode }) {
+  return (
+    <Pane className="flex-none [&>[data-slot=scroll-area-scrollbar]]:-me-1" viewportClassName="max-h-64 pe-0">
+      {children}
+    </Pane>
+  )
+}
 
 function recoveryModelGroups(snapshot: ProviderSnapshot | null) {
   // Pending and failed snapshots include saved settings that the agent has yet to apply.
@@ -284,6 +300,7 @@ export function DraftChat({
       }}
       disabled={inputDisabled}
       preparing={preparing}
+      Scroll={ProjectScroll}
     />
   )
   const recoveryGroups = isAuthenticationRequired(error) ? recoveryModelGroups(providerSnapshot) : null

@@ -161,8 +161,6 @@
       "loading": "Loading chats…"
     },
     "draft": {
-      "workOutsideProject": "Work outside a project",
-      "selectProject": "Select project",
       "newProject": "New project",
       "configureProvider": "Configure provider"
     },

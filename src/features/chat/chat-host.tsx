@@ -11,6 +11,7 @@ import { useTheme } from "@/components/theme-provider"
 import { computerActionKey, privateComputerAction } from "@/features/computer/action-label"
 import { skillIconSrc } from "@/features/plugins/skill-icon"
 import { reportActionError } from "@/lib/background-errors"
+import { chooseFolder } from "@/lib/choose-folder"
 import { client, markRead } from "@/lib/client"
 import { turnRetryNotice } from "@/lib/turn-retry"
 import { windowFocus } from "@/lib/window-focus"
@@ -77,6 +78,7 @@ export function useChatHost(
       windowFocus,
       reportError,
       openSettings: openSettingsWindow,
+      chooseFolder,
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text })
     }),
     [activity, resolvedTheme, t, acknowledgeRead]

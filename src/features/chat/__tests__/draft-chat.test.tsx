@@ -22,7 +22,7 @@ import { mockOf } from "@/test/mock-of"
 import { ChatView } from "../chat-view"
 import { navigationSoundStore } from "../codex/navigation-sound-store"
 import { DRAFT_SESSION_ID, DraftChat } from "../draft-chat"
-import * as projectPicker from "../draft-project-picker"
+import * as projectPicker from "@/lib/choose-folder"
 import { Composer } from "./timeline-host"
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))

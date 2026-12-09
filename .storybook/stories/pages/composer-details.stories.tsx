@@ -5,7 +5,7 @@ import { expect, fn, waitFor } from "storybook/test"
 
 import { ChatHostProvider } from "../../../src/features/chat/chat-host"
 import { ChatComposer } from "../../../src/features/chat/composer"
-import { DraftProjectPicker } from "../../../src/features/chat/draft-project-picker"
+import { DraftProjectPicker } from "@alwith/module-chat/conversation"
 import type { SettingsRequest } from "../../../src/lib/settings-store"
 import { handleNativeRequest, mockHost } from "../../fixtures/native"
 import preview from "../../preview"
