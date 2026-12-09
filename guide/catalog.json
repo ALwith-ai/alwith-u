@@ -53,7 +53,7 @@
     "summary": "Connect a provider and select the right model for each conversation.",
     "group": "Daily work",
     "takeaway": "The selected model belongs to the conversation you are working in.",
-    "keywords": "模型 供应商 密钥 价格 迁移 提示词"
+    "keywords": "模型 供应商 密钥 订阅 价格 迁移 提示词 Claude Anthropic"
   },
   {
     "id": "images",
@@ -77,7 +77,15 @@
     "summary": "Navigate, preview, edit, and review files alongside the assistant.",
     "group": "Daily work",
     "takeaway": "Confirm the project folder before allowing file changes.",
-    "keywords": "文件 项目 编辑 保存"
+    "keywords": "文件 项目 编辑 保存 终端 terminal"
+  },
+  {
+    "id": "browser",
+    "icon": "GlobeIcon",
+    "summary": "Open websites, ask about specific page content and take over a tab.",
+    "group": "Daily work",
+    "takeaway": "Use Point at something to attach a page element or selected area to your request.",
+    "keywords": "内嵌浏览器 网页 指哪问哪 页面标注 标签页 接管 书签 下载 browser tabs"
   },
   {
     "id": "computer",
@@ -85,7 +93,7 @@
     "summary": "Grant computer access, observe actions and recover disconnected tools.",
     "group": "Daily work",
     "takeaway": "Inspect the current screen before continuing an interrupted action.",
-    "keywords": "电脑 操作 控制 屏幕 辅助功能 录屏 权限 重连 模拟器 设备"
+    "keywords": "电脑 操作 控制 屏幕 辅助功能 录屏 权限 重连 模拟器 仿真器 设备"
   },
   {
     "id": "plugins",
@@ -125,7 +133,7 @@
     "summary": "Adjust your workspace and learn the shortcuts you will use most.",
     "group": "Make it yours",
     "takeaway": "Use button tooltips to discover shortcuts as you work.",
-    "keywords": "设置 快捷键 版本 更新 图片 语音 电脑 导入 触控板 浏览器"
+    "keywords": "设置 快捷键 版本 更新 图片 语音 电脑 导入 触控板"
   },
   {
     "id": "troubleshooting",

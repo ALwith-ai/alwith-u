@@ -53,7 +53,7 @@ The guide ships with the application. Its content can be read without accessing 
 | Navigation sidebar | Choose a conversation or application feature. | Expand a project and select a chat. |
 | Conversation | Describe work and review the assistant's progress. | Read the response or expand tool activity. |
 | Composer | Prepare the next request and choose its model. | Add context, select a model, and send. |
-| File workspace | Inspect the source and resulting artifacts. | Select a file to preview or edit. |
+| Workspace beside the conversation | Open files and switch between tools. | Preview a file or open Browser, Simulator or Terminal from the workspace's **More** menu. |
 | Bottom status area | Inspect cloud and version information. | Check a transfer problem or record the client version. |
 
 The interface map on the guide home page is a schematic illustration. Its buttons open the relevant guide chapters; they do not execute a task in your actual conversation.
@@ -67,6 +67,7 @@ For a focused reading session, collapse the sidebar or adjust the file area. Reo
 ### Find a specific workflow
 
 - [Manage conversations](alwith-docs://guide/sessions): search, rename, organize and delete chats.
+- [Use the embedded browser](alwith-docs://guide/browser) to work with websites and show the assistant what you mean on a page.
 - [Generate and edit images](alwith-docs://guide/images): image models, references and downloads.
 - [Use voice](alwith-docs://guide/voice): dictation, automatic sending and voice calls.
 - [Use your computer](alwith-docs://guide/computer): permissions, previews and reconnection.
@@ -173,7 +174,9 @@ Open **Settings → Models** from the account menu to configure model access. Co
 
 Configured provider models appear in the chat's model picker under their provider group. Select a model for the conversation that should use it. Configuring a provider does not switch every conversation to that provider.
 
-For a custom provider, use the endpoint, API key, and model ID supplied by that provider. ALwith U's provider gateway expects Responses API compatibility; a service that only supports a different API format may not work.
+Under **Claude**, choose **Sign in with Claude** to connect a Claude subscription. Complete sign-in in the browser, return to U, and select a Claude model in the conversation. You can also configure an Anthropic API key in the provider list. U manages its own Claude sign-in.
+
+For a custom provider, use its OpenAI Responses API-compatible endpoint, API key and exact model ID.
 
 Reasoning-effort options depend on the selected model. A higher effort can change response time and usage; it does not guarantee a correct answer. Available models and controls may differ by provider and account.
 
@@ -202,7 +205,7 @@ When comparing models, use the same small task and check the resulting behavior.
 | --- | --- |
 | Authentication is rejected | API key or Codex login validity. |
 | Model is not found | Exact model ID and account access. |
-| Request format is rejected | Responses API compatibility and base URL. |
+| Custom provider rejects the request format | Responses API compatibility and base URL. |
 | Rate limit or quota error | Provider quota, usage limits, and current load. |
 | Connection timeout | Network access and provider availability. |
 
@@ -333,6 +336,30 @@ Save manual editor changes before asking the assistant to inspect the updated ve
 
 A project folder gives a conversation local file context. It does not automatically upload that whole project. Use [Cloud files](alwith-docs://guide/cloud-vibemon) for cloud libraries, sharing and transfer status. Check which location you are viewing before moving, deleting or sharing a file.
 
+### Open a terminal beside the conversation
+
+In the workspace's **More** menu, choose **Terminal**, or press Command + J on macOS / Ctrl + J on Windows. A new terminal starts in the conversation's project directory when one is selected. Use **New terminal** for another tab and **Search terminal output** to find text in the current terminal. To end the running process, use **Stop terminal**.
+
+## Use the embedded browser
+
+### Open a page
+
+In the workspace's **More** menu beside the conversation, choose **Browser** when available. Enter an HTTP or HTTPS address or search in the address bar. Sign in to the website in U's browser if the task needs your account. Sign in to your ALwith account before asking the assistant to work with a page.
+
+Use the tab context menu to pin, duplicate or group tabs, or to close other tabs or tabs to the right. Open **Bookmarks and history** from the browser menu to revisit pages, or **Downloads** to check whether a file has finished downloading.
+
+### Ask about a page or an element
+
+Open **Browser chat** to ask a question. Name the page and the outcome you want, for example “Read the order details in this tab and summarize the shipping status.” If you want to use an open tab in an existing conversation, identify that tab in your request. Tabs opened by the assistant appear in the group for the conversation that opened them.
+
+Choose **Point at something**, then click an element or drag across an area. Enter your request beside the selection and send it to **Browser chat**. An element selection provides page context. An area selection also attaches an image of that area.
+
+### Take over a tab
+
+If the assistant is controlling a tab and you need to finish a sign-in or handle a dialog yourself, choose **Release AI control** from the tab menu where available. The tab stays open with your current page and input. Check the site's confirmation or saved state before retrying a submission.
+
+Use [Computer use](alwith-docs://guide/computer) when your task needs a local desktop application.
+
 ## Use your computer
 
 ### Entry and prerequisites
@@ -349,19 +376,19 @@ If the page reports an unsupported platform or a missing component, follow that 
 
 Name the target application and desired result, for example: “Inspect the open document in this application and explain its structure without editing it.” The assistant should inspect the current application before acting.
 
-Follow the computer preview and activity in the conversation. The preview can show the active application, queued work and available stop controls. A dispatched click is not proof that the intended screen appeared; the assistant should inspect the result before reporting success.
+Follow the computer preview and activity in the conversation. The preview can show the active application, queued work and available stop controls. **Thinking** can appear while the assistant is between actions. When an action needs your input, complete it in the target application and tell the assistant to check the result before continuing.
 
 ### Stop or reconnect
 
-Use the preview's **Stop** or **Cancel queue** action for the relevant work. To revoke computer access across U, disable it in **Settings → Computer use**.
+Use the preview's **Stop computer use** or **Cancel queue** action for the relevant work. To revoke computer access across U, disable it in **Settings → Computer use**.
 
-U attempts to restore the computer driver automatically when it stops unexpectedly. After an interruption, ask the assistant to inspect the current screen before continuing. If the service remains unavailable, check the reported error and system permissions in **Settings → Computer use** and choose **Reconnect** when offered. Recovery does not replay interrupted actions.
+U attempts to restore the computer driver automatically when it stops unexpectedly. If the service remains unavailable, check the reported error and system permissions in **Settings → Computer use** and choose **Reconnect** when offered. A conversation from a previous app launch may need to be reopened. Check what already happened on the current screen before asking the assistant to resume.
 
 Expand **Diagnostics (current app session)** for details, or use [diagnostic export](alwith-docs://guide/troubleshooting).
 
 ### Devices and simulators
 
-Simulator tools attach a device to U's device panel so you can watch and interact with it. This is separate from controlling desktop applications or pairing a phone. If you operate the simulator yourself, ask the assistant to read its current screen again before continuing.
+Open **Simulator** from the workspace's **More** menu beside the conversation. Ask the assistant to attach the project's target simulator or emulator, then run the app there. Watch the device and use the simulator controls to interact with the app. If you handle an app prompt yourself, tell the assistant so it can inspect the resulting screen. Ask it to check device logs and crash status when verifying the run.
 
 ## Plugins and extensions
 
@@ -442,7 +469,7 @@ Open the cloud area in the sidebar when it is available for your account. Check 
 3. Save edits with the file's controls, then check transfer status before relying on the remote copy.
 4. Use the selected item's context menu for the operations available to that item and your account.
 
-The context menu includes **Sharing and permissions**, **Pin** / **Unpin**, and, for files, **Copy web link** and **Copy desktop link**. Copying a link requires an uploaded file with a remote identity; if U asks you to upload first, resolve that before sharing. A copied link does not grant the recipient access by itself: review sharing permissions too.
+The context menu includes **Sharing and permissions**, **Pin** / **Unpin**, and, for files, **Copy web link** and **Copy desktop link**. U can wait for a pending upload before copying the link. If it reports that the upload is still pending or failed, check transfer status before retrying. Use **Sharing and permissions** to confirm the recipient can open the file.
 
 Some items also offer **Condense into knowledge**, move or publish actions. Review the destination and the task or confirmation those actions open. Do not treat starting such a workflow as proof that publication completed.
 
@@ -556,8 +583,9 @@ Review diagnostic files and screenshots for private content before sharing. If e
 | Symptom | Next step |
 | --- | --- |
 | “Frontend failed to load” or a blank main window | Capture the exact message. If settings remain available, record the version and update status. Restart U once and check the result; if it repeats, report it with the installed version. Do not delete history or credentials as a generic fix. |
-| Conversation connection is interrupted | Wait for connection/recovery to finish, reopen the affected conversation if needed, and inspect its last activity before resending. |
+| Conversation connection is interrupted | Wait for recovery. If the conversation cannot reopen, read the error and choose **Retry** when offered. Inspect its last activity before resending. |
 | A selected model is unavailable | Check that provider's saved configuration, model access and visible error. Select another configured model only if you intend to change the conversation's model. |
+| The assistant cannot open a browser page | Check that you are signed in to ALwith and that **Browser** is available in the workspace menu. For a site that requires an account, check its sign-in in U's browser. |
 | Computer tools are disconnected | Check permissions and any error in Settings → Computer use. Use Reconnect if offered, then inspect the screen before continuing. See the computer-use chapter. |
 | Image or voice controls are unavailable | Check the corresponding Images or Voice settings; text-model access alone does not configure those services. |
 | A phone cannot see chats | Check device pairing, the phone-connection switch and that this U is running. Account login alone is insufficient. |

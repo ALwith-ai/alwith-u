@@ -76,6 +76,8 @@ test("new workflows are searchable and every chapter citation resolves", () => {
     ["手机配对", "mobile"],
     ["导入历史", "import"],
     ["会话收藏", "sessions"],
+    ["内嵌浏览器标签页", "browser"],
+    ["终端", "files"],
     ["叫回休息室", "vibemon"],
     ["云盘分享", "cloud-vibemon"],
     ["诊断导出", "troubleshooting"]
