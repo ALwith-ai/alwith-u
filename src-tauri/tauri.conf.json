@@ -31,6 +31,7 @@
         "enable": true,
         "scope": [
           "$HOME/.codex/**",
+          "$HOME/.codex/skills/.system/**",
           "$HOME/.codex/.tmp/bundled-marketplaces/**",
           "$HOME/.cache/codex-runtimes/*/plugins/**",
           "$APPDATA/vibemon/**"
