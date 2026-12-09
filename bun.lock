@@ -10,10 +10,10 @@
         "@alwith/enterprise-client": "^0.6.5",
         "@alwith/module-auth": "^0.6.11",
         "@alwith/module-browser": "^0.6.0",
-        "@alwith/module-chat": "^0.6.68",
+        "@alwith/module-chat": "^0.6.69",
         "@alwith/module-computer": "^0.6.12",
         "@alwith/module-desktop-shell": "^0.6.15",
-        "@alwith/module-device": "^0.6.7",
+        "@alwith/module-device": "^0.6.8",
         "@alwith/module-drive": "^0.6.15",
         "@alwith/module-editor": "^0.6.9",
         "@alwith/module-extension": "^0.6.1",
@@ -156,13 +156,13 @@
 
     "@alwith/module-browser": ["@alwith/module-browser@0.6.0", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-ciTJgf9eoJZsx8GKvV2kTGohbOqTzxDscirrRbP2yCzY7TL+/zsJIDa4kGCNp4RHMKJ9yoYCNxY1JJdSroNudw=="],
 
-    "@alwith/module-chat": ["@alwith/module-chat@0.6.68", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.2", "@base-ui/react": "^1.9.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.0", "@modelcontextprotocol/server": "^2.4.0", "@nyssance/codex-acp-v2": "^0.7.102", "@nyssance/shadcn": "^4.24.1", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.8.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.8.6", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.12.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "lucide-react": "^1.89.0", "marked": "^18.4.1", "marked-linkify-it": "^4.0.2", "mermaid": "^12.4.1", "motion": "^15.0.2", "smplr": "^1.3.0", "zod": "^4.6.7", "zustand": "^5.1.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-5XpwlVeSf74dZ6tUAPMEwwsBVB9ZP9Kx7vJU1/whwfm4bFutAxrhgIKTua/jTR+7lOD1e7yB9IMMW5aDGIcYzw=="],
+    "@alwith/module-chat": ["@alwith/module-chat@0.6.69", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.2", "@base-ui/react": "^1.9.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.0", "@modelcontextprotocol/server": "^2.4.0", "@nyssance/codex-acp-v2": "^0.7.103", "@nyssance/shadcn": "^4.24.1", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.8.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.8.6", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.12.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "lucide-react": "^1.89.0", "marked": "^18.4.1", "marked-linkify-it": "^4.0.2", "mermaid": "^12.4.1", "motion": "^15.0.2", "smplr": "^1.3.0", "zod": "^4.6.7", "zustand": "^5.1.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-pHxXbaFpkRA5r/HRCZ1hSVuvILBs/mHDjouOBp1qXBuAmAUEwsS/OEPFKUTOGx9crj8Re9yp9aaQ6EIUOcEhCQ=="],
 
     "@alwith/module-computer": ["@alwith/module-computer@0.6.12", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-Ry/NfXMr7lJnXSVh2HLl8ByenVp1bL54eXNYZ05vrZF/AwGwTSOjx/wWsqsKPsZd1aUL4Rga6SPVrrhgBObZIw=="],
 
     "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.15", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.23.4", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.77.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-rhbveXK111Yh8MgbEXbk2e+Za8xxSGrsVu9WrxOOil94ac6inpBKLpuDjOXnc+EDMyNfxviNxRZrdgQEVk7Jzw=="],
 
-    "@alwith/module-device": ["@alwith/module-device@0.6.7", "", { "dependencies": { "@nyssance/shadcn": "^4.23.4", "lucide-react": "^1.78.0", "sonner": "^2.0.8" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-SZvIyuQj3W/nVKWYaBvyf4cieOTYUpIdumPP4WGM3hV9uXylfMC2xRN4DwXbFwcgbkJaNIFqiPIDfoqjxwsCRA=="],
+    "@alwith/module-device": ["@alwith/module-device@0.6.8", "", { "dependencies": { "@nyssance/shadcn": "^4.24.1", "lucide-react": "^1.89.0", "sonner": "^2.0.8" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-G0TbfWwQBFMNNsheMTBqOlULMae7+0lfoSE2RAM+VHDS5bPbsXVoRA3yZMEO6rMkJils9+RC9Fqf73vqjv0NRw=="],
 
     "@alwith/module-drive": ["@alwith/module-drive@0.6.15", "", { "peerDependencies": { "@alwith/module-editor": "^0.6.4", "@milkdown/core": "^7.22.2", "@milkdown/ctx": "^7.22.2", "@milkdown/plugin-collab": "^7.22.2", "@milkdown/prose": "^7.22.2", "@milkdown/utils": "^7.22.2", "@tauri-apps/api": "^3.0.0-alpha.3", "lucide-react": "^1.61.0", "react": "^19.3.1", "react-dom": "^19.3.1", "y-prosemirror": "^1.3.7", "y-protocols": "^1.0.7", "y-websocket": "^3.1.0", "yjs": "^13.6.33" }, "optionalPeers": ["@alwith/module-editor", "@milkdown/core", "@milkdown/ctx", "@milkdown/plugin-collab", "@milkdown/prose", "@milkdown/utils", "lucide-react", "y-prosemirror", "y-protocols", "y-websocket", "yjs"] }, "sha512-CbGBMTYW07L8c6m4gOXDtN01+JEGDwyegKv8vM+1X/5cyY7TqF0EpXKtSNuEQHGi45yes/yObNWJeUa/sSso3Q=="],
 
@@ -470,7 +470,7 @@
 
     "@nyssance/cef-rs": ["@nyssance/cef-rs@158.0.28", "", {}, "sha512-VyTp96qStv270SauNxMwppQXq1Pz3oAhVzl8qDc6m6N7xAtDcQoJvBFgFVj0Dhajxu6tgZOVgn5pY2nkYuGASw=="],
 
-    "@nyssance/codex-acp-v2": ["@nyssance/codex-acp-v2@0.7.102", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.0", "@openai/codex": "^0.174.0", "cross-spawn": "^7.0.6", "diff": "^9.0.0", "effect": "^4.1.5", "open": "^11.0.4", "proper-lockfile": "^4.1.2", "vscode-jsonrpc": "^10.0.1", "ws": "^8.23.0", "ws-transport": "npm:ws@8.23.0", "zod": "^4.6.7" }, "peerDependencies": { "@alwith/api": ">=0.5.4" }, "bin": { "codex-acp-v2": "dist/index.js" } }, "sha512-q4pFaXToCL5OfYFkXG+6ia+TUlDo7nux5PjhprIjKD6JFVXWNxi+oYXx1PkUvJbmKpKRBbA/4G0OpLQm8YHbhA=="],
+    "@nyssance/codex-acp-v2": ["@nyssance/codex-acp-v2@0.7.103", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.13.2", "@openai/codex": "^0.174.0", "cross-spawn": "^7.1.2", "diff": "^9.0.0", "effect": "^4.2.1", "open": "^11.0.4", "proper-lockfile": "^4.1.2", "vscode-jsonrpc": "^10.0.2", "ws": "^8.23.1", "ws-transport": "npm:ws@8.23.0", "zod": "^4.6.7" }, "peerDependencies": { "@alwith/api": ">=0.5.4" }, "bin": { "codex-acp-v2": "dist/index.js" } }, "sha512-py8XPaNMxesuK5iGiraZlpt3xFEXtI8zMSDLuIdP1cDHDVnOxJoCJoUjGteI59RiPLZUg8dSllnNNgiY6s27rA=="],
 
     "@nyssance/metro": ["@nyssance/metro@0.1.1", "", { "peerDependencies": { "@xyflow/react": "^13.0.2", "elkjs": "^0.12.1", "react": "^19.3.1" }, "optionalPeers": ["@xyflow/react", "elkjs", "react"] }, "sha512-mZZl/oWRFGLc3f+LDBvNHVMCmZU2CsUL30yOsqAWb7ZbnnjH1mR7gmWkXN0xoEDH2MrKMidPIXdK/bsMXU51dg=="],
 
@@ -2255,6 +2255,8 @@
     "@milkdown/plugin-math/@milkdown/utils": ["@milkdown/utils@7.5.9", "https://registry.npmmirror.com/@milkdown/utils/-/utils-7.5.9.tgz", { "dependencies": { "@milkdown/exception": "7.5.9", "nanoid": "^5.0.0", "tslib": "^2.5.0" }, "peerDependencies": { "@milkdown/core": "^7.2.0", "@milkdown/ctx": "^7.2.0", "@milkdown/prose": "^7.2.0", "@milkdown/transformer": "^7.2.0" } }, "sha512-udxaIdKm6pOiNACIKR7+NQ7Vj+QivhA5jcRqksEuQOfDFQBFcGaAhGEEiU1cKwE7fmP2ayigfD0IZ01rjLS2fA=="],
 
     "@milkdown/plugin-math/katex": ["katex@0.16.47", "https://registry.npmmirror.com/katex/-/katex-0.16.47.tgz", { "dependencies": { "commander": "^8.3.0" }, "bin": { "katex": "cli.js" } }, "sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg=="],
+
+    "@nyssance/codex-acp-v2/ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
 
     "@reduxjs/toolkit/immer": ["immer@11.2.14", "https://registry.npmmirror.com/immer/-/immer-11.2.14.tgz", {}, "sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA=="],
 

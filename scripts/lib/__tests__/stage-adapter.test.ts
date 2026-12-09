@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
 import sharedProviders from "@alwith/module-chat/assets/provider-catalog.json"
-import { chatAdapterArtifact, codexSidecars } from "@alwith/module-chat/stage"
+import { chatAdapterArtifact, codexSidecars, stageChatAdapter } from "@alwith/module-chat/stage"
 
 // U does not support or package Anthropic; all other provider resources remain required.
 const providers = sharedProviders.filter((provider) => provider.id !== "anthropic")
@@ -25,9 +25,6 @@ test("the staged toolchain runs with explicit resources outside the executable d
     timeout: 45_000
   })
   expect(stage.exitCode, stage.stderr.toString()).toBe(0)
-  expect(readFileSync(join(import.meta.dir, "../../../src-tauri/resources/adapter/codex-acp-v2.mjs"))).toEqual(
-    readFileSync(chatAdapterArtifact().entry)
-  )
 
   expect(
     readFileSync(join(import.meta.dir, "../../../src-tauri/resources/licenses/codex-acp-v2-protocol.txt"))
@@ -67,6 +64,8 @@ test("the staged toolchain runs with explicit resources outside the executable d
   try {
     const entry = join(directory, "codex-acp-v2.mjs")
     copyFileSync(join(import.meta.dir, "../../../src-tauri/resources/adapter/codex-acp-v2.mjs"), entry)
+    const stagedAdapter = stageChatAdapter(join(directory, "shared adapter"), join(directory, "shared licenses"))
+    expect(readFileSync(entry)).toEqual(readFileSync(stagedAdapter.entry))
     const adapter = Bun.spawnSync(
       [join(import.meta.dir, `../../../src-tauri/binaries/bun-${triple}${suffix}`), "--no-install", entry, "--version"],
       { cwd: directory, env: { ...process.env, PATH: "", NODE_PATH: "" }, timeout: 10_000 }
