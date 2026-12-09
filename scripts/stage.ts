@@ -16,7 +16,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { join, resolve } from "node:path"
 
 import { stageChromeBridge } from "@alwith/module-browser/stage"
-import { stageChatEngine } from "@alwith/module-chat/stage"
+import { stageChatEngine, stagePluginCatalogCapability } from "@alwith/module-chat/stage"
 import { stageNativeModule } from "@alwith/module-desktop-shell/stage"
 import { stageDeviceResources } from "@alwith/module-device/stage"
 import { stageTerminal } from "@alwith/module-terminal/stage"
@@ -161,6 +161,8 @@ const engine = stageChatEngine({
   licenses
 })
 const codexVersion = engine.codex.version
+// Only the main window shows the plugin catalog.
+stagePluginCatalogCapability(join(root, "src-tauri/capabilities"), ["main"])
 for (const sidecar of engine.codex.sidecars) console.log(`${sidecar.name} ${codexVersion} -> ${sidecar.path}`)
 if (triple === nativeTriple) {
   // Live checks execute the suffixed CLI directly, before Tauri strips target suffixes.

@@ -2,19 +2,13 @@ import { expect, test } from "vitest"
 
 import nativePermissions from "../../../../src-tauri/capabilities/default.json"
 
-test("native HTTP permissions cover directory reads on both host forms without a blanket ChatGPT grant", () => {
+// The catalog's own routes are granted by the capability the stage script writes from the chat module.
+test("the application's HTTP permission grants nothing on ChatGPT", () => {
   const urls = nativePermissions.permissions.flatMap((entry) =>
     typeof entry === "object" && entry.identifier === "http:default" && "allow" in entry
-      ? entry.allow.flatMap((rule) => ("url" in rule && rule.url.includes("chatgpt.com") ? [rule.url] : []))
+      ? entry.allow.flatMap((rule) => ("url" in rule ? [rule.url] : []))
       : []
   )
-  expect(urls.toSorted()).toEqual(
-    ["chatgpt.com", "*.chatgpt.com"]
-      .flatMap((host) =>
-        ["plugins/list", "plugins/search", "plugins/home", "plugin-categories/*/plugins"].map(
-          (path) => `https://${host}/backend-api/ps/${path}`
-        )
-      )
-      .toSorted()
-  )
+  expect(urls.length).toBeGreaterThan(0)
+  expect(urls.filter((url) => url.includes("chatgpt.com"))).toEqual([])
 })
