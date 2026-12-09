@@ -43,7 +43,6 @@ test("the Simplified Chinese activity sidebar uses translated labels", async () 
   await initI18n("zh-CN")
 
   expect(i18n.t("sidebar.activity")).toBe("活动")
-  expect(i18n.t("sidebar.background")).toBe("后台")
 })
 
 test("supported locales use the ALwith U product name", async () => {

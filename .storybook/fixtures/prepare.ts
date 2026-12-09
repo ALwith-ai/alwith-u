@@ -1,4 +1,5 @@
 import { drafts } from "@alwith/module-chat/conversation"
+import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import { resetZoom } from "@alwith/module-desktop-shell/zoom"
 import { toast } from "sonner"
 import type { LoaderFunction } from "storybook/internal/types"
@@ -8,6 +9,7 @@ import { navigationSoundStore } from "../../src/features/chat/codex/navigation-s
 import { predictionPreference } from "../../src/features/chat/composer/prediction-preference"
 import { pluginMarketplace, pluginsStore } from "../../src/features/plugins/instance"
 import { createPluginsStore } from "../../src/features/plugins/store"
+import { sessionListClient } from "../../src/features/sessions/session-list-client"
 import { useSessionsUiStore } from "../../src/features/sessions/store"
 import { useChatWindowSurface } from "../../src/lib/chat-window-state"
 import { settingsStore } from "../../src/lib/settings-store"
@@ -158,9 +160,9 @@ export const preparePreview: LoaderFunction = async ({ args, globals }) => {
       [QUICK_DIRECTORY, true]
     ]),
     revealed: new Map(),
-    activitySeen: new Map(),
-    activityCollapsedGroups: new Set()
+    activitySeen: new Map()
   })
+  sessionNavigationStore(sessionListClient).set({ activityCollapsedGroups: new Set() })
   for (const chatCase of new Set([state.chatCase, state.floatingChatCase])) {
     if (!chatCase || chatCase === "welcome" || chatCase === "project") continue
     let session = makeSession(chatCase)

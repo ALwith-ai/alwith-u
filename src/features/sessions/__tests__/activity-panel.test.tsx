@@ -1,15 +1,16 @@
 import { type SessionRunState } from "@alwith/api"
 import { createSession, type MessageItem } from "@alwith/module-chat/client"
 import type { SessionSummary } from "@alwith/module-chat/client"
+import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { useChatWindowSurface } from "@/lib/chat-window-state"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
-import { isMac } from "@/lib/platform"
 
 import { ActivityPanel } from "../activity-panel"
+import { sessionListClient } from "../session-list-client"
 import { SessionListHostProvider } from "../session-list-host"
 import { useSessionsUiStore } from "../store"
 
@@ -19,7 +20,6 @@ vi.mock("@/features/terminal/ports", async (original) => ({
   useTerminalPorts: () => terminalMetadata.ports
 }))
 await initI18n("en")
-vi.mock("@/lib/platform", () => ({ isMac: vi.fn(() => false) }))
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(async () => {}), openPath: vi.fn(async () => {}) }))
 vi.mock("@/lib/chat-window", () => ({ focusChatSession: vi.fn(async () => {}) }))
 const { focusChatSession } = await import("@/lib/chat-window")
@@ -33,9 +33,9 @@ afterEach(async () => {
       terminalMetadata.ports = {}
       client.store.setState(originalState, true)
       useSessionsUiStore.setState(originalUi, true)
+      sessionNavigationStore(sessionListClient).set({ activityCollapsedGroups: new Set() })
       useChatWindowSurface.setState({ sessionId: null, visible: false })
       vi.restoreAllMocks()
-      vi.mocked(isMac).mockReturnValue(false)
     })
   })
 })
@@ -289,7 +289,8 @@ test("visible chat-window sessions join the foreground and clicks focus their ex
 })
 
 test.each([true, false])("primary-modifier navigation respects platform and active dialogs (mac=%s)", async (mac) => {
-  vi.mocked(isMac).mockReturnValue(mac)
+  // The list reads the platform itself, as U does.
+  vi.spyOn(navigator, "platform", "get").mockReturnValue(mac ? "MacIntel" : "Win32")
   client.applyRunStates([record("target", false)])
   const selected: string[] = []
   const view = render(

@@ -21,9 +21,6 @@ interface SessionsUiState {
   setProjectOpen: (next: Map<string, boolean>) => void
   revealed: Map<string, number>
   reveal: (key: string, count: number) => void
-  /** Collapsed Activity groups (foreground / background); preserved across panel switches, reset on restart. */
-  activityCollapsedGroups: ReadonlySet<string>
-  setActivityCollapsedGroups: (next: ReadonlySet<string>) => void
 }
 
 export const useSessionsUiStore = create<SessionsUiState>((set) => ({
@@ -36,7 +33,5 @@ export const useSessionsUiStore = create<SessionsUiState>((set) => ({
   projectOpen: new Map(),
   setProjectOpen: (next) => set({ projectOpen: next }),
   revealed: new Map(),
-  reveal: (key, count) => set((state) => ({ revealed: new Map(state.revealed).set(key, count) })),
-  activityCollapsedGroups: new Set(),
-  setActivityCollapsedGroups: (next) => set({ activityCollapsedGroups: next })
+  reveal: (key, count) => set((state) => ({ revealed: new Map(state.revealed).set(key, count) }))
 }))

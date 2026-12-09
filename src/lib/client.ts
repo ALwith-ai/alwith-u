@@ -119,10 +119,6 @@ export async function markRead(
 }
 
 /** Close only this session; Runtime.stopSession would kill the shared Codex agent. */
-export async function stopSession(sessionId: string): Promise<void> {
-  await client.stopSession(sessionId, "activity-list")
-}
-
 export function useApp<T>(selector: (state: AppState) => T): T {
   return useStore(client.store, selector)
 }

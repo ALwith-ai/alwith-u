@@ -102,7 +102,6 @@
     "plugins": "插件",
     "extensions": "扩展",
     "activity": "活动",
-    "background": "后台",
     "newChat": "新聊天",
     "chats": "聊天",
     "loadMore": "加载更多",
@@ -115,7 +114,6 @@
     "searchDrive": "搜索云盘",
     "searchActivity": "搜索活动标题",
     "noResults": "未找到聊天",
-    "stop": "停止",
     "settings": "设置",
     "filter": "筛选",
     "collapseAllGroups": "折叠全部分组"

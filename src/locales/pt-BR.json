@@ -45,13 +45,11 @@
   "sidebar": {
     "quickChats": "Chats rápidos",
     "activity": "Atividade",
-    "background": "Fundo",
     "newChat": "Novo chat",
     "untitled": "Novo chat",
     "delete": "Excluir",
     "rename": "Renomear",
     "search": "Pesquisar chats…",
-    "stop": "Parar",
     "settings": "Configurações",
     "pin": "Fixar barra lateral",
     "unpin": "Recolher barra lateral",

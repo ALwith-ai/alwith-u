@@ -102,7 +102,6 @@
     "plugins": "Plugins",
     "extensions": "Extensions",
     "activity": "Activity",
-    "background": "Background",
     "newChat": "New chat",
     "chats": "Chats",
     "loadMore": "Load more",
@@ -115,7 +114,6 @@
     "searchDrive": "Search drive",
     "searchActivity": "Search activity titles",
     "noResults": "No chats found",
-    "stop": "Stop",
     "settings": "Settings",
     "filter": "Filter",
     "collapseAllGroups": "Collapse all groups"

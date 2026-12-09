@@ -1,9 +1,11 @@
 import { applyCollectionAction, DEFAULT_COLLECTION_ID, initialCollectionData } from "@alwith/module-chat/collections"
+import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import type { ComponentProps } from "react"
 import { fireEvent, waitFor, within } from "storybook/test"
 
 import { AuthGate } from "../../../src/features/auth/auth-gate"
 import { collections, dispatchCollection } from "../../../src/features/collection/collections"
+import { sessionListClient } from "../../../src/features/sessions/session-list-client"
 import { useSessionsUiStore } from "../../../src/features/sessions/store"
 import { useChatWindowSurface } from "../../../src/lib/chat-window-state"
 import { settingsStore } from "../../../src/lib/settings-store"
@@ -800,7 +802,7 @@ export const ActivityForeground = meta.story({
   args: { sidebarView: "activity", chatCase: "conversation" },
   beforeEach: async () => {
     showIdleActivities()
-    useSessionsUiStore.setState({ activityCollapsedGroups: new Set(["background"]) })
+    sessionNavigationStore(sessionListClient).set({ activityCollapsedGroups: new Set(["background"]) })
   }
 })
 

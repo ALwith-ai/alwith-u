@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { CollectionsProvider } from "@/features/collection/collections"
 import { errorMessage } from "@/lib/background-errors"
+import { openExternal } from "@/lib/open"
 
 import { ProjectPathAction } from "./project-path-action"
 import { SessionImageIcon } from "./session-image-icon"
@@ -28,6 +29,9 @@ export function SessionListHostProvider({ children }: { children: ReactNode }) {
         i18n: { language },
         PathAction: SessionPathAction,
         SessionMedia: SessionImageIcon,
+        openLink: (url) => {
+          openExternal(url).catch((error: unknown) => toast.error(errorMessage(error)))
+        },
         reportError: (error) => toast.error(errorMessage(error))
       }) satisfies SessionListHost,
     [i18n, language]
