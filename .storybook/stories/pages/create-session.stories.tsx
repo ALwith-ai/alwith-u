@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react"
 import { within } from "storybook/test"
 
-import { dispatchCollection } from "../../../src/features/collection/store"
+import { dispatchCollection } from "../../../src/features/collection/collections"
 import { preparePreview } from "../../fixtures/prepare"
 import preview from "../../preview"
 import type { SharedMeta, SharedPlay } from "../page-meta"

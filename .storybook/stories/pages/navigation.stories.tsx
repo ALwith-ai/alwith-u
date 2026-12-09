@@ -1,9 +1,9 @@
-import { applyCollectionAction, DEFAULT_COLLECTION_ID, initialCollectionData } from "@alwith/module-collection"
+import { applyCollectionAction, DEFAULT_COLLECTION_ID, initialCollectionData } from "@alwith/module-chat/collections"
 import type { ComponentProps } from "react"
 import { fireEvent, waitFor, within } from "storybook/test"
 
 import { AuthGate } from "../../../src/features/auth/auth-gate"
-import { dispatchCollection, useCollectionStore } from "../../../src/features/collection/store"
+import { collections, dispatchCollection } from "../../../src/features/collection/collections"
 import { useSessionsUiStore } from "../../../src/features/sessions/store"
 import { useChatWindowSurface } from "../../../src/lib/chat-window-state"
 import { settingsStore } from "../../../src/lib/settings-store"
@@ -29,7 +29,7 @@ export const pageMeta = {
         expectedRevision: snapshot.revision,
         changes: { "collections.data": { collections: data.collections, order: data.order } }
       })
-      useCollectionStore.setState(data, true)
+      collections().store.setState(data, true)
     }
   ],
   args: { page: "chat", chatCase: "project", floatingChatCase: "welcome" },
@@ -114,7 +114,7 @@ const populateCollections: Play = async () => {
     expectedRevision: snapshot.revision,
     changes: { "collections.data": { collections: data.collections, order: data.order } }
   })
-  useCollectionStore.setState(data, true)
+  collections().store.setState(data, true)
 }
 
 export const Pinned = meta.story({

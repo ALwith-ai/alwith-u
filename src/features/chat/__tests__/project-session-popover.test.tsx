@@ -1,12 +1,11 @@
+import type { SessionSummary } from "@alwith/module-chat/client"
 import { NavigationGroup, SessionInfoCard } from "@alwith/module-chat/session-list"
+import { fakeProjectContext, projectContext } from "@alwith/module-chat/testing"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterAll, beforeEach, expect, test, vi } from "vitest"
 
-import { fakeProjectContext } from "@alwith/module-chat/testing"
-import { projectContext } from "@alwith/module-chat/testing"
-import type { SessionSummary } from "@alwith/module-chat/client"
-import * as collectionStore from "@/features/collection/store"
+import { collections } from "@/features/collection/collections"
 import { SessionListHostProvider } from "@/features/sessions/session-list-host"
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
@@ -400,7 +399,7 @@ test("the Drive action has an explicit label and opens existing project sessions
 test("the project quick favorite targets its row without selecting the conversation", async () => {
   client.store.setState({ sessionList: sessionRows() })
   const selected = vi.fn()
-  const dispatch = vi.spyOn(collectionStore, "dispatchCollection").mockResolvedValue()
+  const dispatch = vi.spyOn(collections(), "dispatch").mockResolvedValue()
   try {
     const view = render(<ProjectSessionPopover cwd="/tmp/project" onSelect={selected} onNewChat={() => {}} />)
     await act(() => Promise.resolve(fireEvent.click(view.getByRole("button", { name: "project" }))))

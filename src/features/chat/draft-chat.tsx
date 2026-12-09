@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { dispatchCollection, reportCollection } from "@/features/collection/store"
+import { dispatchCollection, reportCollection } from "@/features/collection/collections"
 import { client, useApp, useSession } from "@/lib/client"
 import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"

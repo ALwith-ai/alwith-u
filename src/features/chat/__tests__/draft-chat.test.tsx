@@ -1896,7 +1896,7 @@ test.each(["main", "chat"] as const)(
 
 test("a collection draft is saved only after its first send is accepted", async () => {
   const env = await environment()
-  const collections = await import("@/features/collection/store")
+  const collections = await import("@/features/collection/collections")
   const saved = vi.spyOn(collections, "dispatchCollection").mockResolvedValue()
   importDraft(DRAFT_SESSION_ID, { text: "Save this conversation", mentions: [], attachments: [], modelId: null })
   let sessionId: string | null = null

@@ -3,6 +3,7 @@ import { type ReactNode, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
+import { CollectionsProvider } from "@/features/collection/collections"
 import { errorMessage } from "@/lib/background-errors"
 
 import { ProjectPathAction } from "./project-path-action"
@@ -13,7 +14,10 @@ function SessionPathAction({ cwd, onOpened }: { cwd: string; onOpened: () => voi
   return <ProjectPathAction cwd={cwd} onOpened={onOpened} appearance="session" />
 }
 
-/** U's strings, toasts and folder action for `@alwith/module-chat`'s session list, over the app's client. */
+/**
+ * U's strings, toasts and folder action for `@alwith/module-chat`'s session list, over the app's client.
+ * Session rows carry collection actions, so the window's collections come with it.
+ */
 export function SessionListHostProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation()
   const language = i18n.language
@@ -30,7 +34,7 @@ export function SessionListHostProvider({ children }: { children: ReactNode }) {
   )
   return (
     <SessionListProvider host={host} client={sessionListClient}>
-      {children}
+      <CollectionsProvider>{children}</CollectionsProvider>
     </SessionListProvider>
   )
 }

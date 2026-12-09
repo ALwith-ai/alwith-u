@@ -1,4 +1,5 @@
 import type { SessionSummary } from "@alwith/module-chat/client"
+import { CollectionPicker } from "@alwith/module-chat/collections"
 import {
   OverflowMarquee,
   relativeTime,
@@ -16,7 +17,6 @@ import { Pane } from "@/components/alwith-ui/pane"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
-import { CollectionPicker } from "@/features/collection/collection-menu"
 import { ProjectPathAction } from "@/features/sessions/project-path-action"
 import { SessionImageIcon } from "@/features/sessions/session-image-icon"
 import { SessionListHostProvider } from "@/features/sessions/session-list-host"

@@ -1,9 +1,10 @@
 import type { Session, SessionSummary } from "@alwith/module-chat/client"
+import { CollectionPicker } from "@alwith/module-chat/collections"
 import { type ConversationHost, ConversationView } from "@alwith/module-chat/conversation"
 import { type ReactNode, type RefObject, useCallback, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
-import { CollectionPicker } from "@/features/collection/collection-menu"
+import { CollectionsProvider } from "@/features/collection/collections"
 import { SessionPreview } from "@/features/computer/session-preview"
 import { prepareImageEdit } from "@/features/images/prepare-edit"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
@@ -75,12 +76,14 @@ function Conversation({
           title={session.title ?? (session.items.length === 0 ? t("sidebar.newChat") : t("sidebar.untitled"))}
           project={projectMenu}
         >
-          <CollectionPicker
-            sessionId={session.id}
-            favorite
-            hoverBackground="control"
-            className="transition-colors duration-150 ease-out hover:bg-foreground/8 aria-expanded:bg-foreground/8 dark:hover:bg-foreground/8"
-          />
+          <CollectionsProvider>
+            <CollectionPicker
+              sessionId={session.id}
+              favorite
+              hoverBackground="control"
+              className="transition-colors duration-150 ease-out hover:bg-foreground/8 aria-expanded:bg-foreground/8 dark:hover:bg-foreground/8"
+            />
+          </CollectionsProvider>
           <ChatActionsMenu
             surface={headerTarget === undefined ? "main" : "floating"}
             onOpenWindow={inputMode?.mode === "image" ? undefined : onOpenWindow}

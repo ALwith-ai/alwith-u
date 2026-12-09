@@ -1,8 +1,8 @@
-import { initialCollectionData } from "@alwith/module-collection"
+import { initialCollectionData } from "@alwith/module-chat/collections"
 import type { ComponentProps } from "react"
 import { fireEvent, within } from "storybook/test"
 
-import { dispatchCollection, useCollectionStore } from "../../../src/features/collection/store"
+import { collections, dispatchCollection } from "../../../src/features/collection/collections"
 import { settingsStore } from "../../../src/lib/settings-store"
 import { makeSession } from "../../fixtures/catalog"
 import { client } from "../../fixtures/client"
@@ -22,7 +22,7 @@ export const pageMeta = {
         expectedRevision: snapshot.revision,
         changes: { "collections.data": { collections: data.collections, order: data.order } }
       })
-      useCollectionStore.setState(data, true)
+      collections().store.setState(data, true)
       return {}
     }
   ],

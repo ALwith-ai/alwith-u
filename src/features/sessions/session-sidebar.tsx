@@ -5,6 +5,7 @@
  */
 
 import type { SessionSummary } from "@alwith/module-chat/client"
+import { AddToCollectionAction, CollectionPanel, CreateCollectionMenu } from "@alwith/module-chat/collections"
 import {
   HoverInfoAction,
   MENU_HIGHLIGHT,
@@ -43,9 +44,7 @@ import { Input } from "@/components/ui/input"
 import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar"
 import { revealBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { ProjectSessionPopover } from "@/features/chat/project-session-popover"
-import { AddToCollectionAction, CreateCollectionMenu } from "@/features/collection/collection-menu"
-import { CollectionPanel } from "@/features/collection/collection-panel"
-import { dispatchCollection, reportCollection } from "@/features/collection/store"
+import { dispatchCollection, reportCollection } from "@/features/collection/collections"
 import { DriveArchiveAction } from "@/features/drive/archive-action"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
 import { GuideButton } from "@/features/guide/guide-button"
@@ -62,6 +61,15 @@ import { SessionListHostProvider } from "./session-list-host"
 import { SidebarAccountMenu } from "./sidebar-account-menu"
 import { type SidebarView, useSessionsUiStore } from "./store"
 
+/** The collections tab scrolls in the sidebar's own pane, like the other tabs. */
+function CollectionScroll({ children }: { children: ReactNode }) {
+  return (
+    <Pane className="session-list-scroll" viewportClassName="px-0 pb-1">
+      {children}
+    </Pane>
+  )
+}
+
 /** U's own hover-card actions on a session row: collections, then drive. */
 function SessionRowActions({ sessionRow, collectionId }: { sessionRow: SessionSummary; collectionId?: string }) {
   const { t } = useTranslation()
@@ -71,7 +79,7 @@ function SessionRowActions({ sessionRow, collectionId }: { sessionRow: SessionSu
       {collectionId !== undefined && (
         <HoverInfoAction
           icon={<FolderMinusIcon />}
-          label={t("collection.removeFromGroup")}
+          label={t("collection.removeFromGroup", { ns: "alwithChat" })}
           onClick={() =>
             reportCollection(dispatchCollection({ type: "remove", collectionId, sessionId: sessionRow.sessionId }))
           }
@@ -166,7 +174,7 @@ function SidebarPanels({
     else if (view === "drive") setDriveVisited(true)
   }, [driveVisible, view, setView])
   const tabs: { key: SidebarView; title: string; icon: React.ReactNode }[] = [
-    { key: "collections", title: t("collection.title"), icon: <StarIcon /> },
+    { key: "collections", title: t("collection.title", { ns: "alwithChat" }), icon: <StarIcon /> },
     { key: "sessions", title: t("sidebar.chats"), icon: <FolderIcon /> },
     { key: "activity", title: t("sidebar.activity"), icon: <ActivityIcon /> },
     { key: "drive", title: t("settings.drive"), icon: <CloudIcon /> }
@@ -316,7 +324,12 @@ function SidebarPanels({
           </div>
         )}
         {view === "drive" ? null : view === "collections" ? (
-          <CollectionPanel renderRow={renderRow} onSelect={onSelect} onNewChat={(id) => onNewProjectChat(null, id)} />
+          <CollectionPanel
+            renderRow={renderRow}
+            onSelect={onSelect}
+            onNewChat={(id) => onNewProjectChat(null, id)}
+            Scroll={CollectionScroll}
+          />
         ) : view === "activity" ? (
           <ActivityPanel selectedId={selectedId} onSelect={onSelect} query={activityQuery} />
         ) : (
