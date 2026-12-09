@@ -1,7 +1,7 @@
 {
   "$schema": "../../gen/schemas/desktop-schema.json",
   "identifier": "hasgard-testing",
-  "description": "Automation bridge permissions; compiled only with the hasgard-testing feature, release builds never parse this file (see build.rs)",
+  "description": "Window sizing for contract runs, on top of the automation bridge every build carries (see ../hasgard.json); parsed only with the hasgard-testing feature (see build.rs)",
   "windows": ["*"],
-  "permissions": ["hasgard:default", "core:window:allow-set-size", "core:window:allow-center", "core:window:allow-minimize"]
+  "permissions": ["core:window:allow-set-size", "core:window:allow-center", "core:window:allow-minimize"]
 }

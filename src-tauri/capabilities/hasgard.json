@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "hasgard",
-  "description": "Native Hasgard automation callbacks for local application webviews.",
+  "description": "Hasgard automation bridge for the application's own webviews, in every build including releases; the endpoint accepts only the same local user.",
   "windows": [
     "*"
   ],
