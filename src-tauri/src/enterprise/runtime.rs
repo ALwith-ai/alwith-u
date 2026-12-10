@@ -1,6 +1,6 @@
 //! Enterprise admission remains a U policy around the unchanged shared chat and Runtime.
 use super::*;
-use alwith_api::{RunState, RuntimeEvent};
+use alwith_api::RuntimeEvent;
 
 pub(crate) fn check(app: &AppHandle, method: &str, params: Option<&Value>) -> Result<u64, String> {
     let state = app.state::<Enterprise>();
@@ -149,44 +149,30 @@ pub(super) async fn cleanup(app: &AppHandle) -> Result<(), Value> {
         return Ok(());
     }
     let client = runtime.current().map_err(error)?;
-    let active: BTreeSet<_> = client
-        .run_states()
-        .await
-        .map_err(|_| error("Enterprise run state unavailable"))?
-        .into_iter()
-        .filter(|session| matches!(session.state, RunState::Running | RunState::RequiresAction))
-        .map(|session| session.session_id)
-        .collect();
-    for (session, route) in &routes {
-        let realtime = state.realtime.lock().unwrap().contains(session);
-        if realtime {
-            client
-                .acp_request(&route.agent, "_codex/realtime/stop", json!({"sessionId":session}), None, None)
-                .await
-                .map_err(|_| error("Enterprise realtime cleanup failed"))?;
-            state.realtime.lock().unwrap().remove(session);
-        }
-        if active.contains(session) {
-            client.cancel(&route.agent, session, None).await.map_err(|_| error("Enterprise session cleanup failed"))?;
-        }
-    }
     if !routes.is_empty() {
-        tokio::time::timeout(std::time::Duration::from_secs(10), async {
-            loop {
-                let active =
-                    client.run_states().await.map_err(|_| error("Enterprise cancellation state unavailable"))?;
-                if !active.iter().any(|session| {
-                    routes.iter().any(|(id, _)| id == &session.session_id)
-                        && matches!(session.state, RunState::Running | RunState::RequiresAction)
-                }) {
-                    break;
-                }
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let agents = client.agents().await.map_err(|_| error("Enterprise agent list unavailable"))?;
+        for (session, route) in &routes {
+            if !agents.iter().any(|agent| agent["agentId"] == route.agent) {
+                continue;
             }
-            Ok::<(), Value>(())
-        })
-        .await
-        .map_err(|_| error("Enterprise turn cancellation timed out"))??;
+            if state.realtime.lock().unwrap().contains(session) {
+                client
+                    .acp_request(&route.agent, "_codex/realtime/stop", json!({"sessionId":session}), None, None)
+                    .await
+                    .map_err(|_| error("Enterprise realtime cleanup failed"))?;
+                state.realtime.lock().unwrap().remove(session);
+            }
+            // Closing stops turn work and unloads the thread without deleting its history.
+            // Disable the provider afterwards so the adapter cannot rebind a live thread to
+            // the default transport and retain it across the next resume.
+            tokio::time::timeout(
+                std::time::Duration::from_secs(15),
+                client.acp_request(&route.agent, "session/close", json!({"sessionId":session}), None, None),
+            )
+            .await
+            .map_err(|_| error("Enterprise session unload timed out"))?
+            .map_err(|_| error("Enterprise session unload failed"))?;
+        }
     }
     for (agent, id) in obsolete {
         let guard = tokio::time::timeout(std::time::Duration::from_secs(10), state.configuration.clone().lock_owned())
