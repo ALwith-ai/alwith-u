@@ -1,8 +1,65 @@
 diff --git a/rust/src/gate.rs b/rust/src/gate.rs
-index 01b4bf7..7eafd2a 100644
 --- a/rust/src/gate.rs
 +++ b/rust/src/gate.rs
-@@ -78,10 +78,20 @@ impl Gate {
+@@ -18,6 +18,15 @@
+     pub account: Option<String>,
+     pub models: BTreeSet<String>,
+     pub routes: BTreeMap<String, Route>,
++    revision: u64,
++    account_revision: u64,
++    model_removals: BTreeMap<String, u64>,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Admission {
++    generation: u64,
++    revision: u64,
+ }
+ 
+ const LIFECYCLE: [&str; 8] = [
+@@ -45,6 +54,15 @@
+ ];
+ 
+ impl Gate {
++    fn advance_revision(&mut self) -> Result<u64, String> {
++        self.revision = self.revision.checked_add(1).ok_or("Enterprise authorization revision exhausted")?;
++        Ok(self.revision)
++    }
++
++    pub fn admission(&self) -> Admission {
++        Admission { generation: self.generation, revision: self.revision }
++    }
++
+     /// Bind `account`; another account starts a new generation.
+     pub fn bind(&mut self, account: String) -> Result<u64, String> {
+         if self.account.as_ref() == Some(&account) {
+@@ -56,7 +74,12 @@
+     }
+     /// Revoke the account: the next check already refuses its models.
+     pub fn invalidate(&mut self) -> Result<(), String> {
+-        self.generation = self.generation.checked_add(1).ok_or("Enterprise generation exhausted")?;
++        let generation = self.generation.checked_add(1).ok_or("Enterprise generation exhausted")?;
++        if self.account.is_some() {
++            self.account_revision = self.advance_revision()?;
++        }
++        self.generation = generation;
++        self.model_removals.clear();
+         self.account = None;
+         self.models.clear();
+         Ok(())
+@@ -66,6 +89,11 @@
+         if self.account.is_none() || self.generation != generation {
+             return Err("ALwith account changed".into());
+         }
++        let removed: Vec<_> = self.models.difference(&models).cloned().collect();
++        if !removed.is_empty() {
++            let revision = self.advance_revision()?;
++            self.model_removals.extend(removed.into_iter().map(|model| (model, revision)));
++        }
+         for route in self.routes.values_mut() {
+             if !models.contains(&route.model) {
+                 route.generation = 0;
+@@ -78,10 +106,20 @@
          if requested.is_some_and(|model| self.account.is_none() || !self.models.contains(model)) {
              return Err("The selected ALwith account model is unavailable. Select another model before sending.".into());
          }
@@ -27,8 +84,43 @@ index 01b4bf7..7eafd2a 100644
          }
          Ok(())
      }
-@@ -91,6 +101,10 @@ impl Gate {
+@@ -89,8 +127,45 @@
+     pub fn revoked(&self) -> Vec<String> {
+         self.routes.keys().filter(|id| self.check(None, Some(id)).is_err()).cloned().collect()
      }
++    /// Snapshot of the same revocations, with stable revisions across catalog refreshes.
++    pub fn revocations(&self) -> Vec<(&str, u64)> {
++        self.routes
++            .iter()
++            .filter(|(id, _)| self.check(None, Some(id)).is_err())
++            .map(|(id, route)| {
++                let removed = self.model_removals.get(&route.model).copied().unwrap_or(0);
++                (id.as_str(), self.account_revision.max(removed))
++            })
++            .collect()
++    }
++
++    /// Confirm a response only while the authorization used by that request is valid.
++    /// Return its revision so consumers can ignore delayed notifications.
++    pub fn confirm(&mut self, session: &str, agent: &str, model: &str, admission: Admission) -> Result<u64, String> {
++        if admission.generation != self.generation {
++            return Err("The ALwith account changed. Select a model before sending.".into());
++        }
++        if self.revocations().iter().any(|(id, revision)| *id == session && *revision > admission.revision) {
++            return Err("The selected ALwith account model is unavailable. Select another model before sending.".into());
++        }
++        if is_model(model) {
++            self.check(Some(model), None)?;
++            if self.model_removals.get(model).is_some_and(|revision| *revision > admission.revision) {
++                return Err(
++                    "The selected ALwith account model is unavailable. Select another model before sending.".into()
++                );
++            }
++        }
++        self.observe(session, agent, model, Some(admission.generation));
++        Ok(self.revision)
++    }
++
      /// Record the model a session runs on; `generation` is the one its request was admitted under.
      pub fn observe(&mut self, session: &str, agent: &str, model: &str, generation: Option<u64>) {
 +        // A response admitted under an earlier account cannot overwrite a newer selection.
@@ -38,7 +130,7 @@ index 01b4bf7..7eafd2a 100644
          if is_model(model) {
              if generation.is_some() || !self.routes.contains_key(session) {
                  self.routes.insert(
-@@ -114,11 +128,6 @@ impl Gate {
+@@ -114,11 +189,6 @@
          if !(method == "session/set_config_option" || lifecycle || EXECUTION.contains(&method)) {
              return Ok(self.generation);
          }
@@ -50,7 +142,7 @@ index 01b4bf7..7eafd2a 100644
          let requested = if selection {
              body["value"].as_str()
          } else if lifecycle {
-@@ -126,11 +135,19 @@ impl Gate {
+@@ -126,11 +196,19 @@
          } else {
              None
          };
@@ -73,7 +165,7 @@ index 01b4bf7..7eafd2a 100644
          self.check(
              requested.filter(|model| is_model(model)),
              if selection || explicit_resume { None } else { body["sessionId"].as_str() },
-@@ -152,8 +169,28 @@ fn unwrap<'a>(method: &'a str, params: &'a Value) -> (&'a str, &'a Value) {
+@@ -152,8 +230,28 @@
          (method, params)
      }
  }
@@ -103,7 +195,49 @@ index 01b4bf7..7eafd2a 100644
  }
  
  #[cfg(test)]
-@@ -214,18 +251,174 @@ mod tests {
+@@ -164,6 +262,41 @@
+ 
+     fn model() -> String {
+         model_id(&format!("{PROVIDER_PREFIX}0a"), "issued/model")
++    }
++
++    #[test]
++    fn same_account_relogin_keeps_a_stable_revocation_until_a_new_confirmation() {
++        let mut gate = ready();
++        let first = gate.admission();
++        gate.invalidate().unwrap();
++        let revoked = gate.revocations()[0].1;
++        let next = gate.bind("account".into()).unwrap();
++        gate.commit(next, BTreeSet::from([model()])).unwrap();
++        let restored_catalog = gate.revocations()[0].1;
++        assert_eq!(restored_catalog, revoked);
++        gate.commit(next, BTreeSet::from([model()])).unwrap();
++        assert_eq!(gate.revocations(), vec![("session", restored_catalog)]);
++        assert!(gate.confirm("session", "codex", &model(), first).is_err());
++        let request = json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":model()}]});
++        assert_eq!(gate.check_request("session/resume", &request), Ok(next));
++        assert_eq!(gate.confirm("session", "codex", &model(), gate.admission()), Ok(restored_catalog));
++        assert!(gate.revocations().is_empty());
++        assert!(gate.check_request("prompt", &request).is_ok());
++    }
++
++    #[test]
++    fn a_late_confirmation_cannot_undo_catalog_removal_even_after_reappearance() {
++        let mut gate = ready();
++        let admission = gate.admission();
++        let generation = gate.generation;
++        gate.commit(generation, BTreeSet::new()).unwrap();
++        let revoked = gate.revocations()[0].1;
++        assert!(gate.confirm("session", "codex", &model(), admission).is_err());
++        gate.commit(generation, BTreeSet::from([model()])).unwrap();
++        assert!(gate.confirm("session", "codex", &model(), admission).is_err());
++        assert_eq!(gate.revocations(), vec![("session", revoked)]);
++        assert!(gate.check(None, Some("session")).is_err());
++        assert!(gate.confirm("session", "codex", &model(), gate.admission()).is_ok());
+     }
+ 
+     #[test]
+@@ -214,18 +347,174 @@
          gate.observe("session", "codex", &model(), Some(generation));
          gate.invalidate().unwrap();
          let prompt = json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}});
@@ -138,6 +272,7 @@ index 01b4bf7..7eafd2a 100644
          assert!(gate.uses("prompt", &json!({"sessionId":"session"})));
          assert!(!gate.uses("prompt", &json!({"sessionId":"other"})));
      }
+-}
 +
 +    fn ready() -> Gate {
 +        let mut gate = Gate::default();
@@ -283,4 +418,4 @@ index 01b4bf7..7eafd2a 100644
 +        gate.invalidate().unwrap();
 +        assert!(gate.check(None, Some("session")).unwrap_err().contains("account changed"));
 +    }
- }
++}

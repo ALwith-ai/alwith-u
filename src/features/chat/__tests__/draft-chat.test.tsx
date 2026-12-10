@@ -14,9 +14,10 @@ import { ChatWindow } from "@/features/chat-window/chat-window"
 import { must } from "@/lib/__tests__/must"
 import * as chatWindow from "@/lib/chat-window"
 import { client, useApp, useSession } from "@/lib/client"
+import { DesktopCodexClient } from "@/lib/desktop-client"
 import { initI18n } from "@/lib/i18n"
 import type { Preferences } from "@/lib/preferences"
-import { gatewayModelId, type ProviderSnapshot, resolveSessionModel } from "@/lib/providers"
+import { gatewayModelId, type ProviderSnapshot, providersPort, resolveSessionModel } from "@/lib/providers"
 import { mockOf } from "@/test/mock-of"
 
 import { ChatView } from "../chat-view"
@@ -71,11 +72,13 @@ test("a restoring conversation accepts a follow-up draft before it can send", ()
   }
 })
 
-function environment(nativeWindow = false, resolveModel?: ClientOptions["resolveModel"]) {
+function environment(
+  nativeWindow = false, resolveModel?: ClientOptions["resolveModel"], Client = CodexClient
+) {
   return Promise.try(() => {
     const fake = createFakeAgent()
     const port = new FakeHubPort(() => fake.app)
-    const real = new CodexClient(() => Promise.resolve(port), {
+    const real = new Client(() => Promise.resolve(port), {
       agentId: "codex",
       launch: { engine: "codex" },
       resolveModel
@@ -111,6 +114,7 @@ function environment(nativeWindow = false, resolveModel?: ClientOptions["resolve
     return {
       real,
       fake,
+      port,
       restore: () => {
         unsubscribe()
         for (const mock of mocks) mock.mockRestore()
@@ -2078,3 +2082,103 @@ test("the floating window restores project intent before a draft session exists"
     env.restore()
   }
 })
+
+test.each(["reconnect", "select", "new revocation"] as const)(
+  "enterprise relogin recovery: %s",
+  async (action) => {
+    mockIPC(() => undefined, { shouldMockEvents: true })
+    const provider = {
+      id: "custom_alwith_enterprise_test",
+      name: "Enterprise",
+      baseUrl: "https://gateway.example.test",
+      models: [
+        { api_id: "replacement", label: "Company Replacement" },
+        { api_id: "original", label: "Company Original" }
+      ]
+    }
+    const original = gatewayModelId(provider.id, "original")
+    const replacement = gatewayModelId(provider.id, "replacement")
+    const runtimeId = original.split(":")[1]!
+    const gateway = {
+      providerId: "openai",
+      apiType: "openai",
+      baseUrl: provider.baseUrl,
+      _meta: { codex: { id: runtimeId, mode: "catalog" }, alwith: { models: [{ id: original }, { id: replacement }] } }
+    }
+    let snapshot = { ...providers, managedProviders: [provider] }
+    const env = await environment(false, async (model, purpose) => resolveSessionModel(model, snapshot, purpose), DesktopCodexClient)
+    const real = env.real as DesktopCodexClient
+    const id = "enterprise-history"
+    const revoked = { sessionId: id, model: original, revision: "7" }
+    const command = env.port.acpRequest.bind(env.port)
+    const open = vi.spyOn(client, "open").mockImplementation((...args) => real.open(...args))
+    const resume = vi.spyOn(client, "resumeModel").mockImplementation((...args) => real.resumeModel(...args))
+    const read = vi.spyOn(providersPort, "read").mockImplementation(async () => snapshot)
+    const subscribe = vi.spyOn(providersPort, "onChanged").mockResolvedValue(() => {})
+    env.fake.persistedModels.set(id, original)
+    env.fake.gateways.set(runtimeId, gateway)
+    function Conversation() {
+      const session = useSession(id)
+      return session && <ChatView session={session} onNewChat={() => {}} onDeleted={() => {}} />
+    }
+    const view = render(<Conversation />)
+    try {
+      await act(async () => {
+        await real.connect()
+        await real.open(id, "/tmp/enterprise-history")
+      })
+      expect(real.session(id).attached).toBe(true)
+      await act(async () => {
+        snapshot = { ...snapshot, managedProviders: [] }
+        env.fake.gateways.delete(runtimeId)
+        real.observeEnterpriseRevocations([revoked])
+        snapshot = { ...snapshot, managedProviders: [provider] }
+        env.fake.gateways.set(runtimeId, gateway)
+      })
+      expect(real.session(id).attached).toBe(false)
+      vi.spyOn(env.port, "acpRequest").mockImplementation(async (...args) => {
+        const response = await command(...args)
+        if (args[1] !== "session/resume") return response
+        real.observeEnterpriseRevocations([action === "new revocation" ? { ...revoked, revision: "8" } : revoked])
+        return { ...(response as object), _meta: { alwith: { enterpriseAuthorizationRevision: "7" } } }
+      })
+      if (action === "select") {
+        const trigger = await view.findByTestId("model-trigger")
+        await waitFor(() => expect(trigger).toBeEnabled())
+        fireEvent.click(trigger)
+        fireEvent.click(await view.findByRole("menuitemradio", { name: "Company Replacement" }))
+        await waitFor(() => expect(resume).toHaveBeenCalledWith(id, replacement))
+        await waitFor(() => expect(real.session(id).attached).toBe(true))
+        expect(env.fake.modelHints.get(id)).toBe(replacement)
+      } else if (action === "new revocation") {
+        await act(async () => {
+          await expect(real.open(id, "/tmp/enterprise-history")).rejects.toThrow("model connection is unavailable")
+        })
+        expect(real.session(id).attached).toBe(false)
+        expect(real.state.modelRecovery[id]).toBe(true)
+        return
+      } else {
+        await act(async () => {
+          await real.open(id, "/tmp/enterprise-history")
+        })
+        expect(env.fake.modelHints.get(id)).toBe(original)
+      }
+      await act(async () => real.observeEnterpriseRevocations([revoked]))
+      expect(real.session(id)).toMatchObject({ id, attached: true, readOnly: false })
+      expect(real.state.modelRecovery[id]).toBeUndefined()
+      expect(real.session(id).items.length).toBeGreaterThan(0)
+      expect(env.fake.deleted.size).toBe(0)
+      await act(async () => {
+        await real.prompt(id, [{ type: "text", text: "Continue the original conversation" }])
+      })
+    } finally {
+      view.unmount()
+      open.mockRestore()
+      resume.mockRestore()
+      read.mockRestore()
+      subscribe.mockRestore()
+      env.restore()
+      clearMocks()
+    }
+  }
+)

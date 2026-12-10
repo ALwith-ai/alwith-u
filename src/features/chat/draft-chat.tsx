@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import { dispatchCollection, reportCollection } from "@/features/collection/store"
 import { client, useApp, useSession } from "@/lib/client"
-import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
+import { applyProvidersWhenIdle, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"
 
 import { ChatActionsMenu } from "./chat-actions-menu"
@@ -19,6 +19,7 @@ import { ChatWelcome } from "./chat-welcome"
 import { ChatComposer } from "./composer"
 import { MainInputModeSwitch, useInputMode } from "./composer/input-mode"
 import { chatModelMenu } from "./composer/model-catalog"
+import { recoveryModelGroups } from "./composer/recovery-models"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
 import { DraftProjectPicker } from "./draft-project-picker"
 import { ChatDirectoryContext } from "./file-actions"
@@ -26,26 +27,6 @@ import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./fold
 
 export const DRAFT_SESSION_ID = "draft"
 
-function recoveryModelGroups(snapshot: ProviderSnapshot | null) {
-  // Pending and failed snapshots include saved settings that the agent has yet to apply.
-  if (snapshot?.status !== "applied" || snapshot.appliedRevision !== snapshot.revision) return []
-  return providerGroups(snapshot).flatMap((group) => {
-    const provider = snapshot.providers[group.id]
-    if (provider?.configured === false) return []
-    const ids = provider?.modelIds ?? group.models.map((model) => model.id)
-    if (ids.length === 0) return []
-    return [
-      {
-        groupId: group.id,
-        name: group.name,
-        options: ids.map((id) => ({
-          value: gatewayModelId(group.id, id),
-          name: group.models.find((model) => model.id === id)?.label ?? id
-        }))
-      }
-    ]
-  })
-}
 
 export function DraftChat({
   owner,

@@ -8,6 +8,7 @@ import { commands as device } from "@alwith/module-device/commands"
 import { generateImage } from "@alwith/module-media"
 import { terminalClient } from "@alwith/module-terminal/tauri"
 import { invoke, isTauri } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { useStore } from "zustand"
 
@@ -85,7 +86,15 @@ export async function watchRunStates(): Promise<() => void> {
   const stopRevoked = await createManagedProvidersPort().onRevoked((sessionIds) =>
     client.markAccountModelsUnavailable(sessionIds)
   )
+  let stopEnterprise: (() => void) | undefined
   try {
+    if (client instanceof DesktopCodexClient) {
+      const desktop = client
+      stopEnterprise = await listen<Parameters<DesktopCodexClient["observeEnterpriseRevocations"]>[0]>(
+        "enterprise:sessions-revoked",
+        ({ payload }) => desktop.observeEnterpriseRevocations(payload)
+      )
+    }
     const port = await runtimeClient()
     const watcher = observeRunStates(port, (sessions, source) =>
       client.applyRunStates(sessions, source === "snapshot" ? "snapshot" : undefined)
@@ -93,9 +102,11 @@ export async function watchRunStates(): Promise<() => void> {
     await watcher.ready
     return () => {
       watcher.dispose()
+      stopEnterprise?.()
       stopRevoked()
     }
   } catch (error) {
+    stopEnterprise?.()
     stopRevoked()
     throw error
   }

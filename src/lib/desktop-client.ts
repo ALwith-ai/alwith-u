@@ -1,4 +1,4 @@
-import type { SessionUpdate } from "@agentclientprotocol/sdk/experimental/v2/unstable"
+import type { ResumeSessionResponse, SessionUpdate } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import type {
   AppsInstalledParams,
   FuzzyFileSearchParams,
@@ -20,10 +20,21 @@ import { initialFileResults } from "./initial-file-results"
 import { codexWorkingDirectory } from "./path"
 import { projectTurnRetry } from "./turn-retry"
 
+type EnterpriseRevocation = { sessionId: string; model: string; revision: string }
+
+type EnterpriseReplay = {
+  notification?: EnterpriseRevocation
+  pending: number
+}
+
 /** Main owns native filesystem access; floating clients forward this method to it. */
 export class DesktopCodexClient extends CodexClient {
   private readonly terminals: Pick<TerminalClient, "closeSession" | "adoptSession"> | undefined
   private readonly deleting = new Map<string, Promise<void>>()
+  private readonly enterpriseReplays = new Map<string, EnterpriseReplay>()
+  private readonly enterpriseRevisions = new Map<string, bigint>()
+  private readonly enterpriseModels = new Map<string, string>()
+  private readonly resolveConfiguredModel: ConstructorParameters<typeof CodexClient>[1]["resolveModel"]
   constructor(
     openPort: ConstructorParameters<typeof CodexClient>[0],
     options: ConstructorParameters<typeof CodexClient>[1],
@@ -31,6 +42,7 @@ export class DesktopCodexClient extends CodexClient {
   ) {
     super(openPort, options)
     this.terminals = terminals
+    this.resolveConfiguredModel = options.resolveModel
   }
 
   override newSession(...[cwd, model, owner]: Parameters<CodexClient["newSession"]>): Promise<string> {
@@ -65,8 +77,69 @@ export class DesktopCodexClient extends CodexClient {
     return appToolsResponse.parse(response).apps.find((app) => app.id === appId)?.toolSummaries ?? []
   }
 
+  observeEnterpriseRevocations(revocations: readonly EnterpriseRevocation[]): void {
+    for (const revocation of revocations) {
+      const { sessionId, revision } = revocation
+      const replay = this.enterpriseReplays.get(sessionId)
+      if (replay && !this.state.sessions[sessionId]?.attached) {
+        if (!replay.notification || BigInt(revision) > BigInt(replay.notification.revision))
+          replay.notification = revocation
+      } else this.applyEnterpriseRevocation(revocation)
+    }
+  }
+
+  private applyEnterpriseRevocation({ sessionId, model, revision }: EnterpriseRevocation): void {
+    const value = BigInt(revision)
+    const current = this.enterpriseRevisions.get(sessionId)
+    if (current !== undefined && value <= current) return
+    this.enterpriseRevisions.set(sessionId, value)
+    this.enterpriseModels.set(sessionId, model)
+    this.markAccountModelsUnavailable([sessionId])
+  }
+
+  override async open(...[id, cwd, owner]: Parameters<CodexClient["open"]>): Promise<void> {
+    const model = this.enterpriseModels.get(id)
+    if (typeof owner !== "object" && model && this.state.modelRecovery[id] && this.state.sessions[id]) {
+      const available = this.resolveConfiguredModel
+        ? await this.resolveConfiguredModel(model, "session").catch((reason: unknown) => {
+            if (reason instanceof Error && reason.message.includes("model is unavailable")) return null
+            throw reason
+          })
+        : model
+      if (available && this.state.modelRecovery[id]) await this.resumeModel(id, available)
+    }
+    await super.open(id, cwd, owner)
+  }
+
   protected override replay(id: string, cwd: string, options?: SessionRequestOptions): Promise<void> {
-    return super.replay(id, codexWorkingDirectory(cwd), options)
+    const directory = codexWorkingDirectory(cwd)
+    const replay = this.enterpriseReplays.get(id) ?? { pending: 0 }
+    replay.pending++
+    this.enterpriseReplays.set(id, replay)
+    return super.replay(id, directory, options).finally(() => {
+      if (--replay.pending !== 0) return
+      this.enterpriseReplays.delete(id)
+      if (replay.notification) this.applyEnterpriseRevocation(replay.notification)
+    })
+  }
+
+  protected override onReplayed(id: string, response: ResumeSessionResponse): void {
+    const metadata = response._meta?.alwith as { enterpriseAuthorizationRevision?: string } | undefined
+    const revision = metadata?.enterpriseAuthorizationRevision
+    if (typeof revision === "string") {
+      const confirmed = BigInt(revision)
+      const current = this.enterpriseRevisions.get(id)
+      if (current === undefined || confirmed >= current) {
+        this.enterpriseRevisions.set(id, confirmed)
+        this.enterpriseModels.delete(id)
+      }
+    }
+    const replay = this.enterpriseReplays.get(id)
+    if (replay?.notification) {
+      this.applyEnterpriseRevocation(replay.notification)
+      delete replay.notification
+    }
+    super.onReplayed(id, response)
   }
 
   protected override onUpdate(sessionId: string, update: SessionUpdate): void {

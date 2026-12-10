@@ -2,7 +2,9 @@
 mod diagnostic;
 mod runtime;
 use alwith_enterprise_client::{EnterpriseClient, GATEWAY_URL, Protocol, codex, gate};
-pub(crate) use runtime::{apply, check, observe, observe_event, observe_realtime, ready, reset, uses_enterprise};
+pub(crate) use runtime::{
+    admit, apply, check, confirm, observe_event, observe_realtime, ready, reset, uses_enterprise,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -116,8 +118,13 @@ impl Enterprise {
     }
     fn changed(&self, app: &AppHandle) -> Result<(), Value> {
         app.emit("enterprise:models-changed", ()).map_err(error)?;
-        let sessions = self.gate.lock().unwrap().revoked();
-        app.emit("providers:managed-revoked", json!({"sessionIds":sessions})).map_err(error)
+        let revocations: Vec<_> = {
+            let gate = self.gate.lock().unwrap();
+            gate.revocations().into_iter().map(|(session, revision)| {
+                json!({"sessionId":session,"model":gate.routes[session].model,"revision":revision.to_string()})
+            }).collect()
+        };
+        app.emit("enterprise:sessions-revoked", revocations).map_err(error)
     }
     async fn current(&self, generation: u64) -> Result<Arc<EnterpriseClient>, Value> {
         let binding = self.binding.lock().await;

@@ -11,19 +11,49 @@ pub(crate) fn check(app: &AppHandle, method: &str, params: Option<&Value>) -> Re
     }
 }
 
-pub(crate) fn observe(app: &AppHandle, agent: &str, session: &str, value: &Value, generation: Option<u64>) {
-    let Some(model) = value["configOptions"]
-        .as_array()
-        .and_then(|options| {
-            options.iter().find(|option| option["category"] == "model" || option["configId"] == "model")
-        })
-        .and_then(|option| option["currentValue"].as_str())
-    else {
-        return;
-    };
+pub(crate) fn admit(app: &AppHandle, method: &str, params: Option<&Value>) -> Result<gate::Admission, String> {
     let state = app.state::<Enterprise>();
-    state.gate.lock().unwrap().observe(session, agent, model, generation);
-    if let Err(reason) = state.changed(app) {
+    let gate = state.gate.lock().unwrap();
+    if let Some(params) = params {
+        gate.check_request(method, params)?;
+    }
+    Ok(gate.admission())
+}
+
+fn selected_model(value: &Value) -> Option<&str> {
+    value["configOptions"]
+        .as_array()?
+        .iter()
+        .find(|option| option["category"] == "model" || option["configId"] == "model")?["currentValue"]
+        .as_str()
+}
+
+pub(crate) fn confirm(
+    app: &AppHandle, agent: &str, session: &str, value: &mut Value, admission: gate::Admission, uses_enterprise: bool,
+) -> Result<(), String> {
+    let state = app.state::<Enterprise>();
+    let mut gate = state.gate.lock().unwrap();
+    let model = selected_model(value);
+    if !(uses_enterprise || gate.routes.contains_key(session) || model.is_some_and(codex::is_model)) {
+        return Ok(());
+    }
+    let model = model.ok_or("Enterprise session response is missing its model")?;
+    let revision = gate.confirm(session, agent, model, admission)?;
+    drop(gate);
+    value["_meta"]["alwith"]["enterpriseAuthorizationRevision"] = json!(revision.to_string());
+    Ok(())
+}
+
+fn observe(app: &AppHandle, agent: &str, session: &str, value: &Value) {
+    let Some(model) = selected_model(value) else { return };
+    let state = app.state::<Enterprise>();
+    let newly_revoked = {
+        let mut gate = state.gate.lock().unwrap();
+        let known = gate.routes.contains_key(session);
+        gate.observe(session, agent, model, None);
+        !known && gate.check(None, Some(session)).is_err()
+    };
+    if newly_revoked && let Err(reason) = state.changed(app) {
         log::error!("Enterprise session notification failed: {reason}");
     }
 }
@@ -32,7 +62,7 @@ pub(crate) fn observe_event(app: &AppHandle, event: &RuntimeEvent) {
     match event {
         RuntimeEvent::AcpNotification { agent_id, method, params, .. } if method == "session/update" => {
             if let Some(session) = params["sessionId"].as_str() {
-                observe(app, agent_id, session, &params["update"], None);
+                observe(app, agent_id, session, &params["update"]);
             }
         }
         RuntimeEvent::Inbound { agent_id, lines } => {
@@ -41,7 +71,7 @@ pub(crate) fn observe_event(app: &AppHandle, event: &RuntimeEvent) {
                     && frame["method"] == "session/update"
                     && let Some(session) = frame["params"]["sessionId"].as_str()
                 {
-                    observe(app, agent_id, session, &frame["params"]["update"], None);
+                    observe(app, agent_id, session, &frame["params"]["update"]);
                 }
             }
         }
