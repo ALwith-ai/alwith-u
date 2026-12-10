@@ -554,17 +554,19 @@ pub async fn runtime_send(
         let generation = alwith_chat::check(window.app_handle(), &request.method, request.params.as_ref())
             .map_err(|error| error.message)?;
         crate::enterprise::check(window.app_handle(), &request.method, request.params.as_ref())?;
-        if crate::enterprise::uses_enterprise(window.app_handle(), &request.method, request.params.as_ref()) {
+        let uses_enterprise =
+            crate::enterprise::uses_enterprise(window.app_handle(), &request.method, request.params.as_ref());
+        if uses_enterprise {
             diagnostic.stage("enterprise");
             let agent = request.params.as_ref().and_then(|params| params["agentId"].as_str()).unwrap_or("codex");
             crate::enterprise::apply(window.app_handle(), &client, agent).await?;
         }
-        let enterprise_generation =
-            crate::enterprise::check(window.app_handle(), &request.method, request.params.as_ref())?;
+        let enterprise_admission =
+            crate::enterprise::admit(window.app_handle(), &request.method, request.params.as_ref())?;
         let initialized_agent = initialization_agent(&request).map(str::to_owned);
         let original = request.params.clone();
         diagnostic.stage("dispatch");
-        let outcome = client.request(&request.method, request.params).await;
+        let mut outcome = client.request(&request.method, request.params).await;
         diagnostic.finish(&outcome);
         if let (Some(agent), Ok(_)) = (initialized_agent.as_deref(), &outcome) {
             crate::enterprise::ready(window.app_handle(), agent);
@@ -573,7 +575,7 @@ pub async fn runtime_send(
                 log::warn!("Enterprise route initialization deferred: {reason}");
             }
         }
-        if let (Some(params), Ok(value)) = (&original, &outcome) {
+        if let (Some(params), Ok(value)) = (&original, &mut outcome) {
             if let Err(error) = alwith_chat::observe_realtime(window.app_handle(), &request.method, params) {
                 log::error!("Cannot record realtime stream: {error}");
             }
@@ -588,14 +590,18 @@ pub async fn runtime_send(
                         None
                     }
                 };
-                alwith_chat::observe(window.app_handle(), agent, session, value, confirmed);
-                crate::enterprise::observe(
-                    window.app_handle(),
-                    agent,
-                    session,
-                    value,
-                    confirmed.map(|_| enterprise_generation),
-                );
+                let session = session.to_owned();
+                if alwith_enterprise_client::gate::confirms_model(&request.method, params) {
+                    crate::enterprise::confirm(
+                        window.app_handle(),
+                        agent,
+                        &session,
+                        value,
+                        enterprise_admission,
+                        uses_enterprise,
+                    )?;
+                }
+                alwith_chat::observe(window.app_handle(), agent, &session, value, confirmed);
             }
         }
         if !state.owns(&client) {

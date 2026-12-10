@@ -1,6 +1,6 @@
 //! Enterprise admission remains a U policy around the unchanged shared chat and Runtime.
 use super::*;
-use alwith_api::{RunState, RuntimeEvent};
+use alwith_api::RuntimeEvent;
 
 pub(crate) fn check(app: &AppHandle, method: &str, params: Option<&Value>) -> Result<u64, String> {
     let state = app.state::<Enterprise>();
@@ -11,19 +11,49 @@ pub(crate) fn check(app: &AppHandle, method: &str, params: Option<&Value>) -> Re
     }
 }
 
-pub(crate) fn observe(app: &AppHandle, agent: &str, session: &str, value: &Value, generation: Option<u64>) {
-    let Some(model) = value["configOptions"]
-        .as_array()
-        .and_then(|options| {
-            options.iter().find(|option| option["category"] == "model" || option["configId"] == "model")
-        })
-        .and_then(|option| option["currentValue"].as_str())
-    else {
-        return;
-    };
+pub(crate) fn admit(app: &AppHandle, method: &str, params: Option<&Value>) -> Result<gate::Admission, String> {
     let state = app.state::<Enterprise>();
-    state.gate.lock().unwrap().observe(session, agent, model, generation);
-    if let Err(reason) = state.changed(app) {
+    let gate = state.gate.lock().unwrap();
+    if let Some(params) = params {
+        gate.check_request(method, params)?;
+    }
+    Ok(gate.admission())
+}
+
+fn selected_model(value: &Value) -> Option<&str> {
+    value["configOptions"]
+        .as_array()?
+        .iter()
+        .find(|option| option["category"] == "model" || option["configId"] == "model")?["currentValue"]
+        .as_str()
+}
+
+pub(crate) fn confirm(
+    app: &AppHandle, agent: &str, session: &str, value: &mut Value, admission: gate::Admission, uses_enterprise: bool,
+) -> Result<(), String> {
+    let state = app.state::<Enterprise>();
+    let mut gate = state.gate.lock().unwrap();
+    let model = selected_model(value);
+    if !(uses_enterprise || gate.routes.contains_key(session) || model.is_some_and(codex::is_model)) {
+        return Ok(());
+    }
+    let model = model.ok_or("Enterprise session response is missing its model")?;
+    let revision = gate.confirm(session, agent, model, admission)?;
+    drop(gate);
+    value["_meta"]["alwith"]["enterpriseAuthorizationRevision"] = json!(revision.to_string());
+    Ok(())
+}
+
+fn observe(app: &AppHandle, agent: &str, session: &str, value: &Value) {
+    let Some(model) = selected_model(value) else { return };
+    let state = app.state::<Enterprise>();
+    let newly_revoked = {
+        let mut gate = state.gate.lock().unwrap();
+        let known = gate.routes.contains_key(session);
+        gate.observe(session, agent, model, None);
+        !known && gate.check(None, Some(session)).is_err()
+    };
+    if newly_revoked && let Err(reason) = state.changed(app) {
         log::error!("Enterprise session notification failed: {reason}");
     }
 }
@@ -32,7 +62,7 @@ pub(crate) fn observe_event(app: &AppHandle, event: &RuntimeEvent) {
     match event {
         RuntimeEvent::AcpNotification { agent_id, method, params, .. } if method == "session/update" => {
             if let Some(session) = params["sessionId"].as_str() {
-                observe(app, agent_id, session, &params["update"], None);
+                observe(app, agent_id, session, &params["update"]);
             }
         }
         RuntimeEvent::Inbound { agent_id, lines } => {
@@ -41,7 +71,7 @@ pub(crate) fn observe_event(app: &AppHandle, event: &RuntimeEvent) {
                     && frame["method"] == "session/update"
                     && let Some(session) = frame["params"]["sessionId"].as_str()
                 {
-                    observe(app, agent_id, session, &frame["params"]["update"], None);
+                    observe(app, agent_id, session, &frame["params"]["update"]);
                 }
             }
         }
@@ -119,51 +149,43 @@ pub(super) async fn cleanup(app: &AppHandle) -> Result<(), Value> {
         return Ok(());
     }
     let client = runtime.current().map_err(error)?;
-    let active: BTreeSet<_> = client
-        .run_states()
-        .await
-        .map_err(|_| error("Enterprise run state unavailable"))?
-        .into_iter()
-        .filter(|session| matches!(session.state, RunState::Running | RunState::RequiresAction))
-        .map(|session| session.session_id)
-        .collect();
-    for (session, route) in &routes {
-        let realtime = state.realtime.lock().unwrap().contains(session);
-        if realtime {
-            client
-                .acp_request(&route.agent, "_codex/realtime/stop", json!({"sessionId":session}), None, None)
-                .await
-                .map_err(|_| error("Enterprise realtime cleanup failed"))?;
-            state.realtime.lock().unwrap().remove(session);
-        }
-        if active.contains(session) {
+    if !routes.is_empty() {
+        let agents = client.agents().await.map_err(|_| error("Enterprise agent list unavailable"))?;
+        for (session, route) in &routes {
+            if !agents.iter().any(|agent| agent["agentId"] == route.agent) {
+                continue;
+            }
+            if state.realtime.lock().unwrap().contains(session) {
+                client
+                    .acp_request(&route.agent, "_codex/realtime/stop", json!({"sessionId":session}), None, None)
+                    .await
+                    .map_err(|_| error("Enterprise realtime cleanup failed"))?;
+                state.realtime.lock().unwrap().remove(session);
+            }
+            // Closing stops turn work and unloads the thread without deleting its history.
+            // Disable the provider afterwards so the adapter cannot rebind a live thread to
+            // the default transport and retain it across the next resume.
             let params = json!({"sessionId":session});
-            let mut trace =
-                crate::diagnostics::RequestTrace::begin("cancel", Some(&params), &uuid::Uuid::new_v4().to_string());
+            let mut trace = crate::diagnostics::RequestTrace::begin(
+                "session/close",
+                Some(&params),
+                &uuid::Uuid::new_v4().to_string(),
+            );
             trace.bind("enterprise", runtime.identity(&client).ok().as_deref());
             trace.stage("dispatch");
-            let outcome = client.cancel(&route.agent, session, None).await.map(|()| Value::Null);
+            let outcome = tokio::time::timeout(
+                std::time::Duration::from_secs(15),
+                client.acp_request(&route.agent, "session/close", params, None, None),
+            )
+            .await
+            .map_err(|_| {
+                let reason = "Enterprise session unload timed out";
+                trace.local_failed(reason);
+                error(reason)
+            })?;
             trace.finish(&outcome);
-            outcome.map_err(|_| error("Enterprise session cleanup failed"))?;
+            outcome.map_err(|_| error("Enterprise session unload failed"))?;
         }
-    }
-    if !routes.is_empty() {
-        tokio::time::timeout(std::time::Duration::from_secs(10), async {
-            loop {
-                let active =
-                    client.run_states().await.map_err(|_| error("Enterprise cancellation state unavailable"))?;
-                if !active.iter().any(|session| {
-                    routes.iter().any(|(id, _)| id == &session.session_id)
-                        && matches!(session.state, RunState::Running | RunState::RequiresAction)
-                }) {
-                    break;
-                }
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-            }
-            Ok::<(), Value>(())
-        })
-        .await
-        .map_err(|_| error("Enterprise turn cancellation timed out"))??;
     }
     for (agent, id) in obsolete {
         let guard = tokio::time::timeout(std::time::Duration::from_secs(10), state.configuration.clone().lock_owned())
@@ -347,7 +369,7 @@ mod tests {
         assert!(
             gate.check_request(
                 "sessionResume",
-                &json!({"sessionId":"session","_meta":{"alwith":{"model":"gpt-6","accountModelSelection":true}}})
+                &json!({"sessionId":"session","configOptions":[{"configId":"model","type":"id","value":"gpt-6"}]})
             )
             .is_ok()
         );

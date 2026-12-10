@@ -7,7 +7,7 @@
       "dependencies": {
         "@agentclientprotocol/sdk": "^2.13.2",
         "@alwith/api": "^0.6.5",
-        "@alwith/enterprise-client": "^0.6.5",
+        "@alwith/enterprise-client": "^0.6.6",
         "@alwith/module-auth": "^0.6.11",
         "@alwith/module-browser": "^0.6.0",
         "@alwith/module-chat": "^0.6.70",
@@ -150,7 +150,7 @@
 
     "@alwith/api": ["@alwith/api@0.6.5", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-g1sYVMtZ5aYke4KHaIfxV28hbgqwZqAOiNIOxHtrYva2QsChTfYDdxJ0UQwuuu56ZGOWVy7MzFotnEJyt/AtQA=="],
 
-    "@alwith/enterprise-client": ["@alwith/enterprise-client@0.6.5", "", { "peerDependencies": { "@alwith/native-kit": "^0.5.2" } }, "sha512-FuhZ3Poztk41u66bBJTlBnUiXbnoML6mYj2Qe6bDDEkMbwE+dZQICyzFqYwnYkUXNYMLpk3c7apfYaj0eYD1XA=="],
+    "@alwith/enterprise-client": ["@alwith/enterprise-client@0.6.6", "", { "peerDependencies": { "@alwith/native-kit": "^0.5.2" } }, "sha512-V0ltZm0oMkueiYwR3ceymW/hFFVU1mI70R61GELRZo2OHahV+QyJGyAu2+0s20E8uxMFZ+GOTnJ1alVXVqt9hA=="],
 
     "@alwith/module-auth": ["@alwith/module-auth@0.6.11", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/atlas": "^0.1.17", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "fflate": "^0.8.3", "ldrs": "^1.1.9", "lucide-react": "^1.78.0", "motion": "^15.0.1", "sonner": "^2.0.8", "tyme4ts": "^1.5.6", "zustand": "^5.1.0" }, "peerDependencies": { "@agentclientprotocol/sdk": "^2.9.1", "@alwith/api": "^0.6.4", "@alwith/module-chat": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "@tauri-apps/plugin-os": "^3.0.0-alpha.3", "i18next": "^27.0.0", "react": "^19.3.1", "react-dom": "^19.3.1", "react-i18next": "^18.0.0" }, "optionalPeers": ["@agentclientprotocol/sdk", "@alwith/api", "@alwith/module-chat", "@tauri-apps/api", "@tauri-apps/plugin-os", "react", "react-dom"] }, "sha512-uNyp8jLpiNuj3ApVUf2swc2oLqRaio2/OHxNm97CMYBIWHyVIDQodkxlyM5CpbqdnyRYe9OscA34U35HuUi+dw=="],
 
