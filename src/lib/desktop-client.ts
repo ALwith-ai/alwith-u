@@ -12,6 +12,7 @@ import type { TerminalClient } from "@alwith/module-terminal"
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { deleteSessionInputMode } from "@/features/chat/composer/input-mode-config"
 import { deleteChatFolder } from "@/features/chat/folder-chat"
+import { handoffDraftDeviceAttachments } from "@/features/device/draft-attachment"
 import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 
 import { logBackgroundError } from "./background-errors"
@@ -137,7 +138,8 @@ export class DesktopCodexClient extends CodexClient {
               )
         if (successor === undefined) await this.terminals?.closeSession(sessionId)
         else await this.terminals?.adoptSession(sessionId, successor)
-        await super.delete(sessionId)
+        if (successor === undefined) await super.delete(sessionId)
+        else await handoffDraftDeviceAttachments(sessionId, successor, () => super.delete(sessionId))
         if (useBrowserQuickChat.getState().sessionId === sessionId)
           useBrowserQuickChat.setState({ sessionId: null, cwd: null })
         if (!draft)

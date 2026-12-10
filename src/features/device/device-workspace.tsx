@@ -27,7 +27,9 @@ import { useWorkspace } from "@/features/workspace/context"
 import { PanelControlsContext } from "@/features/workspace/panel-controls-context"
 import { PreviewPaneContext } from "@/features/workspace/preview-pane-context"
 import { client } from "@/lib/client"
+import { text } from "@/lib/text"
 
+import { attachWorkspaceDevice } from "./draft-attachment"
 import { devicePresentation } from "./presentation"
 import { addDeviceCapture, deviceSelections, sendDetachedDeviceRemark, sendDeviceRemark } from "./window-routing"
 
@@ -99,17 +101,24 @@ export function DeviceWorkspacePane({
   const [moving, setMoving] = useState(false)
   const [generation, setGeneration] = useState(0)
   const controls = useContext(PanelControlsContext)
-  const presentation = useMemo(
-    () =>
-      devicePresentation({
-        ...deviceBridge(sessionId),
-        openCapture: (capture: Parameters<typeof openCaptureWindow>[1]) =>
-          openCaptureWindow(sessionId, capture, "/capture.html"),
-        copyText: writeText,
-        revealCapture: (path: string) => revealItemsInDir([path])
-      }),
-    [sessionId, generation]
-  )
+  const presentation = useMemo(() => {
+    const bridge = deviceBridge(sessionId)
+    return devicePresentation({
+      ...bridge,
+      attach: (udid, platform) =>
+        detached
+          ? bridge.attach(udid, platform)
+          : attachWorkspaceDevice(
+              sessionId,
+              (owner) => (owner === sessionId ? bridge : deviceBridge(owner)).attach(udid, platform),
+              (error) => toast.error(text(error))
+            ),
+      openCapture: (capture: Parameters<typeof openCaptureWindow>[1]) =>
+        openCaptureWindow(sessionId, capture, "/capture.html"),
+      copyText: writeText,
+      revealCapture: (path: string) => revealItemsInDir([path])
+    })
+  }, [sessionId, detached, generation])
   const move = useCallback(
     async (atCursor = false) => {
       if (moving) return
