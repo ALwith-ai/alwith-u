@@ -46,6 +46,7 @@ import { SessionPreview } from "../session-preview"
 
 beforeEach(() => {
   vi.resetAllMocks()
+  syncComputerPreviewRuns({})
   native.subscribe.mockResolvedValue(undefined)
   native.unsubscribe.mockResolvedValue(undefined)
   native.listen.mockResolvedValue(native.unlisten)
@@ -128,6 +129,8 @@ test("queued panel cancels its own session without stopping global authority", a
   )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
+  await waitFor(() => expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument())
+  expect(computerPreviewSessions.getState()).toEqual(["a"])
 })
 
 test("preview supports collapse, expansion and stopping from the enlarged view", async () => {
@@ -151,6 +154,32 @@ test("preview supports collapse, expansion and stopping from the enlarged view",
   )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+})
+
+test("stopping between calls dismisses the preview until the next turn", async () => {
+  pendingComputerCalls.setState([], true)
+  render(<SessionPreview sessionId="a" />)
+  await emit("a", "active")
+  await emit("a", "idle")
+
+  const stop = Promise.withResolvers<void>()
+  native.stopSession.mockReturnValueOnce(stop.promise)
+  const button = screen.getByRole("button", { name: "computer.preview.stop" })
+  fireEvent.click(button)
+  expect(button).toBeDisabled()
+  await act(async () => stop.resolve())
+  expect(button).not.toBeInTheDocument()
+  expect(runs.getState().runStates.a?.state).toBe("running")
+
+  await act(() => trackComputerCall("a", async () => {}))
+  expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument()
+
+  act(() => syncComputerPreviewRuns({}))
+  await act(() => trackComputerCall("a", async () => {}))
+  await waitFor(() => expect(native.subscribe).toHaveBeenCalledTimes(2))
+  await emit("a", "active")
+  expect(screen.getByRole("img")).toBeInTheDocument()
 })
 
 test("the preview survives tool gaps until Runtime finishes the turn", async () => {

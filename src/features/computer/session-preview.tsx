@@ -5,14 +5,16 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { useStore } from "zustand"
 
-import { useApp } from "@/lib/client"
+import { RemoteChatClient } from "@/lib/chat-window-client"
+import { client, useApp } from "@/lib/client"
 import { text } from "@/lib/text"
 
 import {
   computerPreviewSessions,
   floatingComputerPreviewSessions,
   floatingPendingComputerCalls,
-  pendingComputerCalls
+  pendingComputerCalls,
+  stopComputerPreview
 } from "./pending-calls"
 import { ComputerPreviewCard } from "./preview-card"
 
@@ -79,7 +81,9 @@ function ActivePreview({ sessionId, status }: { sessionId: string; status: "thin
   const stop = async () => {
     setStopping(true)
     try {
-      await commands.stopSession({ sessionId })
+      await (client instanceof RemoteChatClient
+        ? client.stopComputerPreview(sessionId)
+        : stopComputerPreview(sessionId))
     } catch (error) {
       toast.error(text(error))
     } finally {
