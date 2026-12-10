@@ -5,10 +5,10 @@ import {
   createCollectionStore
 } from "@alwith/module-chat/collections"
 import { type ReactNode, useMemo } from "react"
-import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { errorMessage } from "@/lib/background-errors"
+import { useChatStrings } from "@/lib/chat-strings"
 import { isMac } from "@/lib/platform"
 import { settingsStore } from "@/lib/settings-store"
 
@@ -49,17 +49,15 @@ export function reportCollection(promise: Promise<unknown>): void {
 
 /** Collections for the panel, pickers and row actions of one window, with U's strings and emoji data. */
 export function CollectionsProvider({ children }: { children: ReactNode }) {
-  const { i18n } = useTranslation()
-  const language = i18n.language
+  const strings = useChatStrings()
   const host = useMemo(
     () => ({
-      t: (key: string, values?: Record<string, unknown>) => i18n.t(key, { ...values, ns: "alwithChat" }),
-      i18n: { language },
+      ...strings,
       reportError: report,
       isMac: isMac(),
       emojibaseUrl: "/emojibase"
     }),
-    [i18n, language]
+    [strings]
   )
   return (
     <CollectionProvider store={collections()}>

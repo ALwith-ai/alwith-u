@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { toast } from "sonner"
 
 import { logBackgroundError } from "@/lib/background-errors"
-import i18n from "@/lib/i18n"
+import { chatT } from "@/lib/chat-strings"
 import { openExternal } from "@/lib/open"
 import { text } from "@/lib/text"
 
@@ -17,7 +17,7 @@ const reportError = (error: unknown): void => {
 }
 
 const host: SettingsHost = {
-  t: (key, values) => i18n.t(key, { ...values, ns: "alwithChat" }),
+  t: chatT,
   openLink: (url) => {
     openExternal(url).catch(reportError)
   },

@@ -6,10 +6,10 @@ import { commands as fs } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
 import { convertFileSrc } from "@tauri-apps/api/core"
 import { type ReactNode, useMemo } from "react"
-import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { useTheme } from "@/components/theme-provider"
+import { useChatStrings } from "@/lib/chat-strings"
 import { client } from "@/lib/client"
 import { copyText } from "@/lib/clipboard"
 import { openExternal, openLocalPath, revealInFileManager } from "@/lib/open"
@@ -30,13 +30,11 @@ export async function readSkillFile(path: string): Promise<string> {
 }
 
 export function PluginsHostProvider({ children }: { children: ReactNode }) {
-  const { i18n } = useTranslation()
+  const strings = useChatStrings()
   const { resolvedTheme } = useTheme()
-  const language = i18n.language
   const host = useMemo(
     (): PluginsHost => ({
-      t: (key, values) => i18n.t(key, { ...values, ns: "alwithChat" }),
-      i18n: { language },
+      ...strings,
       theme: resolvedTheme,
       openLink: (url) => {
         openExternal(url).catch(reportError)
@@ -52,7 +50,7 @@ export function PluginsHostProvider({ children }: { children: ReactNode }) {
       },
       reportError
     }),
-    [i18n, language, resolvedTheme]
+    [strings, resolvedTheme]
   )
   return (
     <PluginsProvider host={host} client={client} store={pluginsStore}>

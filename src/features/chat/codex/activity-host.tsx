@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { generatedImageStorage } from "@/features/images/generated-image-storage"
+import { chatT } from "@/lib/chat-strings"
 import { copyText } from "@/lib/clipboard"
 
 import { openImageGallery, openImageLightbox, openLocalImageLightbox } from "../dialogs/image-lightbox"
@@ -21,7 +22,7 @@ export function useChatActivityHost(sessionId?: string): ActivityHost {
   return useMemo(
     () =>
       ({
-        t: (key, values) => i18n.t(key, { ...values, ns: "alwithChat" }),
+        t: chatT,
         i18n: { language },
         openLink,
         copyText,
@@ -37,6 +38,6 @@ export function useChatActivityHost(sessionId?: string): ActivityHost {
         ...(openSession === null ? {} : { openSession }),
         expandToolOutput: true
       }) satisfies ActivityHost,
-    [i18n, language, openLink, openSession, sessionId]
+    [language, openLink, openSession, sessionId]
   )
 }
