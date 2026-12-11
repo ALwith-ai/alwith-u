@@ -304,47 +304,57 @@ test.each([0, 1, 3])("opening runtime.rs with 20 historical tabs and %i removed 
   }
 })
 
-test.each(["deleted", "directory", "during-read"])("restoring an unavailable active history tab: %s", async (mode) => {
-  const paths = ["/a/one.txt", "/a/old.txt", "/a/next.txt"]
-  await adapter.writeFile(paths[1]!, new TextEncoder().encode("old"), {
-    mode: "create"
-  })
-  await adapter.writeFile(paths[2]!, new TextEncoder().encode("next"), {
-    mode: "create"
-  })
-  localStorage.setItem(
-    "workspace:/a",
-    JSON.stringify({
-      tabs: paths.map((path) => ({ path, pinned: true })),
-      tabLayout: {
-        tabs: paths.map((path) => ({ kind: "file", path })),
-        activeIndex: 1
-      },
-      activePath: paths[1],
-      expanded: ["/a"],
-      showIgnored: false,
-      iconTheme: "vscode-icons"
+test.each(["deleted", "directory", "during-read", "missing-outside-parent"])(
+  "restoring an unavailable active history tab: %s",
+  async (mode) => {
+    const oldPath = mode === "missing-outside-parent" ? "/tmp/question-lifecycle/old.png" : "/a/old.txt"
+    const paths = ["/a/one.txt", oldPath, "/a/next.txt"]
+    if (mode !== "missing-outside-parent") {
+      await adapter.writeFile(oldPath, new TextEncoder().encode("old"), { mode: "create" })
+    }
+    await adapter.writeFile(paths[2]!, new TextEncoder().encode("next"), {
+      mode: "create"
     })
-  )
-  if (mode === "during-read") {
-    const read = adapter.readFile.bind(adapter)
-    vi.spyOn(adapter, "readFile").mockImplementation(async (path) => {
-      if (path === paths[1]) await adapter.remove(path)
-      return read(path)
-    })
-  } else {
-    await adapter.remove(paths[1]!)
-    if (mode === "directory") await adapter.createDirectory(paths[1]!)
+    localStorage.setItem(
+      "workspace:/a",
+      JSON.stringify({
+        tabs: paths.map((path) => ({ path, pinned: true })),
+        tabLayout: {
+          tabs: paths.map((path) => ({ kind: "file", path })),
+          activeIndex: 1
+        },
+        activePath: paths[1],
+        expanded: ["/a"],
+        showIgnored: false,
+        iconTheme: "vscode-icons"
+      })
+    )
+    if (mode === "missing-outside-parent") {
+      authorize = async (path) => {
+        if (path === "/tmp/question-lifecycle")
+          throw { code: "notFound", message: "No such file or directory (os error 2)" }
+        return path
+      }
+    } else if (mode === "during-read") {
+      const read = adapter.readFile.bind(adapter)
+      vi.spyOn(adapter, "readFile").mockImplementation(async (path) => {
+        if (path === paths[1]) await adapter.remove(path)
+        return read(path)
+      })
+    } else {
+      await adapter.remove(paths[1]!)
+      if (mode === "directory") await adapter.createDirectory(paths[1]!)
+    }
+    const errors = vi.spyOn(toast, "error")
+    render(<Surface cwd="/a" />)
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue("next"))
+    expect(screen.getByRole("tab", { name: "next.txt" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.queryByRole("tab", { name: oldPath.split("/").at(-1)! })).toBeNull()
+    expect(errors).not.toHaveBeenCalled()
+    await waitFor(() => expect(localStorage.getItem("workspace:/a")).not.toContain(oldPath))
   }
-  const errors = vi.spyOn(toast, "error")
-  render(<Surface cwd="/a" />)
-  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
-  await waitFor(() => expect(screen.getByRole("textbox", { name: "Code" })).toHaveValue("next"))
-  expect(screen.getByRole("tab", { name: "next.txt" })).toHaveAttribute("aria-selected", "true")
-  expect(screen.queryByRole("tab", { name: "old.txt" })).toBeNull()
-  expect(errors).not.toHaveBeenCalled()
-  await waitFor(() => expect(localStorage.getItem("workspace:/a")).not.toContain("old.txt"))
-})
+)
 
 test.each(["stat", "readFile"] as const)(
   "failed historical %s retains paths across saves and retries after remount",

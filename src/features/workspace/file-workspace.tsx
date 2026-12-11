@@ -28,7 +28,7 @@ import {
   type FsTransaction,
   normalizePath
 } from "@alwith/module-fs"
-import { commands as fsCommands } from "@alwith/module-fs/commands"
+import { commands as fsCommands, isNativeError } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
 import { writeText } from "@tauri-apps/plugin-clipboard-manager"
 import { confirm } from "@tauri-apps/plugin-dialog"
@@ -525,8 +525,13 @@ export function FileWorkspace({
                     unavailable.add(tab.path)
                     return null
                   }
-                } catch {
+                } catch (statError) {
                   signal.throwIfAborted()
+                  // Opening the parent of an outside tab can fail before stat can return null.
+                  if (isNativeError(statError) && statError.code === "notFound") {
+                    unavailable.add(tab.path)
+                    return null
+                  }
                 }
                 pendingHistory.add(tab.path)
                 logBackgroundError(`workspace.restore ${tab.path}`, error)
