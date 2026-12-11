@@ -16,6 +16,7 @@ import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { isMac } from "@/lib/platform"
 import { asError } from "@/lib/text"
 
+import { hasForkTurn } from "./fork-turn"
 import type { SessionActionOrigin } from "./session-action-trace"
 
 export type ChatEvents = { listen: typeof listen; emitTo: typeof emitTo }
@@ -417,6 +418,13 @@ export class RemoteChatClient extends CodexClient {
     const session = this.state.sessions[id]
     if (!session) throw new Error(`Unknown session: ${id}`)
     return session
+  }
+
+  override canForkAfterTurn(id: string, turnId: string): boolean {
+    return (
+      hasForkTurn(this.state.sessions[id], this.state.historyNavigation[id], turnId) &&
+      super.canForkAfterTurn(id, turnId)
+    )
   }
   override startRealtime(...args: Parameters<CodexClient["startRealtime"]>) {
     return this.request("startRealtime", args)

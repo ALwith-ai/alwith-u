@@ -16,6 +16,7 @@ import { handoffDraftDeviceAttachments } from "@/features/device/draft-attachmen
 import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 
 import { logBackgroundError } from "./background-errors"
+import { hasForkTurn } from "./fork-turn"
 import { initialFileResults } from "./initial-file-results"
 import { codexWorkingDirectory } from "./path"
 import { type SessionActionOrigin, traceSessionAction } from "./session-action-trace"
@@ -82,6 +83,14 @@ export class DesktopCodexClient extends CodexClient {
 
   override prompt(...[id, prompt, options]: Parameters<CodexClient["prompt"]>): Promise<string> {
     return super.prompt(id, pluginCreatorPrompt(prompt), options)
+  }
+
+  override canForkAfterTurn(id: string, turnId: string): boolean {
+    return (
+      this.holds(id) &&
+      hasForkTurn(this.session(id), this.state.historyNavigation[id], turnId) &&
+      super.canForkAfterTurn(id, turnId)
+    )
   }
 
   observeEnterpriseRevocations(revocations: readonly EnterpriseRevocation[]): void {
