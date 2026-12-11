@@ -8,6 +8,9 @@
     },
     "targets": ["nsis"],
     "windows": {
+      "nsis": {
+        "installerHooks": "windows/installer-diagnostics.nsh"
+      },
       "webviewInstallMode": {
         "type": "embedBootstrapper"
       }
