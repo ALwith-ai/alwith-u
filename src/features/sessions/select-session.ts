@@ -1,6 +1,7 @@
 import type { SessionSummary } from "@alwith/module-chat/client"
 import type { ComposerDraft } from "@alwith/module-chat/conversation"
 
+import { revealBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import type { ChatTransfer } from "@/lib/chat-window"
 
@@ -19,6 +20,7 @@ export type SelectSessionActions = {
 
 export async function selectSession(sessionRow: SessionSummary, actions: SelectSessionActions): Promise<void> {
   const { sessionId, cwd, archived } = sessionRow
+  if (!archived && revealBrowserQuickChat(sessionId)) return
   let stage = "connect"
   try {
     await actions.connect()

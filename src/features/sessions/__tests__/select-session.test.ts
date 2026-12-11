@@ -2,6 +2,7 @@ import type { ComposerDraft } from "@alwith/module-chat/conversation"
 import { error as logError } from "@tauri-apps/plugin-log"
 import { expect, test, vi } from "vitest"
 
+import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import type { ChatTransfer } from "@/lib/chat-window"
 
 import { selectSession, type SelectSessionActions } from "../select-session"
@@ -53,6 +54,22 @@ test("selects a chat while its history is still restoring", async () => {
   expect(errors).toEqual([])
   restoration.resolve()
   await restoration.promise
+})
+
+test("selecting a browser-owned conversation reveals its composer without opening a second one", async () => {
+  const browser = useBrowserQuickChat.getState()
+  const callbacks = actions(async () => {}, [], [])
+  callbacks.connect = vi.fn(async () => {})
+  callbacks.show = vi.fn()
+  useBrowserQuickChat.setState({ sessionId: sessionRow.sessionId, cwd: sessionRow.cwd, revealSessionId: null })
+  try {
+    await selectSession(sessionRow, callbacks)
+    expect(useBrowserQuickChat.getState().revealSessionId).toBe(sessionRow.sessionId)
+    expect(callbacks.connect).not.toHaveBeenCalled()
+    expect(callbacks.show).not.toHaveBeenCalled()
+  } finally {
+    useBrowserQuickChat.setState(browser, true)
+  }
 })
 
 test("includes a selected project chat before showing it, after restoring an archived chat", async () => {
