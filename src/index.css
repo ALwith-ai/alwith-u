@@ -709,3 +709,9 @@ button.text-destructive:has(> svg[viewBox="0 0 18 18"]) {
 
 @source "../node_modules/@alwith/module-desktop-shell/*.js";
 @source "../node_modules/@alwith/module-desktop-shell/ui/*.js";
+
+/* The composer model menu resumes a conversation that needs model recovery. */
+[data-chat-content]:has(> [data-model-recovery]) > div:has(> [data-slot="alert"] > .lucide-unplug),
+[data-chat-content] > [data-model-recovery] {
+  display: none;
+}

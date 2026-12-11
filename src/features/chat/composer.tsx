@@ -1,13 +1,19 @@
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
-import { isSelectOption, type PromptOptions } from "@alwith/module-chat/client"
+import {
+  isAuthenticationRequired,
+  isSelectOption,
+  NATIVE_MODEL_GROUP,
+  type PromptOptions
+} from "@alwith/module-chat/client"
 /**
  * U's composer: the shared desktop composer with U's dictation and realtime voice, image input,
  * workspace file references, enterprise model marks and prediction preference.
  */
-import { type ComposerProps, useComposer } from "@alwith/module-chat/conversation"
+import { type ComposerProps, ModelMenu, useComposer } from "@alwith/module-chat/conversation"
 import { DesktopComposer } from "@alwith/module-chat/desktop"
+import { useProviders } from "@alwith/module-chat/settings"
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog"
-import { useCallback, useLayoutEffect, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useStore } from "zustand"
 
@@ -17,14 +23,73 @@ import { RealtimeVoiceButton } from "@/features/voice/realtime-voice-button"
 import type { VoiceResume } from "@/features/voice/use-voice-handoff"
 import { VoiceButton } from "@/features/voice/voice-button"
 import { useWorkspace } from "@/features/workspace/context"
-import { client } from "@/lib/client"
+import { logBackgroundError } from "@/lib/background-errors"
+import { client, useApp } from "@/lib/client"
 import { providersPort } from "@/lib/providers"
 
 import { ImageModelSelect } from "./composer/image-model-select"
 import { ImageInputTools } from "./composer/image-tools"
 import { useInputMode } from "./composer/input-mode"
-import { chatCatalog } from "./composer/model-catalog"
+import { chatCatalog, chatModelMenu } from "./composer/model-catalog"
 import { predictionPreference } from "./composer/prediction-preference"
+import { recoveryModelGroups } from "./composer/recovery-models"
+
+function RecoveryModelMenu({ session, disabled }: Pick<ComposerProps, "session" | "disabled">) {
+  const { t } = useTranslation()
+  const connected = useApp((state) => state.connection === "ready")
+  const nativeModels = useApp((state) => state.nativeModels)
+  const snapshot = useProviders(providersPort, (error) => logBackgroundError("model-recovery-catalog", error))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pending = useRef(false)
+  const groups = recoveryModelGroups(snapshot)
+  if (nativeModels.length)
+    groups.unshift({
+      groupId: NATIVE_MODEL_GROUP.id,
+      name: NATIVE_MODEL_GROUP.name,
+      options: nativeModels.map(({ id, label }) => ({ value: id, name: label ?? id }))
+    })
+  const options: acp.SessionConfigOption[] = [
+    {
+      configId: "model",
+      category: "model",
+      type: "select",
+      name: t("chat.model.model"),
+      currentValue: "",
+      options: groups
+    }
+  ]
+  async function selectModel(model: string) {
+    if (pending.current || session.restoring || disabled) return
+    pending.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      await client.resumeModel(session.id, model)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <div>
+      <ModelMenu
+        {...chatModelMenu}
+        sessionId={session.id}
+        options={options}
+        disabled={disabled || busy || !connected || session.restoring || groups.length === 0}
+        onModelChange={(model) => void selectModel(model)}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 
 async function pickChatFilePaths(): Promise<string[]> {
   return (await openFileDialog({ multiple: true })) ?? []
@@ -126,6 +191,8 @@ export function ChatComposer({
   const imageMode = inputMode?.mode === "image"
   const availability = useImageAvailability(imageMode, inputMode?.selection)
   const predictions = useStore(predictionPreference, (state) => state.enabled)
+  const modelUnavailable = useApp((state) => Boolean(state.modelRecovery[props.session.id]))
+  const recovering = modelUnavailable && !isAuthenticationRequired(props.session.error?.error)
   const predictionUnavailable = props.session.configOptions.some(
     (option) =>
       isSelectOption(option) &&
@@ -187,6 +254,12 @@ export function ChatComposer({
             disabled={
               !inputMode.draft || Boolean(inputDisabled || props.disabled || props.preparing || props.session.readOnly)
             }
+          />
+        ) : props.modelSelector === undefined && recovering && !props.session.attached && !props.session.readOnly ? (
+          <RecoveryModelMenu
+            key={props.session.id}
+            session={props.session}
+            disabled={inputDisabled || props.disabled}
           />
         ) : (
           props.modelSelector

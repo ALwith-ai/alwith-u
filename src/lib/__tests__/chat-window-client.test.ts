@@ -2,6 +2,7 @@ import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
+import { commands as computer } from "@alwith/module-computer/commands"
 import type { EventCallback, EventName } from "@tauri-apps/api/event"
 import { expect, test, vi } from "vitest"
 
@@ -68,6 +69,32 @@ test("floating chat keeps computer previews between calls and receives turn comp
     remote.disconnect()
     stop()
     owner.disconnect()
+  }
+})
+
+test("stopping computer use from floating chat dismisses only its preview in both windows", async () => {
+  const fake = createFakeAgent()
+  const port = new FakeHubPort(() => fake.app)
+  const owner = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
+  const stopNative = vi.spyOn(computer, "stopSession").mockResolvedValue(null)
+  const transport = eventBus()
+  const stop = await serveChatClient(owner, transport)
+  const remote = new RemoteChatClient(transport)
+  try {
+    await trackComputerCall("target", async () => {})
+    await trackComputerCall("other", async () => {})
+    await remote.connect()
+    expect(floatingComputerPreviewSessions.getState()).toEqual(["target", "other"])
+    await remote.stopComputerPreview("target")
+    expect(stopNative).toHaveBeenCalledExactlyOnceWith({ sessionId: "target" })
+    expect(computerPreviewSessions.getState()).toEqual(["other"])
+    expect(floatingComputerPreviewSessions.getState()).toEqual(["other"])
+  } finally {
+    syncComputerPreviewRuns({})
+    remote.disconnect()
+    stop()
+    owner.disconnect()
+    stopNative.mockRestore()
   }
 })
 

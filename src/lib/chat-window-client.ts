@@ -9,7 +9,8 @@ import {
   computerPreviewSessions,
   floatingComputerPreviewSessions,
   floatingPendingComputerCalls,
-  pendingComputerCalls
+  pendingComputerCalls,
+  stopComputerPreview
 } from "@/features/computer/pending-calls"
 import { errorMessage, logBackgroundError } from "@/lib/background-errors"
 import { isMac } from "@/lib/platform"
@@ -56,6 +57,7 @@ const METHODS = [
   "cancel",
   "close",
   "stopSession",
+  "stopComputerPreview",
   "setConfig",
   "resumeModel",
   "respond",
@@ -66,6 +68,7 @@ const METHODS = [
   "delete"
 ] as const
 type Method = (typeof METHODS)[number]
+type ChatActions = CodexClient & { stopComputerPreview: typeof stopComputerPreview }
 // Object properties preserve omitted arguments across JSON without conflating them with null.
 type Request = { connectionId: string; id: string; method: Method; args: { value?: unknown }[] }
 type Received = Pick<Request, "connectionId" | "id">
@@ -193,8 +196,15 @@ export async function serveChatClient(
           }
           // The receiving surface, not a remote payload, determines cancellation provenance.
           if (["cancel", "close", "stopSession"].includes(request.method)) args[1] = "floating-chat"
-          const action = Reflect.get(owner, request.method) as (...args: unknown[]) => unknown
-          const result = await action.apply(owner, args)
+          let result: unknown
+          if (request.method === "stopComputerPreview") {
+            const sessionId = args[0]
+            if (typeof sessionId !== "string") throw new Error("Invalid computer session")
+            await stopComputerPreview(sessionId)
+          } else {
+            const action = Reflect.get(owner, request.method) as (...args: unknown[]) => unknown
+            result = await action.apply(owner, args)
+          }
           if (disposed || connectionId !== request.connectionId) return
           await publish()
           await transport.emitTo("chat", RESPONSE, { connectionId, id: request.id, result } satisfies Response)
@@ -330,8 +340,8 @@ export class RemoteChatClient extends CodexClient {
 
   private request<M extends Method>(
     method: M,
-    args: M extends "cancel" | "stopSession" ? [id: string, origin?: SessionActionOrigin] : Parameters<CodexClient[M]>
-  ): Promise<Awaited<ReturnType<CodexClient[M]>>> {
+    args: M extends "cancel" | "stopSession" ? [id: string, origin?: SessionActionOrigin] : Parameters<ChatActions[M]>
+  ): Promise<Awaited<ReturnType<ChatActions[M]>>> {
     const id = crypto.randomUUID()
     return new Promise((resolve, reject) => {
       // Bound delivery to main, not execution by the agent. Never retry writes on a lost receipt.
@@ -344,7 +354,7 @@ export class RemoteChatClient extends CodexClient {
         logBackgroundError("chat-window/request-timeout", error)
         reject(error)
       }, 120_000)
-      this.pending.set(id, { resolve: (value) => resolve(value as Awaited<ReturnType<CodexClient[M]>>), reject, timer })
+      this.pending.set(id, { resolve: (value) => resolve(value as Awaited<ReturnType<ChatActions[M]>>), reject, timer })
       void this.transport
         .emitTo("main", REQUEST, {
           connectionId: this.connectionId,
@@ -512,6 +522,10 @@ export class RemoteChatClient extends CodexClient {
 
   override stopSession(id: string, origin: SessionActionOrigin = "floating-chat"): Promise<void> {
     return this.request("stopSession", [id, origin])
+  }
+
+  stopComputerPreview(id: string): Promise<void> {
+    return this.request("stopComputerPreview", [id])
   }
   override login(...args: Parameters<CodexClient["login"]>): Promise<void> {
     return this.request("login", args)

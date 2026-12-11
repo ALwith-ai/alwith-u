@@ -25,7 +25,7 @@ import { dispatchCollection, reportCollection } from "@/features/collection/coll
 import { adoptConversationTerminals } from "@/features/terminal/view-preferences"
 import { reportActionError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
-import { applyProvidersWhenIdle, gatewayModelId, providerGroups, type ProviderSnapshot } from "@/lib/providers"
+import { applyProvidersWhenIdle, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"
 
 import { ChatActionsMenu } from "./chat-actions-menu"
@@ -35,6 +35,7 @@ import { ChatWelcome } from "./chat-welcome"
 import { ChatComposer } from "./composer"
 import { MainInputModeSwitch, useInputMode } from "./composer/input-mode"
 import { chatModelMenu } from "./composer/model-catalog"
+import { recoveryModelGroups } from "./composer/recovery-models"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
 import { ChatDirectoryContext } from "./file-actions"
 import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./folder-chat"
@@ -49,27 +50,6 @@ function ProjectScroll({ children }: { children: ReactNode }) {
       {children}
     </Pane>
   )
-}
-
-function recoveryModelGroups(snapshot: ProviderSnapshot | null) {
-  // Pending and failed snapshots include saved settings that the agent has yet to apply.
-  if (snapshot?.status !== "applied" || snapshot.appliedRevision !== snapshot.revision) return []
-  return providerGroups(snapshot).flatMap((group) => {
-    const provider = snapshot.providers[group.id]
-    if (provider?.configured === false) return []
-    const ids = provider?.modelIds ?? group.models.map((model) => model.id)
-    if (ids.length === 0) return []
-    return [
-      {
-        groupId: group.id,
-        name: group.name,
-        options: ids.map((id) => ({
-          value: gatewayModelId(group.id, id),
-          name: group.models.find((model) => model.id === id)?.label ?? id
-        }))
-      }
-    ]
-  })
 }
 
 export function DraftChat({

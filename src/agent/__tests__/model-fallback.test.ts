@@ -206,3 +206,29 @@ test("an account change during model discovery never resumes with the stale sele
     f.client.disconnect()
   }
 })
+
+test.each([
+  "The ALwith account changed. Select a model before sending.",
+  "The selected ALwith account model is unavailable. Enterprise authorization or its model catalog is unavailable. Select another model before sending.",
+  "The selected ALwith account model is unavailable. The previous model was removed from the enterprise catalog. Select another model before sending."
+])("enterprise admission failure recovers with ACP v2 model selection: %s", async (message) => {
+  const f = fixture()
+  f.fake.resumeResponse.current = () => {
+    f.fake.resumeResponse.current = null
+    return Promise.reject(RequestError.invalidParams(undefined, message))
+  }
+  try {
+    await f.client.connect()
+    await f.client.open("enterprise-old", "/tmp/project")
+    const resumes = f.requests.mock.calls.filter((call) => call[1] === "session/resume")
+    expect(resumes).toHaveLength(2)
+    expect(resumes[1]?.[2]).toMatchObject({
+      sessionId: "enterprise-old",
+      configOptions: [{ configId: "model", type: "id", value: CONFIGURED_MODEL }]
+    })
+    expect(f.client.session("enterprise-old")).toMatchObject({ attached: true, readOnly: false, error: null })
+    expect(f.requests.mock.calls.some((call) => ["session/new", "session/prompt"].includes(call[1]))).toBe(false)
+  } finally {
+    f.client.disconnect()
+  }
+})
