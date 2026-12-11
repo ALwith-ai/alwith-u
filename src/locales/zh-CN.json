@@ -932,6 +932,7 @@
     "title": "操作电脑",
     "active": "电脑操作已启用",
     "description": "允许 U 的所有会话查看屏幕并操作本机应用。",
+    "permissionsRequired": "请先在下方授予「辅助功能」和「屏幕录制」两项系统权限，再打开此开关。",
     "unsupported": "目前支持 macOS 和 Windows。",
     "missing": "缺少内置驱动，请重新安装应用；开发环境请运行 stage。",
     "grantPermissions": "申请系统权限",

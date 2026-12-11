@@ -18,6 +18,9 @@ export function ComputerSection() {
   const [error, setError] = useState<string | null>(null)
   const busy = pending || status?.phase === "verifying" || status?.phase === "stopping"
   const permitted = status?.permissions.accessibility && status.permissions.screenCapture
+  const showPermissions = isMac() && status?.permissions.supported
+  const description =
+    showPermissions && !status.enabled && !permitted ? t("computer.permissionsRequired") : t("computer.description")
   const perform = async (operation: () => Promise<unknown>) => {
     setError(null)
     try {
@@ -38,7 +41,7 @@ export function ComputerSection() {
     <div className="space-y-6">
       <div>
         <SettingGroup>
-          <SettingRow title={t("computer.title")} desc={t("computer.description")}>
+          <SettingRow title={t("computer.title")} desc={description}>
             <Switch
               aria-label={t("computer.enable")}
               checked={status?.enabled === true}
@@ -50,8 +53,7 @@ export function ComputerSection() {
           </SettingRow>
           {status && !status.permissions.supported && <p className="text-sm">{t("computer.unsupported")}</p>}
           {status && !status.available && <p className="text-sm">{t("computer.missing")}</p>}
-          {isMac() &&
-            status?.permissions.supported &&
+          {showPermissions &&
             (["accessibility", "screenCapture"] as const).map((permission) => (
               <SettingRow
                 key={permission}

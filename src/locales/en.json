@@ -932,6 +932,7 @@
     "title": "Computer use",
     "active": "Computer use enabled",
     "description": "Allow all U conversations to view the screen and operate local applications.",
+    "permissionsRequired": "Grant both Accessibility and Screen Recording permissions below to turn on computer use.",
     "unsupported": "Computer use currently supports macOS and Windows.",
     "missing": "The bundled driver is missing. Reinstall the app or run staging in development.",
     "grantPermissions": "Request system permissions",

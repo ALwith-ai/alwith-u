@@ -11,7 +11,8 @@ const native = vi.hoisted(() => ({
   lastError: null as string | null,
   failedConnections: 0,
   enabled: false,
-  permitted: false
+  accessibility: false,
+  screenCapture: false
 }))
 vi.mock("@alwith/module-computer/commands", () => ({
   commands: { requestPermissions: native.permission }
@@ -28,8 +29,8 @@ vi.mock("@/features/computer/computer-control", () => ({
       enabled: native.enabled,
       permissions: {
         supported: true,
-        accessibility: native.permitted,
-        screenCapture: native.permitted
+        accessibility: native.accessibility,
+        screenCapture: native.screenCapture
       }
     },
     error: null
@@ -49,7 +50,8 @@ beforeEach(() => {
   native.phase = "disabled"
   native.lastError = null
   native.enabled = false
-  native.permitted = false
+  native.accessibility = false
+  native.screenCapture = false
 })
 afterEach(() => {
   cleanup()
@@ -67,7 +69,8 @@ test("each permission shows only its current action", async () => {
       request: true
     })
   )
-  native.permitted = true
+  native.accessibility = true
+  native.screenCapture = true
   view.rerender(<ComputerSection />)
   expect(screen.queryByRole("button", { name: "computer.grantPermissions" })).toBeNull()
   expect(screen.getAllByRole("button", { name: "computer.openSettings" })).toHaveLength(2)
@@ -80,24 +83,42 @@ test("each permission shows only its current action", async () => {
   )
 })
 
-test("switch requires system permissions to enable and can stop globally after permissions are revoked", async () => {
-  const view = render(<ComputerSection />)
-  expect(screen.getByRole("switch")).toHaveAttribute("aria-disabled", "true")
-  native.permitted = true
-  view.rerender(<ComputerSection />)
-  fireEvent.click(screen.getByRole("switch"))
-  await waitFor(() => expect(native.enable).toHaveBeenCalledOnce())
-  await waitFor(() => expect(screen.getByRole("switch")).not.toHaveAttribute("aria-disabled", "true"))
+test.each(["accessibility", "screenCapture"] as const)(
+  "explains why the switch stays disabled until %s is granted",
+  async (lastPermission) => {
+    const view = render(<ComputerSection />)
+    const toggle = screen.getByRole("switch")
+    expect(toggle).toHaveAttribute("aria-disabled", "true")
+    expect(screen.getByRole("group", { name: "computer.title" })).toHaveAccessibleDescription(
+      "computer.permissionsRequired"
+    )
+    native.accessibility = lastPermission === "screenCapture"
+    native.screenCapture = lastPermission === "accessibility"
+    view.rerender(<ComputerSection />)
+    expect(toggle).toHaveAttribute("aria-disabled", "true")
+    expect(screen.getByRole("group", { name: "computer.title" })).toHaveAccessibleDescription(
+      "computer.permissionsRequired"
+    )
+    native[lastPermission] = true
+    view.rerender(<ComputerSection />)
+    expect(screen.getByRole("group", { name: "computer.title" })).toHaveAccessibleDescription("computer.description")
+    fireEvent.click(toggle)
+    await waitFor(() => expect(native.enable).toHaveBeenCalledOnce())
+    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-disabled", "true"))
+  }
+)
+
+test("switch can stop globally after permissions are revoked", async () => {
   native.enabled = true
-  native.permitted = false
-  view.rerender(<ComputerSection />)
+  render(<ComputerSection />)
   expect(screen.getByRole("switch")).toBeChecked()
   fireEvent.click(screen.getByRole("switch"))
   await waitFor(() => expect(native.stop).toHaveBeenCalledOnce())
 })
 
 test("failed capability verification remains visible and reconnect waits for completion", async () => {
-  native.permitted = true
+  native.accessibility = true
+  native.screenCapture = true
   native.phase = "failed"
   native.lastError = "capture unavailable"
   let resolve!: () => void
