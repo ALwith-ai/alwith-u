@@ -15,7 +15,7 @@ import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { error as logError } from "@tauri-apps/plugin-log"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { type ReactNode, StrictMode, useLayoutEffect, useState } from "react"
+import { type ReactNode, StrictMode, useEffect, useLayoutEffect, useState } from "react"
 import { toast } from "sonner"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
@@ -43,6 +43,7 @@ const native = vi.hoisted(() => ({
   nativeMode: false,
   close: null as ((event: { preventDefault(): void }) => void) | null
 }))
+const editorFailure = vi.hoisted(() => ({ current: false }))
 let clipboardText: string
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: (text: string): Promise<void> => {
@@ -62,6 +63,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     listen: native.listen,
+    onFocusChanged: () => Promise.resolve(() => {}),
     onDragDropEvent: () => Promise.resolve((): void => {}),
     onCloseRequested: (callback: (event: { preventDefault(): void }) => void) => {
       native.close = callback
@@ -76,9 +78,18 @@ vi.mock("@/features/chat/codex/markdown-renderer", () => ({
   CodexMarkdownRenderer: ({ text }: { text: string }) => <article>{text}</article>
 }))
 vi.mock("../monaco-editor", () => ({
-  default: (props: TextEditorProps) => (
-    <textarea aria-label="Code" value={props.document.text} onChange={(event) => props.onChange(event.target.value)} />
-  ),
+  default: function CodeEditor(props: TextEditorProps) {
+    useEffect(() => {
+      if (editorFailure.current) throw new Error("The file tab's Monaco editor is missing")
+    }, [])
+    return (
+      <textarea
+        aria-label="Code"
+        value={props.document.text}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    )
+  },
   releaseMonaco: vi.fn()
 }))
 function required<T>(value: T | undefined | null): T {
@@ -111,6 +122,7 @@ beforeEach(async () => {
     return this.classList.contains("file-workspace-layout") ? 1000 : 280
   })
   native.nativeMode = false
+  editorFailure.current = false
   native.close = null
   await initI18n("en")
   vi.spyOn(client, "refreshProjectContext").mockResolvedValue({ ...projectContext(), chatDirectory: "/a" })
@@ -498,6 +510,82 @@ test("the browser entry is in More immediately below the simulator", () => {
   fireEvent.click(within(toolbar).getByRole("button", { name: "More actions" }))
   const simulator = screen.getByRole("menuitem", { name: "Simulator" })
   expect(simulator.nextElementSibling).toBe(screen.getByRole("menuitem", { name: "Browser" }))
+})
+
+test("a browser render crash keeps the chat usable and lets the browser retry", async () => {
+  native.nativeMode = true
+  mockWindows("main")
+  mockIPC(
+    (command) => {
+      if (command === "plugin:app|identifier") return "ai.alwith.u.contract-test"
+      if (command === "plugin:window|is_fullscreen") return false
+      throw Error(`Unexpected desktop shell command: ${command}`)
+    },
+    { shouldMockEvents: true }
+  )
+  const host = required(native.invoke.getMockImplementation())
+  native.invoke.mockImplementation((command: string, ...args: unknown[]) =>
+    command === "runtime_capabilities"
+      ? Promise.resolve({ backend: "cef", embeddedBrowser: true })
+      : host(command, ...args)
+  )
+  localStorage.setItem("alwith.browser.tabs.v1", "{")
+  const view = render(
+    <ErrorBoundary fallback={<div>Global failure</div>}>
+      <MainSidebarLayout
+        initialPinned={false}
+        screen="main"
+        sidebar={null}
+        leading={null}
+        main={<Surface cwd="/a" />}
+      />
+    </ErrorBoundary>,
+    { onCaughtError: vi.fn() }
+  )
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open the embedded browser" }))
+    const browserError = await screen.findByText("The browser could not be displayed.")
+    expect(screen.getByText("Chat /a")).toBeInTheDocument()
+    expect(screen.queryByText("Global failure")).not.toBeInTheDocument()
+    localStorage.removeItem("alwith.browser.tabs.v1")
+    fireEvent.click(
+      within(required(browserError.closest<HTMLElement>('[role="alert"]'))).getByRole("button", { name: "Retry" })
+    )
+    expect(await screen.findByRole("button", { name: "New browser tab", hidden: true })).toBeInTheDocument()
+    expect(browserError).not.toBeInTheDocument()
+  } finally {
+    await act(async () => view.unmount())
+    clearMocks()
+  }
+})
+
+test("a Monaco mount failure keeps the chat, file tree and tab mounted during retry", async () => {
+  editorFailure.current = true
+  const caught = vi.fn()
+  render(
+    <ErrorBoundary fallback={<div>Global failure</div>}>
+      <Surface cwd="/a">
+        <NavigationProbe />
+      </Surface>
+    </ErrorBoundary>,
+    { onCaughtError: caught }
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Open linked file" }))
+  const editorError = await screen.findByText("The file editor could not be displayed.")
+  expect(caught).toHaveBeenCalledWith(
+    expect.objectContaining({ message: "The file tab's Monaco editor is missing" }),
+    expect.anything()
+  )
+  expect(screen.getByText("Chat /a")).toBeInTheDocument()
+  expect(screen.getByRole("treeitem", { name: "one.txt" })).toBeInTheDocument()
+  expect(screen.getByRole("tab", { name: "one.txt" })).toBeInTheDocument()
+  expect(screen.queryByText("Global failure")).not.toBeInTheDocument()
+  editorFailure.current = false
+  fireEvent.click(
+    within(required(editorError.closest<HTMLElement>('[role="alert"]'))).getByRole("button", { name: "Retry" })
+  )
+  expect(await screen.findByDisplayValue("first")).toBeVisible()
 })
 
 function Surface({

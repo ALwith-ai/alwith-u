@@ -11,7 +11,12 @@
     "label": "错误",
     "componentStack": "组件堆栈",
     "title": "出了点问题。",
-    "retry": "重试"
+    "retry": "重试",
+    "close": "关闭",
+    "chat": "暂时无法显示聊天。",
+    "browser": "暂时无法显示浏览器。",
+    "fileEditor": "暂时无法显示文件编辑器。",
+    "workspacePreview": "暂时无法显示工作区预览。"
   },
   "platformAuth": {
     "intro": "登录你的 ALwith 账号",

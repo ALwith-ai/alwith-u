@@ -32,7 +32,12 @@
     "label": "ERROR",
     "componentStack": "Component Stack",
     "title": "Something went wrong.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "close": "Close",
+    "chat": "The chat could not be displayed.",
+    "browser": "The browser could not be displayed.",
+    "fileEditor": "The file editor could not be displayed.",
+    "workspacePreview": "The workspace preview could not be displayed."
   },
   "mcpDiagnostics": {
     "title": "MCP startup diagnostics",

@@ -8,6 +8,7 @@ import {
 import { MIN_PREVIEW_WIDTH } from "@nyssance/atlas/layout"
 import { Globe } from "lucide-react"
 
+import { ErrorBoundary } from "@/components/error-boundary"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { BrowserWorkspace } from "@/features/browser/browser-workspace"
 import { usePreviewRequest } from "@/features/browser/preview-request"
@@ -79,6 +80,7 @@ export function MainSidebarLayout({
   const showBrowser = useCallback(() => {
     setBrowser((state) => ({ ...state, visited: true, hidden: false, revealRequest: state.revealRequest + 1 }))
   }, [])
+  const closeBrowser = () => setBrowser((state) => ({ ...state, hidden: true }))
   const [chatLinks, setChatLinks] = useState<readonly { id: string; url: string }[]>([])
   const openChatLink = useCallback(
     async (url: string) => {
@@ -187,26 +189,28 @@ export function MainSidebarLayout({
                     resizable: true,
                     movable: true,
                     children: browser.visited ? (
-                      <ChatOpenWebLinkContext.Provider value={openChatLink}>
-                        <ChatOpenLocalLinkContext.Provider value={openBrowserChatFile}>
-                          <BrowserWorkspace
-                            request={previewRequest}
-                            chatLinks={chatLinks}
-                            onConsumeChatLinks={consumeChatLinks}
-                            sessionTitles={browserSessionTitles}
-                            revealRequest={browser.revealRequest}
-                            active={!browser.hidden}
-                            maximized={browser.maximized}
-                            onMaximize={() =>
-                              setBrowser((state) => ({
-                                ...state,
-                                maximized: !state.maximized
-                              }))
-                            }
-                            onClose={() => setBrowser((state) => ({ ...state, hidden: true }))}
-                          />
-                        </ChatOpenLocalLinkContext.Provider>
-                      </ChatOpenWebLinkContext.Provider>
+                      <ErrorBoundary scope="browser" onClose={closeBrowser}>
+                        <ChatOpenWebLinkContext.Provider value={openChatLink}>
+                          <ChatOpenLocalLinkContext.Provider value={openBrowserChatFile}>
+                            <BrowserWorkspace
+                              request={previewRequest}
+                              chatLinks={chatLinks}
+                              onConsumeChatLinks={consumeChatLinks}
+                              sessionTitles={browserSessionTitles}
+                              revealRequest={browser.revealRequest}
+                              active={!browser.hidden}
+                              maximized={browser.maximized}
+                              onMaximize={() =>
+                                setBrowser((state) => ({
+                                  ...state,
+                                  maximized: !state.maximized
+                                }))
+                              }
+                              onClose={closeBrowser}
+                            />
+                          </ChatOpenLocalLinkContext.Provider>
+                        </ChatOpenWebLinkContext.Provider>
+                      </ErrorBoundary>
                     ) : null
                   }
                 ]

@@ -16,6 +16,7 @@ import {
 import { createPortal, flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
+import { ErrorBoundary } from "@/components/error-boundary"
 import { Button } from "@/components/ui/button"
 
 import { type PanelControls, PanelControlsContext } from "./panel-controls-context"
@@ -27,6 +28,8 @@ import "./workspace.css"
 export function WorkspacePanels({
   chat,
   preview,
+  previewKey,
+  onPreviewClose,
   visible,
   maximized,
   onMaximizedChange,
@@ -35,6 +38,8 @@ export function WorkspacePanels({
   controlsRef?: Ref<PanelControls>
   chat: ReactNode
   preview: ReactNode
+  previewKey?: string
+  onPreviewClose?: () => void
   visible: boolean
   maximized: boolean
   onMaximizedChange: (maximized: boolean) => void
@@ -138,7 +143,9 @@ export function WorkspacePanels({
 
   const panel = (
     <aside id="file-workspace-panel" className="file-workspace-panel" aria-label={t("workspace.files")}>
-      {preview}
+      <ErrorBoundary key={previewKey} scope="workspacePreview" onClose={onPreviewClose}>
+        {preview}
+      </ErrorBoundary>
     </aside>
   )
   // In the main window the shell's Atlas canvas owns the preview pane, its divider and every gutter.

@@ -77,6 +77,7 @@ import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
+import { ErrorBoundary } from "@/components/error-boundary"
 import { useTheme } from "@/components/theme-provider"
 import { BoardMenuItem, BoardPane } from "@/features/board/board-pane"
 import { ChatDirectoryContext, ChatOpenWebLinkContext } from "@/features/chat/file-actions"
@@ -115,8 +116,25 @@ import { openWorkspaceScope, workspaceTask } from "./workspace-lifecycle"
 import { createWorkspaceStateStore, type IconTheme } from "./workspace-state"
 import "@alwith/module-editor/previews/styles.css"
 
-const loadMonaco = () => import("./monaco-editor")
-const CodeEditor = lazy(loadMonaco)
+let monacoModule: typeof import("./monaco-editor") | undefined
+const loadMonaco = () =>
+  import("./monaco-editor").then((module) => {
+    monacoModule = module
+    return module
+  })
+
+function WorkspaceCodeEditor(props: Parameters<typeof import("./monaco-editor").default>[0]) {
+  const { t } = useTranslation()
+  const [CodeEditor, setCodeEditor] = useState(() => lazy(loadMonaco))
+  return (
+    <ErrorBoundary scope="fileEditor" onRetry={() => setCodeEditor(() => lazy(loadMonaco))}>
+      <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">{t("workspace.loading")}</div>}>
+        <CodeEditor {...props} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+
 interface Workspace {
   root: string
   fs: FileSystem
@@ -467,7 +485,7 @@ export function FileWorkspace({
           }),
           (editor) =>
             Effect.sync(() => editor.dispose()).pipe(
-              Effect.ensuring(workspaceTask(async () => (await loadMonaco()).releaseMonaco(editor)).pipe(Effect.orDie))
+              Effect.ensuring(Effect.sync(() => monacoModule?.releaseMonaco(editor)))
             )
         )
         let expanded = saved?.expanded ?? [root]
@@ -1226,6 +1244,11 @@ export function FileWorkspace({
         maximized={visible && paneReady && viewMode}
         onMaximizedChange={setViewMode}
         chat={children}
+        previewKey={JSON.stringify([
+          pane,
+          pane === "files" ? workspace?.root : pane === "board" ? [cwd, boardFile] : paneSessionId
+        ])}
+        onPreviewClose={closeToolPane}
         preview={
           pane === "board" && cwd !== null ? (
             <BoardPane cwd={cwd} file={boardFile} sessionId={paneSessionId} onClose={closeToolPane} />
@@ -1428,17 +1451,14 @@ export function FileWorkspace({
                           })
                         }
                         renderTextEditor={(props) => (
-                          <Suspense
-                            fallback={<div className="p-6 text-sm text-muted-foreground">{t("workspace.loading")}</div>}
-                          >
-                            <CodeEditor
-                              {...props}
-                              controller={workspace.editor}
-                              settings={settings}
-                              onError={report}
-                              position={navigation?.path === props.document.path ? navigation.position : undefined}
-                            />
-                          </Suspense>
+                          <WorkspaceCodeEditor
+                            key={props.document.id}
+                            {...props}
+                            controller={workspace.editor}
+                            settings={settings}
+                            onError={report}
+                            position={navigation?.path === props.document.path ? navigation.position : undefined}
+                          />
                         )}
                       />
                     </ChatDirectoryContext.Provider>

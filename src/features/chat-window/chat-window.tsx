@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { useStore } from "zustand"
 
 import { events } from "@/bindings"
+import { ErrorBoundary } from "@/components/error-boundary"
 import { Button } from "@/components/ui/button"
 import { usePlatformAuth } from "@/features/auth/store"
 import { ChatView } from "@/features/chat/chat-view"
@@ -408,6 +409,10 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     return () => window.removeEventListener("keydown", keydown)
   }, [hide])
 
+  const showDraft =
+    selectedId === null || replacingDraft || draftSessions[selectedId] === "chat" || submittingDraftId === selectedId
+  const contentKey = showDraft ? `draft-${generation}` : `${selectedId}-${generation}`
+
   return (
     <main
       data-chat-window-transparent={transparent ? "" : undefined}
@@ -436,68 +441,65 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
           </div>
         )}
       <div className="min-h-0 flex-1">
-        <ChatOpenLocalLinkContext.Provider value={openFileLink}>
-          {ready &&
-            contentMounted &&
-            (selectedId === null ||
-            replacingDraft ||
-            draftSessions[selectedId] === "chat" ||
-            submittingDraftId === selectedId ? (
-              <DraftChat
-                projectId={projectId}
-                owner="chat"
-                inputDisabled={busy}
-                headerTarget={headerTarget}
-                projectMenu={
-                  <ChatProjectMenu
-                    cwd={cwd}
-                    projectId={projectId ?? null}
-                    currentSessionId={selectedId}
-                    onSelect={selectSession}
-                    onNewChat={newChat}
-                  />
-                }
-                onNewChat={newChat}
-                onNewProject={newProject}
-                onReturnToMain={returnToMain}
-                key={`draft-${generation}`}
-                cwd={cwd}
-                onCwdChange={(directory, project) => {
-                  setCwd(directory)
-                  setProjectId(project)
-                }}
-                onCreated={setSelectedId}
-                onVoiceHandoff={voiceHandoff.accept}
-                onSendingChange={(id, sending) =>
-                  setSubmittingDraftId((current) => (sending ? id : current === id ? null : current))
-                }
-                providerSnapshot={providers}
-              />
-            ) : session !== null ? (
-              <ChatView
-                key={`${session.id}-${generation}`}
-                session={session}
-                inputDisabled={busy}
-                voiceResume={voiceHandoff.resume}
-                headerTarget={headerTarget}
-                projectMenu={
-                  <ChatProjectMenu
-                    cwd={session.cwd}
-                    currentSessionId={session.id}
-                    onSelect={selectSession}
-                    onNewChat={newChat}
-                  />
-                }
-                onNewChat={newChat}
-                onNewProject={newProject}
-                onReturnToMain={returnToMain}
-                onSelectSession={selectSession}
-                visible={ready && contentMounted}
-                acknowledgeRead={acknowledgeInMain}
-                onDeleted={deleted}
-              />
-            ) : null)}
-        </ChatOpenLocalLinkContext.Provider>
+        <ErrorBoundary key={contentKey} scope="chat">
+          <ChatOpenLocalLinkContext.Provider value={openFileLink}>
+            {ready &&
+              contentMounted &&
+              (showDraft ? (
+                <DraftChat
+                  projectId={projectId}
+                  owner="chat"
+                  inputDisabled={busy}
+                  headerTarget={headerTarget}
+                  projectMenu={
+                    <ChatProjectMenu
+                      cwd={cwd}
+                      projectId={projectId ?? null}
+                      currentSessionId={selectedId}
+                      onSelect={selectSession}
+                      onNewChat={newChat}
+                    />
+                  }
+                  onNewChat={newChat}
+                  onNewProject={newProject}
+                  onReturnToMain={returnToMain}
+                  cwd={cwd}
+                  onCwdChange={(directory, project) => {
+                    setCwd(directory)
+                    setProjectId(project)
+                  }}
+                  onCreated={setSelectedId}
+                  onVoiceHandoff={voiceHandoff.accept}
+                  onSendingChange={(id, sending) =>
+                    setSubmittingDraftId((current) => (sending ? id : current === id ? null : current))
+                  }
+                  providerSnapshot={providers}
+                />
+              ) : session !== null ? (
+                <ChatView
+                  session={session}
+                  inputDisabled={busy}
+                  voiceResume={voiceHandoff.resume}
+                  headerTarget={headerTarget}
+                  projectMenu={
+                    <ChatProjectMenu
+                      cwd={session.cwd}
+                      currentSessionId={session.id}
+                      onSelect={selectSession}
+                      onNewChat={newChat}
+                    />
+                  }
+                  onNewChat={newChat}
+                  onNewProject={newProject}
+                  onReturnToMain={returnToMain}
+                  onSelectSession={selectSession}
+                  visible={ready && contentMounted}
+                  acknowledgeRead={acknowledgeInMain}
+                  onDeleted={deleted}
+                />
+              ) : null)}
+          </ChatOpenLocalLinkContext.Provider>
+        </ErrorBoundary>
       </div>
     </main>
   )

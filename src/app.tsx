@@ -22,6 +22,7 @@ import { useShallow } from "zustand/react/shallow"
 import { commands, events } from "@/bindings"
 import { Pane } from "@/components/alwith-ui/pane"
 import { toolboxContentClassName } from "@/components/alwith-ui/toolbox-layout"
+import { ErrorBoundary } from "@/components/error-boundary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { SidebarInset } from "@/components/ui/sidebar"
@@ -895,13 +896,16 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
                     revealFolder={revealFolder}
                   >
                     <DriveDeleteConfirmation />
-                    <MainInputModeProvider
-                      key={surfaceGeneration}
-                      sessionId={session?.id ?? null}
-                      draft={session === null || Boolean(draftSessions[session.id]) || submittingDraftId === session.id}
-                    >
-                      <div className="flex min-h-0 flex-1 flex-col">{main}</div>
-                    </MainInputModeProvider>
+                    <ErrorBoundary key={surfaceGeneration} scope="chat">
+                      <MainInputModeProvider
+                        sessionId={session?.id ?? null}
+                        draft={
+                          session === null || Boolean(draftSessions[session.id]) || submittingDraftId === session.id
+                        }
+                      >
+                        <div className="flex min-h-0 flex-1 flex-col">{main}</div>
+                      </MainInputModeProvider>
+                    </ErrorBoundary>
                     {driveSidebar &&
                       createPortal(
                         <DrivePage

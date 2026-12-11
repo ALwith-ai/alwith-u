@@ -5,6 +5,7 @@ import { ChevronDown, GripVertical, MessageCircle, Plus } from "lucide-react"
 import { memo, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { ErrorBoundary } from "@/components/error-boundary"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { useChatHost, useTimelineSlots } from "@/features/chat/chat-host"
@@ -560,11 +561,13 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
             )}
             <div className="min-h-0 flex-1 overflow-hidden rounded-b-3xl" aria-busy={busy}>
               {session ? (
-                <BrowserConversation
-                  session={session}
-                  disabled={busy || error !== null || connection !== "ready"}
-                  visible={active && state.expanded}
-                />
+                <ErrorBoundary key={session.id} scope="chat">
+                  <BrowserConversation
+                    session={session}
+                    disabled={busy || error !== null || connection !== "ready"}
+                    visible={active && state.expanded}
+                  />
+                </ErrorBoundary>
               ) : busy ? (
                 <div className="grid h-full place-items-center">
                   <Spinner />
