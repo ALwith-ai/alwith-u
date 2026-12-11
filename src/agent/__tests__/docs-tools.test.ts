@@ -89,7 +89,7 @@ test("restored and forked sessions receive documentation tools and calls remain 
     expect(payload(await call("saved-docs")).version).toBe("1.2.3")
     await expect(call("unknown")).rejects.toThrow("declared no application tools")
     await client.close(fork)
-    await expect(call(fork)).rejects.toMatchObject({ code: -33001 })
+    await expect(call(fork)).rejects.toMatchObject({ code: -32002 })
   } finally {
     client.disconnect()
   }
