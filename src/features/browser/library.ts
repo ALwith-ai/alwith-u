@@ -2,6 +2,8 @@ import i18n from "i18next"
 /** The user's own browsing library: visited pages, bookmarks and the search provider. Device-local. */
 import { createStore } from "zustand/vanilla"
 
+import { logBackgroundError } from "@/lib/background-errors"
+
 interface Visit {
   url: string
   title: string
@@ -34,32 +36,72 @@ interface Suggestion {
 }
 
 const key = "alwith.browser.library.v1"
+const recoveryKey = `${key}.recovery`
 const historyLimit = 2000
-const web = (url: unknown): url is string => typeof url === "string" && /^https?:\/\//i.test(url)
+const web = (url: unknown): url is string => typeof url === "string" && /^https?:\/\//i.test(url) && URL.canParse(url)
 const empty: Library = { history: [], bookmarks: [], search: "google" }
 
-function decode(raw: string): Library {
-  const value: unknown = JSON.parse(raw)
-  if (typeof value !== "object" || value === null) throw new Error("Invalid browser library")
-  const { history, bookmarks, search } = value as Record<string, unknown>
-  const text = (entry: unknown, field: string) => typeof (entry as Record<string, unknown>)[field] === "string"
-  const count = (entry: unknown, field: string) => Number.isFinite((entry as Record<string, unknown>)[field])
-  const entries = (list: unknown, valid: (entry: unknown) => boolean) =>
-    Array.isArray(list) &&
-    list.every((entry) => typeof entry === "object" && entry !== null && web((entry as Bookmark).url) && valid(entry))
-  if (
-    !entries(history, (entry) => text(entry, "title") && count(entry, "visits") && count(entry, "last")) ||
-    !entries(bookmarks, (entry) => text(entry, "title")) ||
-    typeof search !== "string" ||
-    !(search in searchProviders)
+function isBookmark(entry: unknown): entry is Bookmark {
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    "url" in entry &&
+    web(entry.url) &&
+    "title" in entry &&
+    typeof entry.title === "string"
   )
-    throw new Error("Invalid browser library")
-  return { history: history as Visit[], bookmarks: bookmarks as Bookmark[], search: search as SearchProvider }
 }
 
-export function loadLibrary(storage: Pick<Storage, "getItem"> = localStorage): Library {
-  const raw = storage.getItem(key)
-  return raw === null ? empty : decode(raw)
+function isVisit(entry: unknown): entry is Visit {
+  return (
+    isBookmark(entry) &&
+    "visits" in entry &&
+    Number.isFinite(entry.visits) &&
+    "last" in entry &&
+    Number.isFinite(entry.last)
+  )
+}
+
+function decode(raw: string): { library: Library; recovered: boolean } {
+  const value: unknown = JSON.parse(raw)
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Invalid browser library")
+  const { history, bookmarks, search } = value as Record<string, unknown>
+  const visits = Array.isArray(history) ? history.filter(isVisit) : []
+  const saved = Array.isArray(bookmarks) ? bookmarks.filter(isBookmark) : []
+  const validSearch = typeof search === "string" && Object.hasOwn(searchProviders, search)
+  return {
+    library: { history: visits, bookmarks: saved, search: validSearch ? (search as SearchProvider) : empty.search },
+    recovered:
+      !Array.isArray(history) ||
+      visits.length !== history.length ||
+      !Array.isArray(bookmarks) ||
+      saved.length !== bookmarks.length ||
+      !validSearch
+  }
+}
+
+export function loadLibrary(storage?: Pick<Storage, "getItem" | "setItem">): Library {
+  let library = empty
+  try {
+    const browserStorage = storage ?? localStorage
+    const raw = browserStorage.getItem(key)
+    if (raw === null) return library
+    let recovered = true
+    try {
+      const decoded = decode(raw)
+      library = decoded.library
+      recovered = decoded.recovered
+    } catch {
+      // A parse error can include fragments of the user's browsing data.
+    }
+    if (recovered) {
+      logBackgroundError("browser/library", "Recovered invalid browsing data")
+      browserStorage.setItem(recoveryKey, raw)
+    }
+  } catch (error) {
+    logBackgroundError("browser/library/storage", error)
+  }
+  return library
 }
 
 /** A visit moves its page to the front; the oldest pages fall off the end. */
@@ -133,7 +175,13 @@ export function topSites(history: readonly Visit[], limit = 8): Visit[] {
 }
 
 export const libraryStore = createStore<Library>(() => loadLibrary())
-libraryStore.subscribe((library) => localStorage.setItem(key, JSON.stringify(library)))
+libraryStore.subscribe((library) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(library))
+  } catch (error) {
+    logBackgroundError("browser/library/save", error)
+  }
+})
 
 export const visit = (url: string, title: string) =>
   libraryStore.setState((library) => ({ history: recordVisit(library.history, url, title, Date.now()) }))

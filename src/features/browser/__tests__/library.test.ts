@@ -84,17 +84,29 @@ test("a search uses the chosen provider and an address never does", () => {
   expect(resolveAddress("rust book")).toBe("https://www.google.com/search?q=rust%20book")
 })
 
-test("a corrupt or non-web library is rejected instead of trusted", () => {
+test("invalid browsing records are isolated while bookmarks and search preferences survive", () => {
   expect(loadLibrary()).toEqual({ history: [], bookmarks: [], search: "google" })
   const save = (value: unknown) => localStorage.setItem("alwith.browser.library.v1", JSON.stringify(value))
-  save({ history: [], bookmarks: [{ url: "javascript:alert(1)", title: "x" }], search: "google" })
-  expect(() => loadLibrary()).toThrow("Invalid browser library")
-  save({ history: [], bookmarks: [], search: "evil" })
-  expect(() => loadLibrary()).toThrow("Invalid browser library")
-  save({ history: [{ url: "https://a.example/", title: "A", visits: "many", last: 1 }], bookmarks: [], search: "bing" })
-  expect(() => loadLibrary()).toThrow("Invalid browser library")
-  save({ history: [{ url: "https://a.example/", title: "A", visits: 3, last: 1 }], bookmarks: [], search: "bing" })
-  expect(loadLibrary().search).toBe("bing")
+  const bookmark = { url: "https://bookmarks.example/", title: "Saved" }
+  const visit = { url: "https://a.example/", title: "A", visits: 3, last: 1 }
+  save({
+    history: [visit, { ...visit, visits: "many" }, { ...visit, url: "https://" }],
+    bookmarks: [bookmark, { url: "javascript:alert(1)", title: "invalid" }],
+    search: "bing"
+  })
+  expect(loadLibrary()).toEqual({ history: [visit], bookmarks: [bookmark], search: "bing" })
+  expect(localStorage.getItem("alwith.browser.library.v1.recovery")).toBe(
+    localStorage.getItem("alwith.browser.library.v1")
+  )
+  save({ history: null, bookmarks: [bookmark], search: "constructor" })
+  expect(loadLibrary()).toEqual({ history: [], bookmarks: [bookmark], search: "google" })
+})
+
+test("unreadable browsing data starts with an empty library and leaves a copy for recovery", () => {
+  const corrupt = "{"
+  localStorage.setItem("alwith.browser.library.v1", corrupt)
+  expect(loadLibrary()).toEqual(library({}))
+  expect(localStorage.getItem("alwith.browser.library.v1.recovery")).toBe(corrupt)
 })
 
 test("imported bookmarks are merged without duplicates or non-web entries", async () => {
