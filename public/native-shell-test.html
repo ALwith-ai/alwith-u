@@ -4,4 +4,20 @@
 <header><h1>ALwith U · Isolated native test</h1><strong>TEST ONLY</strong></header>
 <p>This window uses a separate test profile. It does not sign in, start an AI session, or modify your normal account. Automated tests place live browser guests here.</p>
 <p>You can close this window. Your normal ALwith U instance is separate.</p>
+<script>
+// Observe through the same public window event and getter as desktop chrome.
+// Expose results through the DOM, which both automation backends can read.
+(async () => {
+  const api = window.__TAURI_INTERNALS__;
+  const root = document.documentElement;
+  await api.invoke('plugin:event|listen', {
+    event: 'tauri://resize', target: { kind: 'Window', label: 'main' },
+    handler: api.transformCallback(async () => {
+      const fullscreen = await api.invoke('plugin:window|is_fullscreen', { label: 'main' });
+      root.dataset.fullscreenSnapshot = String(fullscreen);
+    })
+  });
+  root.dataset.fullscreenObserver = 'ready';
+})();
+</script>
 </html>

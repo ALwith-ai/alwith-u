@@ -2,10 +2,28 @@
 
 use tauri::Manager;
 
+#[cfg(target_os = "macos")]
+mod fullscreen;
+
+fn hide_now(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    window.hide()?;
+    crate::window_state::publish_current(window);
+    Ok(())
+}
+
+pub fn hide_main_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    #[cfg(target_os = "macos")]
+    return fullscreen::hide(window);
+    #[cfg(not(target_os = "macos"))]
+    hide_now(window)
+}
+
 /// Every explicit main-window open cancels the pending login-launch exit.
 #[tauri3_specta::command]
 pub fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
     ensure_open(&app)?;
+    #[cfg(target_os = "macos")]
+    fullscreen::cancel_hide();
     app.state::<crate::autostart::LoginLaunch>().finish();
     let window = app.get_webview_window("main").expect("main window is retained for the application lifetime");
     window.unminimize().map_err(|error| error.to_string())?;
@@ -87,6 +105,8 @@ pub fn attach_window_to_main(app: tauri::AppHandle, label: String) -> Result<boo
 /// Fit initial or restored geometry to the monitor's usable area without resetting valid placement.
 pub fn initialize_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     let window = app.get_webview_window("main").expect("main window exists at setup");
+    #[cfg(target_os = "macos")]
+    fullscreen::observe(&window)?;
     let monitor = window.current_monitor()?.or(window.primary_monitor()?).expect("main window has a monitor");
     let area = monitor.work_area();
     let scale = monitor.scale_factor();

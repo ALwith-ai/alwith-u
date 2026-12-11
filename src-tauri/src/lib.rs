@@ -555,10 +555,8 @@ pub fn run() {
         {
             api.prevent_close();
             let window = app.get_webview_window("main").expect("main window exists on close");
-            if let Err(error) = window.hide() {
+            if let Err(error) = window::hide_main_window(&window) {
                 log::error!("Cannot hide main window: {error}");
-            } else {
-                window_state::publish_current(&window);
             }
         }
         // Unexpected destruction cannot leave background services without their host.
