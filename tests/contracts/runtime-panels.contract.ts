@@ -109,8 +109,29 @@ describe("runtime panels", () => {
         await rpc("ipc", { window: bubble, command: "plugin:window|is_visible", args: { label: bubble } }),
         true
       )
-      const petSize = await action<Size>(pet, "size")
-      const bubbleSize = await action<Size>(bubble, "size")
+      // Sizes are physical. The pet opens on the primary display, which may be scaled differently
+      // from the display of the corners, so both windows are measured once they are on that display.
+      await action(pet, "move", { x: left, y: top })
+      const measured = async (window: string) => {
+        let last = await action<Size>(window, "size")
+        await waitFor(async () => {
+          await Bun.sleep(150)
+          const next = await action<Size>(window, "size")
+          const same = next.width === last.width && next.height === last.height
+          last = next
+          return same
+        }, `${window} did not settle on a size`)
+        return last
+      }
+      await waitFor(async () => {
+        const name = (monitor: unknown) => (monitor as { name?: string } | null)?.name
+        return (
+          name(await ipc("plugin:window|current_monitor", { label: pet })) ===
+          name(await ipc("plugin:window|current_monitor", { label: "main" }))
+        )
+      }, "The pet did not reach the display of the main window")
+      const petSize = await measured(pet)
+      const bubbleSize = await measured(bubble)
       for (const { upper, leading } of corners) {
         await action(pet, "move", {
           x: leading ? left : right - petSize.width,
