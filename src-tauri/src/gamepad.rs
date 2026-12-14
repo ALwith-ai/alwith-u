@@ -18,7 +18,7 @@ fn is_temporary_agent(id: &str) -> bool {
 }
 
 /// Configure only a newly created Gamepad agent; credentials never leave the native host.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn gamepad_ai_prepare(window: tauri::WebviewWindow, agent_id: String) -> Result<(), String> {
     authorize(window.label())?;
     if !is_temporary_agent(&agent_id) {

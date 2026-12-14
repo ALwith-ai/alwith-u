@@ -86,7 +86,7 @@ test("stopping computer use from floating chat dismisses only its preview in bot
     await remote.connect()
     expect(floatingComputerPreviewSessions.getState()).toEqual(["target", "other"])
     await remote.stopComputerPreview("target")
-    expect(stopNative).toHaveBeenCalledExactlyOnceWith({ sessionId: "target" })
+    expect(stopNative).toHaveBeenCalledExactlyOnceWith("target")
     expect(computerPreviewSessions.getState()).toEqual(["other"])
     expect(floatingComputerPreviewSessions.getState()).toEqual(["other"])
   } finally {

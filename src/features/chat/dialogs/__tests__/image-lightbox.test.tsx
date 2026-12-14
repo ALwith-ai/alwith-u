@@ -151,7 +151,7 @@ test("inline images are materialized once for opening and reset zoom when anothe
   fireEvent.click(view.getByRole("button", { name: "Open" }))
   fireEvent.click(await view.findByRole("menuitem", { name: "Preview" }))
   await waitFor(() => expect(open).toHaveBeenCalledWith("com.apple.Preview", "/tmp/cache/image.png"))
-  expect(write).toHaveBeenCalledWith({ name: "image.png", data: [104, 101, 108, 108, 111] })
+  expect(write).toHaveBeenCalledWith("image.png", [104, 101, 108, 108, 111])
   await waitFor(() => expect(view.getByRole("button", { name: "Open" })).toBeEnabled())
   fireEvent.click(view.getByRole("button", { name: "Open" }))
   fireEvent.click(await view.findByRole("menuitem", { name: "Preview" }))

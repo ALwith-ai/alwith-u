@@ -3,7 +3,7 @@ use tauri::{
     plugin::{Builder, TauriPlugin},
 };
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn present_chat_window(window: WebviewWindow) -> Result<(), String> {
     if window.label() != "chat" {
         return Err("Only the chat window may present itself".into());
@@ -41,7 +41,7 @@ pub async fn present_chat_window(window: WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn resize_chat_window(
     window: WebviewWindow, direction: String, x: f64, y: f64, width: f64, height: f64,
 ) -> Result<(), String> {
@@ -62,7 +62,7 @@ const BACKDROP: tauri::window::Effect = tauri::window::Effect::Acrylic;
 /// While the backdrop is on, the window is pinned dark and has no native shadow: the system draws
 /// that shadow for the full window rectangle once a backdrop view is present, which shows as a
 /// square frame around the rounded glass. Opaque content shapes the shadow correctly by itself.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn set_chat_window_backdrop(window: WebviewWindow, corner_radius: Option<f64>) -> Result<(), String> {
     if window.label() != "chat" {
         return Err("Only the chat window may change its backdrop".into());

@@ -24,7 +24,7 @@ const reportError = (error: unknown): void => {
 
 /** A skill file read through the shared filesystem plugin, scoped to its own directory. */
 export async function readSkillFile(path: string): Promise<string> {
-  const root = await fs.workspaceOpen({ path: dirname(path) })
+  const root = await fs.workspaceOpen(dirname(path))
   const adapter = createTauriAdapter({ root, watch: false })
   return new TextDecoder("utf-8", { fatal: true }).decode(await adapter.readFile(path))
 }

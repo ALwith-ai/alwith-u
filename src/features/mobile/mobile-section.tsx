@@ -270,9 +270,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
                 if (!revoking) return
                 const device = revoking
                 void perform(async () => {
-                  await commands.bridgeTrustedRevoke({
-                    deviceId: device.deviceId
-                  })
+                  await commands.bridgeTrustedRevoke(device.deviceId)
                   setDevices((devices) => devices.filter((item) => item.deviceId !== device.deviceId))
                   setRevoking(null)
                   setNotice(t("mobile.unpaired"))

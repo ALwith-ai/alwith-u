@@ -16,7 +16,7 @@ pub(super) fn validate_url(value: &str) -> Result<Url, String> {
     Ok(url)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn legacy_http(
     window: tauri::Window, extension_id: String, request: HttpRequest,
 ) -> Result<HttpResponse, String> {
@@ -27,7 +27,7 @@ pub async fn legacy_http(
     Ok(response.into())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn extension_http(
     window: tauri::Window, extension_id: String, request: HttpRequest,
 ) -> Result<HttpResponse, String> {

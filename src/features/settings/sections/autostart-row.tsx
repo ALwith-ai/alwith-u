@@ -21,7 +21,7 @@ export function AutostartRow() {
     working.current = true
     setPending(true)
     try {
-      if (value !== undefined) await commands.autostartSet({ enabled: value })
+      if (value !== undefined) await commands.autostartSet(value)
       const actual = await commands.autostartStatus()
       if (mounted.current) {
         setEnabled(actual.enabled)

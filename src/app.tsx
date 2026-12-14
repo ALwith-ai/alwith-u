@@ -119,7 +119,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   const [workspaceToolbar, setWorkspaceToolbar] = useState<HTMLDivElement | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   useEffect(() => {
-    if (isTauri()) void mobile.bridgeSetActiveSession({ sessionId: selectedId })
+    if (isTauri()) void mobile.bridgeSetActiveSession(selectedId)
   }, [selectedId])
   // DraftChat shows the live timeline while its composer finishes receipt handling.
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null)
@@ -607,10 +607,10 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   useEffect(() => {
     const webview = getCurrentWebviewWindow()
     const listeners = Promise.all([
-      webview.listen<null>(events["menu:new-chat"].name, () => void newChat()),
-      webview.listen<null>(events["menu:open-settings"].name, () => void openSettingsWindow()),
-      webview.listen<null>(events["menu:command-palette"].name, () => setPaletteOpen((open) => !open)),
-      webview.listen<null>(events["menu:open-hotkeys"].name, () => setHotkeysOpen(true))
+      events.menuNewChat(webview).listen(() => void newChat()),
+      events.menuOpenSettings(webview).listen(() => void openSettingsWindow()),
+      events.menuCommandPalette(webview).listen(() => setPaletteOpen((open) => !open)),
+      events.menuOpenHotkeys(webview).listen(() => setHotkeysOpen(true))
     ])
     return () => {
       void listeners.then((stops) => {

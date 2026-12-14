@@ -12,7 +12,7 @@ use std::sync::{
 };
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
-use tauri3_specta::Event;
+use tauri_specta::Event;
 
 const READY_TIMEOUT: Duration = Duration::from_secs(20);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
@@ -189,7 +189,7 @@ pub(crate) fn sidecar_path(name: &str) -> Result<PathBuf, String> {
 }
 
 /// Read the same bundled executable used by the Runtime, not the ACP adapter's package version.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn codex_version() -> Result<String, String> {
     let mut command = tokio::process::Command::new(sidecar_path("codex")?);
     command.arg("--version").kill_on_drop(true).hide_console();
@@ -272,7 +272,7 @@ fn modules_dir() -> Option<PathBuf> {
     None
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn runtime_start(
     app: AppHandle, window: WebviewWindow, state: State<'_, RuntimeState>, connection_id: String,
 ) -> Result<(), String> {
@@ -491,7 +491,7 @@ struct Request {
     params: Option<Value>,
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn runtime_send(
     window: WebviewWindow, state: State<'_, RuntimeState>, line: String, connection_id: String,
 ) -> Result<(), String> {
@@ -743,13 +743,13 @@ fn private_request(line: &str) -> bool {
     })
 }
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
 #[serde(transparent)]
-#[event(name = "runtime:lines")]
+#[tauri_specta(event_name = "runtime:lines")]
 pub struct RuntimeLines(pub Vec<String>);
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "runtime:exit")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "runtime:exit")]
 pub struct RuntimeExit {
     pub code: Option<i32>,
     pub signal: Option<i32>,
@@ -776,7 +776,7 @@ mod binding_tests {
 }
 
 /// Inspect the exact bundled CLI selected by Runtime without starting a session.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn codex_status() -> Result<serde_json::Value, String> {
     let status = alwith_desktop_shell::bundled_cli_status("codex").await?;
     serde_json::to_value(status).map_err(|error| error.to_string())

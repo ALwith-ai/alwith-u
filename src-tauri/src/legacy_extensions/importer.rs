@@ -363,7 +363,7 @@ fn is_legacy_manifest(manifest: &Value) -> Result<bool, String> {
     Err("无法识别扩展格式：缺少 SDK 依赖或旧版 minAppVersion".into())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn extension_prepare_install(
     window: tauri::Window, expected_id: Option<String>,
 ) -> Result<Option<PreparedInstall>, String> {
@@ -539,7 +539,7 @@ pub struct StagedImport {
     pub(crate) source: String,
     pub(crate) digest: String,
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn legacy_stage_import(
     window: tauri::Window, ticket: String, manifest: Value, main: String,
 ) -> Result<StagedImport, String> {
@@ -664,7 +664,7 @@ pub(super) fn migrate_initial_files(app: &tauri::AppHandle, extension_id: &str, 
     save_registry(&path, &registry)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn legacy_take_initial_data(window: tauri::Window, extension_id: String) -> Result<Option<Value>, String> {
     require_main(&window)?;
     let (revision, _) = installed_files(window.app_handle(), &extension_id)?;
@@ -674,7 +674,7 @@ pub fn legacy_take_initial_data(window: tauri::Window, extension_id: String) -> 
     Ok(registry.get(&extension_id).and_then(|r| r.get(&revision)).and_then(|entry| entry.initial_data.clone()))
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn legacy_ack_initial_data(window: tauri::Window, extension_id: String) -> Result<(), String> {
     require_main(&window)?;
     let (revision, _) = installed_files(window.app_handle(), &extension_id)?;
@@ -692,7 +692,7 @@ pub fn legacy_ack_initial_data(window: tauri::Window, extension_id: String) -> R
     save_registry(&path, &registry)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn legacy_cleanup_import(window: tauri::Window, extension_id: String) -> Result<(), String> {
     require_main(&window)?;
     let snapshot = alwith_extension::snapshot(window.app_handle()).map_err(|e| e.to_string())?;

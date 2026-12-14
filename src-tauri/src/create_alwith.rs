@@ -41,7 +41,7 @@ fn generation_result(stdout: &[u8], expected: &Path) -> Result<String, String> {
     Ok(directory.to_owned())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn create_alwith(
     app: tauri::AppHandle, parent: PathBuf, name: String, product_name: String, identifier: String, auth: String,
     github: Option<String>,

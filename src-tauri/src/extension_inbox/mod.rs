@@ -141,7 +141,7 @@ async fn scan_owned(window: &tauri::Window, extension_id: Option<&str>) -> Resul
     }
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) async fn extension_inbox_scan(window: tauri::Window) -> Result<Scan> {
     if window.label() != "main" {
         return Err("Only the main window starts automatic imports".into());
@@ -156,7 +156,7 @@ pub(crate) async fn extension_inbox_scan(window: tauri::Window) -> Result<Scan> 
     Ok(result)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) async fn extension_inbox_scan_extension(window: tauri::Window, extension_id: String) -> Result<Scan> {
     let snapshot = alwith_extension::snapshot(window.app_handle()).map_err(|e| e.to_string())?;
     let installed = snapshot.installations.iter().find(|i| i.id == extension_id).ok_or("Extension is not installed")?;
@@ -166,7 +166,7 @@ pub(crate) async fn extension_inbox_scan_extension(window: tauri::Window, extens
     scan_owned(&window, Some(&extension_id)).await
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) fn extension_inbox_finish(window: tauri::Window, operation_id: String) -> Result<()> {
     let state = window.state::<InboxState>();
     let mut owner = lock_owner(&state, window.label(), &operation_id)?;
@@ -348,7 +348,7 @@ fn verify_selected(window: &tauri::Window, task: &Task) -> Result<()> {
     Ok(())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) async fn extension_inbox_prepare(
     window: tauri::Window, task_id: String, operation_id: String,
 ) -> Result<PreparedTask> {
@@ -482,7 +482,7 @@ fn cleanup(root: &std::path::Path, task: &mut Task) -> Result<()> {
     save(root, task)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) fn extension_inbox_complete(window: tauri::Window, task_id: String, operation_id: String) -> Result<()> {
     let (_, processing) = roots(&window)?;
     let state = window.state::<InboxState>();
@@ -502,7 +502,7 @@ pub(crate) fn extension_inbox_complete(window: tauri::Window, task_id: String, o
     Ok(())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub(crate) fn extension_inbox_failed(
     window: tauri::Window, task_id: String, message: String, operation_id: String,
 ) -> Result<()> {

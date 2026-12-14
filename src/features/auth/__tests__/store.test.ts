@@ -236,11 +236,7 @@ test("startup ALwith failure does not prevent enterprise refresh", async () => {
   await vi.waitFor(() =>
     expect(host.errors).toHaveBeenCalledWith("ALwith catalog unavailable", { id: "account-providers-error" })
   )
-  expect(host.enterpriseRefresh).toHaveBeenCalledWith({
-    account: { environment: "production", email: cached.login_email, userUuid: cached.user_uuid },
-    generation: 8,
-    modelLabels: { "deepseek-V4.1-flash": "Configured enterprise" }
-  })
+  expect(host.enterpriseRefresh).toHaveBeenCalledWith({ environment: "production", email: cached.login_email, userUuid: cached.user_uuid }, 8, { "deepseek-V4.1-flash": "Configured enterprise" })
 })
 
 test("enterprise refresh does not depend on or refresh ALwith models", async () => {
@@ -250,11 +246,7 @@ test("enterprise refresh does not depend on or refresh ALwith models", async () 
   await expect(auth.requestEnterpriseProviderRefresh()).resolves.toBeUndefined()
   expect(host.bind).not.toHaveBeenCalled()
   expect(host.refresh).not.toHaveBeenCalled()
-  expect(host.enterpriseRefresh).toHaveBeenCalledWith({
-    account: { environment: "production", email: cached.login_email, userUuid: cached.user_uuid },
-    generation: 8,
-    modelLabels: { "deepseek-V4.1-flash": "Configured enterprise" }
-  })
+  expect(host.enterpriseRefresh).toHaveBeenCalledWith({ environment: "production", email: cached.login_email, userUuid: cached.user_uuid }, 8, { "deepseek-V4.1-flash": "Configured enterprise" })
 })
 
 test("ALwith refresh errors reach the caller and retry fetches again", async () => {

@@ -30,7 +30,7 @@ test("export keeps the button busy until the native save completes", async () =>
   fireEvent.click(screen.getByRole("button", { name: "settings.diagnosticsExport" }))
   expect(screen.getByRole("button", { name: "settings.diagnosticsExporting" })).toBeDisabled()
   await waitFor(() =>
-    expect(controls.export).toHaveBeenCalledExactlyOnceWith({ computerDiagnostics: "driver and gateway logs" })
+    expect(controls.export).toHaveBeenCalledExactlyOnceWith("driver and gateway logs")
   )
   finish(true)
   await waitFor(() => expect(controls.success).toHaveBeenCalledWith("settings.diagnosticsExported"))

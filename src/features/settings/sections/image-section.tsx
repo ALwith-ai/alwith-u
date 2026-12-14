@@ -140,7 +140,7 @@ function ImageProviderSettings({
     mounted.current = true
     const read = () => {
       const request = ++reads.current
-      void commands.imagesReadSettings({ provider }).then(
+      void commands.imagesReadSettings(provider).then(
         (value) => {
           if (!mounted.current || request !== reads.current || pending.current) return
           if (readRevision.current !== value.revision) setTestResult(undefined)
@@ -178,7 +178,7 @@ function ImageProviderSettings({
     setOperation("test")
     setTestResult(undefined)
     try {
-      const result = await commands.imagesTestKey({ provider })
+      const result = await commands.imagesTestKey(provider)
       if (mounted.current) {
         setTestResult(result)
         testFeedback.result(result)
@@ -201,14 +201,12 @@ function ImageProviderSettings({
     setError(null)
     try {
       const next = await commands.imagesSaveSettings({
-        input: {
           provider,
           ...(provider === "minimax" ? { region: removeKey ? "cn" : region } : {}),
           baseUrl: removeKey ? "" : baseUrl.trim(),
           apiKey: removeKey ? "" : key.trim() || null,
           expectedRevision: settings.revision
-        }
-      })
+        })
       void emit(IMAGE_PROVIDERS_CHANGED).catch((cause: unknown) => toast.error(String(cause)))
       if (!mounted.current) return
       setSettings(next)
@@ -222,7 +220,7 @@ function ImageProviderSettings({
       // A different provider or window may have advanced the shared settings revision.
       // Keep the draft and require another explicit save against the refreshed snapshot.
       try {
-        const current = await commands.imagesReadSettings({ provider })
+        const current = await commands.imagesReadSettings(provider)
         if (mounted.current) setSettings(current)
       } catch {
         // Preserve the original save error when the settings service is also unavailable.

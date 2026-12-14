@@ -191,7 +191,7 @@ test("saved MCP images render during the turn and after replay, with original by
 
   const replayed = renderTimeline({ ...(JSON.parse(JSON.stringify(session)) as Session), state: "idle" })
   fireEvent.click(await replayed.findByRole("button", { name: "Download alwith-exec-image-1.png" }))
-  await waitFor(() => expect(save).toHaveBeenCalledWith({ name: "alwith-exec-image-1.png", data }))
+  await waitFor(() => expect(save).toHaveBeenCalledWith("alwith-exec-image-1.png", data))
   expect(read.mock.calls).toEqual([[reference], [reference]])
 })
 

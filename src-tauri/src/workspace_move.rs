@@ -87,7 +87,7 @@ fn move_plan(
     Ok(paths)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn workspace_move_to(
     window: tauri::WebviewWindow, root: PathBuf, sources: Vec<PathBuf>, destination: PathBuf,
 ) -> Result<MoveToOutcome, String> {

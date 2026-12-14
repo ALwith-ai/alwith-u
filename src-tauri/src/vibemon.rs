@@ -174,7 +174,7 @@ mod resource_tests {
     }
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn vibemon_resource(
     window: WebviewWindow, action: String, path: String, bytes: Option<String>, destination: Option<String>,
 ) -> Result<Value, String> {
@@ -232,7 +232,7 @@ pub async fn vibemon_resource(
     .map_err(|e| e.to_string())?
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn vibemon_download(window: WebviewWindow, url: String) -> Result<String, String> {
     allowed(&window)?;
     if window.label() != "main" {
@@ -246,7 +246,7 @@ pub async fn vibemon_download(window: WebviewWindow, url: String) -> Result<Stri
     Ok(STANDARD.encode(bytes))
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn vibemon_claim(
     window: WebviewWindow, request_id: String, scope: String, session_id: String, owner: String,
 ) -> Result<bool, String> {
@@ -262,7 +262,7 @@ pub async fn vibemon_claim(
     Ok(claims::claim(&scope, &request_id))
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn vibemon_window(window: WebviewWindow, action: String, payload: Value) -> Result<Value, String> {
     allowed(&window)?;
     let app = window.app_handle();

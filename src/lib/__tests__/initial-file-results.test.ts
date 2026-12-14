@@ -15,7 +15,7 @@ test("one native walk supplies bare @ and typed queries without repeated IPC", a
   ])
   expect(native.invoke).toHaveBeenCalledExactlyOnceWith("plugin:alwith-fs|workspace_list_files", {
     path: "/project-alias"
-  })
+  }, undefined)
   expect(results[0].map((file) => file.path)).toEqual(["a.txt", "src/nested.ts"])
   expect(results[1]).toEqual([
     { root: "/project", path: "src/nested.ts", file_name: "nested.ts", match_type: "file", score: 0, indices: null }

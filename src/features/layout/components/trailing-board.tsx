@@ -122,7 +122,7 @@ export function TrailingBoard({ onOpenVibemon }: { onOpenVibemon: () => void }) 
           ) : (
             <GlobeIcon className="size-12" />
           )
-          const onOpen = () => void commands.openAppById({ bundleId: app.bundle_id }).catch(reportVibemonError)
+          const onOpen = () => void commands.openAppById(app.bundle_id).catch(reportVibemonError)
           return /chrome/i.test(`${app.bundle_id} ${app.name}`) ? (
             <BrowserBridgeCard key={app.bundle_id} title={app.name} icon={icon} onOpen={onOpen} active={active} />
           ) : (

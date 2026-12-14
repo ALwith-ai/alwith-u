@@ -61,10 +61,10 @@ test("enterprise sign-in opens the native authorization URL and cancellation car
   await screen.findByText("enterprise.signedOut")
   fireEvent.click(screen.getByRole("button", { name: "enterprise.login" }))
   await waitFor(() => expect(host.open).toHaveBeenCalledWith("https://login.example/authorize"))
-  expect(host.begin).toHaveBeenCalledWith({ generation: 7 })
+  expect(host.begin).toHaveBeenCalledWith(7)
   expect(host.request).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "enterprise.cancel" }))
-  await waitFor(() => expect(host.cancel).toHaveBeenCalledWith({ generation: 7, state: "proof" }))
+  await waitFor(() => expect(host.cancel).toHaveBeenCalledWith(7, "proof"))
   expect(host.request).not.toHaveBeenCalledWith(expect.anything(), "DELETE")
 })
 test("account replacement while preparing login cannot open the old callback", async () => {

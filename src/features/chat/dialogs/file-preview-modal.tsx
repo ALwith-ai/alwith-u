@@ -25,7 +25,7 @@ function PreviewContent({ request }: { request: Request }) {
   const line = useRef<HTMLElement>(null)
   useEffect(() => {
     let active = true
-    void chatCommands.previewFile({ path: request.path }).then(
+    void chatCommands.previewFile(request.path).then(
       (value) => {
         if (active) setResult(value)
       },

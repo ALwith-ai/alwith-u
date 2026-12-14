@@ -148,7 +148,7 @@ fn publish_in_config(config: &Path, owner: &str, id: &str, file: &str, value: &V
     Ok(())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn legacy_share_business(
     window: tauri::Window, extension_id: String, file: String, value: Value,
 ) -> Result<(), String> {

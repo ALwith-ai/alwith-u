@@ -35,7 +35,7 @@ afterEach(() => {
 test("Chrome card opens the browser while its corner badge opens the bridge guide", async () => {
   render(<TrailingBoard onOpenVibemon={() => {}} />)
   fireEvent.click(screen.getByRole("button", { name: "Google Chrome" }))
-  await waitFor(() => expect(open).toHaveBeenCalledWith({ bundleId: "com.google.Chrome" }))
+  await waitFor(() => expect(open).toHaveBeenCalledWith("com.google.Chrome"))
   expect(screen.queryByRole("switch")).not.toBeInTheDocument()
   open.mockClear()
   fireEvent.click(screen.getByRole("button", { name: "chromeBridge.enableBridge" }))
@@ -44,5 +44,5 @@ test("Chrome card opens the browser while its corner badge opens the bridge guid
   expect(screen.getByText("chromeBridge.bridgeOff")).toBeVisible()
   expect(open).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "chromeBridge.bringToFront" }))
-  await waitFor(() => expect(open).toHaveBeenCalledWith({ bundleId: "com.google.Chrome" }))
+  await waitFor(() => expect(open).toHaveBeenCalledWith("com.google.Chrome"))
 })

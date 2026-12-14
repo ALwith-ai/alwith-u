@@ -1,4 +1,5 @@
 import { commands as chat } from "@alwith/module-chat/commands"
+import { emit } from "@tauri-apps/api/event"
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
 import { afterEach, expect, test } from "vitest"
 
@@ -15,15 +16,25 @@ test("generated runtime commands preserve SDK names, argument casing and null re
     calls.push({ command, args })
     return null
   })
-  expect(await commands.runtimeStart({ connectionId: "owner" })).toBeNull()
+  expect(await commands.runtimeStart("owner")).toBeNull()
   const line = JSON.stringify({ id: 1, method: "ping" })
-  expect(await commands.runtimeSend({ connectionId: "owner", line })).toBeNull()
+  expect(await commands.runtimeSend(line, "owner")).toBeNull()
   expect(calls).toEqual([
     { command: "runtime_start", args: { connectionId: "owner" } },
     { command: "runtime_send", args: { connectionId: "owner", line } }
   ])
-  expect(events["runtime:lines"].name).toBe("runtime:lines")
-  expect(events["runtime:exit"].name).toBe("runtime:exit")
+})
+
+test("generated runtime events listen on the shared SDK wire names", async () => {
+  mockIPC(() => null, { shouldMockEvents: true })
+  const lines: string[][] = []
+  const exits: unknown[] = []
+  await events.runtimeLines.listen(({ payload }) => lines.push(payload))
+  await events.runtimeExit.listen(({ payload }) => exits.push(payload))
+  await emit("runtime:lines", ["frame"])
+  await emit("runtime:exit", { code: null, signal: null })
+  expect(lines).toEqual([["frame"]])
+  expect(exits).toEqual([{ code: null, signal: null }])
 })
 
 test("generated commands preserve rejected native errors", async () => {
@@ -31,7 +42,7 @@ test("generated commands preserve rejected native errors", async () => {
   mockIPC(() => {
     throw nonError(failure)
   })
-  await expect(commands.runtimeSend({ connectionId: "stale", line: "{}" })).rejects.toEqual(failure)
+  await expect(commands.runtimeSend("{}", "stale")).rejects.toEqual(failure)
 })
 
 test("chat plugin provider commands keep optional inputs and existing results", async () => {
@@ -48,7 +59,7 @@ test("chat plugin provider commands keep optional inputs and existing results", 
     calls.push({ command, args })
     return snapshot
   })
-  expect(await chat.providersSave({ providerId: "qwen", input: { apiKey: "test" }, expectedRevision: 0 })).toEqual(
+  expect(await chat.providersSave("qwen", { apiKey: "test" }, 0)).toEqual(
     snapshot
   )
   expect(calls[0]).toEqual({

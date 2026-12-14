@@ -25,18 +25,18 @@ pub const ACTUAL_SIZE_ID: &str = "actual_size";
 /// Menu id → frontend event name. Menu clicks and keyboard accelerators share this path.
 pub fn event_name(id: &str) -> Option<&'static str> {
     Some(match id {
-        OPEN_SETTINGS_ID => <OpenSettings as tauri3_specta::Event>::NAME,
-        NEW_TAB_ID => <NewTab as tauri3_specta::Event>::NAME,
-        CLOSE_TAB_ID => <CloseTab as tauri3_specta::Event>::NAME,
-        REOPEN_TAB_ID => <ReopenTab as tauri3_specta::Event>::NAME,
-        NEW_CHAT_ID => <NewChat as tauri3_specta::Event>::NAME,
-        PROJECT_TREE_ID => <ProjectTree as tauri3_specta::Event>::NAME,
-        FIND_IN_CHAT_ID => <FindInChat as tauri3_specta::Event>::NAME,
-        REPLACE_IN_FILE_ID => <ReplaceInFile as tauri3_specta::Event>::NAME,
-        EDIT_UNDO_ID => <EditUndo as tauri3_specta::Event>::NAME,
-        EDIT_REDO_ID => <EditRedo as tauri3_specta::Event>::NAME,
-        COMMAND_PALETTE_ID => <CommandPalette as tauri3_specta::Event>::NAME,
-        OPEN_HOTKEYS_ID => <OpenHotkeys as tauri3_specta::Event>::NAME,
+        OPEN_SETTINGS_ID => <OpenSettings as tauri_specta::Event>::NAME,
+        NEW_TAB_ID => <NewTab as tauri_specta::Event>::NAME,
+        CLOSE_TAB_ID => <CloseTab as tauri_specta::Event>::NAME,
+        REOPEN_TAB_ID => <ReopenTab as tauri_specta::Event>::NAME,
+        NEW_CHAT_ID => <NewChat as tauri_specta::Event>::NAME,
+        PROJECT_TREE_ID => <ProjectTree as tauri_specta::Event>::NAME,
+        FIND_IN_CHAT_ID => <FindInChat as tauri_specta::Event>::NAME,
+        REPLACE_IN_FILE_ID => <ReplaceInFile as tauri_specta::Event>::NAME,
+        EDIT_UNDO_ID => <EditUndo as tauri_specta::Event>::NAME,
+        EDIT_REDO_ID => <EditRedo as tauri_specta::Event>::NAME,
+        COMMAND_PALETTE_ID => <CommandPalette as tauri_specta::Event>::NAME,
+        OPEN_HOTKEYS_ID => <OpenHotkeys as tauri_specta::Event>::NAME,
         ZOOM_IN_ID => "alwith-shell:zoom-in",
         ZOOM_OUT_ID => "alwith-shell:zoom-out",
         ACTUAL_SIZE_ID => "alwith-shell:actual-size",
@@ -239,52 +239,52 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri:
     menu.item(&file_submenu).item(&edit_submenu).item(&view_submenu).item(&window_submenu).build()
 }
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:open-settings")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:open-settings")]
 pub struct OpenSettings;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:new-chat")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:new-chat")]
 pub struct NewChat;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:find-in-chat")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:find-in-chat")]
 pub struct FindInChat;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:replace-in-file")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:replace-in-file")]
 pub struct ReplaceInFile;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:edit-undo")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:edit-undo")]
 pub struct EditUndo;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:edit-redo")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:edit-redo")]
 pub struct EditRedo;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:command-palette")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:command-palette")]
 pub struct CommandPalette;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:open-hotkeys")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:open-hotkeys")]
 pub struct OpenHotkeys;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:project-tree")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:project-tree")]
 pub struct ProjectTree;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:new-tab")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:new-tab")]
 pub struct NewTab;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:close-tab")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:close-tab")]
 pub struct CloseTab;
 
-#[derive(Clone, serde::Serialize, specta::Type, tauri3_specta::Event)]
-#[event(name = "menu:reopen-closed-tab")]
+#[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "menu:reopen-closed-tab")]
 pub struct ReopenTab;
 
 #[cfg(test)]

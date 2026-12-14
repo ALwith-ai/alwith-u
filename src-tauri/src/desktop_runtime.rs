@@ -175,9 +175,7 @@ pub fn configure(builder: tauri::Builder) -> tauri::Builder {
     }
     #[cfg(feature = "runtime-wry")]
     {
-        let builder = builder.runtime(tauri_runtime_wry::Wry::default());
-        let builder = builder.plugin(tauri_plugin_hasgard::init());
-        builder
+        builder.runtime(tauri_runtime_wry::Wry::default()).plugin(tauri_plugin_hasgard::init())
     }
     #[cfg(not(feature = "runtime-wry"))]
     {

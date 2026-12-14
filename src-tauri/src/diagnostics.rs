@@ -1525,7 +1525,7 @@ fn add_drive_state(report: &mut ExportReport, drive: Value) {
     report.metadata["drive"] = redacted(drive);
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn diagnostics_export(
     window: tauri::WebviewWindow, computer_diagnostics: Option<String>,
 ) -> Result<bool, String> {

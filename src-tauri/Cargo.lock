@@ -46,9 +46,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-auth"
-version = "0.6.2"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "234dad05b185c91c59244a4b799c07d5af12f4f80bf7af3c3396bd4988a05216"
+checksum = "9750c192b79a34db196cbc2207ef1a621bfb9c7d8d77c73cced5ef191739df2b"
 dependencies = [
  "alwith-native-client 0.6.3",
  "log",
@@ -64,7 +64,7 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tokio",
  "window-vibrancy",
  "windows-sys 0.101.0",
@@ -72,9 +72,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-browser"
-version = "0.6.1"
+version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b6bf6adeb5cb5ba44e3d73428b8dbeab0305381d0fea1792268d21d7fecb235"
+checksum = "2e03ef6ae09c7826012a803e8aead5b3affd3371c4b03ae95cecd3c2408da79c"
 dependencies = [
  "dirs 7.0.0",
  "serde",
@@ -82,15 +82,15 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "winreg",
 ]
 
 [[package]]
 name = "alwith-chat"
-version = "0.6.19"
+version = "0.6.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff27fc611c0b772dec9c9a9bcff6ed0d0c9380cde51778350615942a087b26cd"
+checksum = "1c2bea6d1546c8360903ca2d395a73c24031d60c9edde82293584651d53f03bf"
 dependencies = [
  "alwith-api",
  "alwith-native-client 0.6.3",
@@ -118,7 +118,7 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tauri-plugin-dialog",
- "tauri3-specta",
+ "tauri-specta",
  "tempfile",
  "tokio",
  "tokio-tungstenite 0.30.0",
@@ -129,9 +129,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-computer"
-version = "0.6.7"
+version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed2faaba7fe54e7f6e4b17060cf3d89269e87f1d69cd8369b94feaeb486fa68d"
+checksum = "bb4cb97d366198287351288bc90d32aa8e84a78f95be2f45699f02321133f174"
 dependencies = [
  "alwith-native-client 0.6.3",
  "log",
@@ -139,9 +139,10 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "specta-typescript",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tokio",
 ]
 
@@ -174,9 +175,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-device"
-version = "0.6.6"
+version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "979248fb270e20cccb30655fbee7d9a13e7b60d97c5267f36d2e1bbe49a24e71"
+checksum = "90176e4d2e37b2971f6fb342d1a26d9d3994c9b5456457bc0a66bdd590bee94d"
 dependencies = [
  "alwith-native-client 0.6.3",
  "base64 0.23.1",
@@ -186,9 +187,10 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "specta-typescript",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tokio",
  "uuid",
  "windows 0.62.2",
@@ -197,9 +199,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-drive"
-version = "0.6.3"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f33153efcff277381c3d6b547baee2d768d24ab27baceba0bdbaaa4cf2e54719"
+checksum = "7e639e7dbe2496ee46655fd875a48265080a701bfd7a59e2839531cfb485d0cb"
 dependencies = [
  "alwith-native-client 0.6.3",
  "serde",
@@ -207,15 +209,15 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tokio",
 ]
 
 [[package]]
 name = "alwith-editor"
-version = "0.6.3"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c054460ff851b9513370aee95b605d65708cacdca85da33494d79bd8681cf60"
+checksum = "ad733f7d4d3bc81b0ea36c15eaa71fccb5ea8963616fb6c452c42e1ccc826973"
 dependencies = [
  "alwith-fs",
  "alwith-native-client 0.6.3",
@@ -224,7 +226,7 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
 ]
 
 [[package]]
@@ -239,9 +241,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-extension"
-version = "0.6.2"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0afb7085ad4a5a398e1b2be0233c3bfebaf523ae5b439ba9326bc962c64cdd55"
+checksum = "d161da8b947ad650689c3c8926f5eae89e76c8e6ab4ed3898b400ce0da14461d"
 dependencies = [
  "alwith-native-client 0.6.3",
  "percent-encoding",
@@ -251,15 +253,15 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tauri-plugin-dialog",
- "tauri3-specta",
+ "tauri-specta",
  "url",
 ]
 
 [[package]]
 name = "alwith-fs"
-version = "0.6.7"
+version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75526e5faf4f7ecd737fb8c8b431c2a39c945f4ffa0a6f98aef032b5fdc27c84"
+checksum = "41c93544214048773a5984fd62ac4af41309e97c344580dccc2619c3096503c3"
 dependencies = [
  "alwith-native-client 0.6.3",
  "mime_guess",
@@ -270,7 +272,7 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tempfile",
  "tokio",
  "uuid",
@@ -278,56 +280,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-gamepad"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c690e1db042b6147576cf8ede9fc42e901c8cfd28c16d6e355f832dbe3c64e8"
-dependencies = [
- "alwith-native-client 0.6.3",
- "log",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-plugin",
- "tauri3-specta",
-]
-
-[[package]]
-name = "alwith-installed-apps"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66dba0e64ec875f1c7d619aa56586c0a9011fcf098174227b866a16f5d1f7e75"
-dependencies = [
- "alwith-native-client 0.6.3",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-plugin",
- "tauri3-specta",
-]
-
-[[package]]
-name = "alwith-media"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea5bd99d90e6cc95993b734fc340b82f2986001170267a4eeb08369533bc961d"
-dependencies = [
- "alwith-native-client 0.6.3",
- "serde",
- "serde_json",
- "specta",
- "tauri",
- "tauri-plugin",
- "tauri3-specta",
- "tokio",
-]
-
-[[package]]
-name = "alwith-mobile"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfd3b58255ac09dd8bd696d2f334760037acfe13aa042d22a044aea750cd2dba"
+checksum = "e52871d94ad0fae2e4e60b2e071bd59b656454f48b5e7219e2c40c71a612a408"
 dependencies = [
  "alwith-native-client 0.6.3",
  "log",
@@ -337,7 +292,55 @@ dependencies = [
  "specta-typescript",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
+]
+
+[[package]]
+name = "alwith-installed-apps"
+version = "0.6.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83907d0da86124cef0238d6e476ae79144e46bbc7c27ec302404610d0e4ef8f2"
+dependencies = [
+ "alwith-native-client 0.6.3",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-plugin",
+ "tauri-specta",
+]
+
+[[package]]
+name = "alwith-media"
+version = "0.6.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "653dcecd0d60e792d57faf8b7226141f9bfa61c16ff7294107beef5feaadc0ae"
+dependencies = [
+ "alwith-native-client 0.6.3",
+ "serde",
+ "serde_json",
+ "specta",
+ "tauri",
+ "tauri-plugin",
+ "tauri-specta",
+ "tokio",
+]
+
+[[package]]
+name = "alwith-mobile"
+version = "0.6.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a245b83bfe920bdc8c187086fc3130bbbb341e90f0579accef4427d530701c40"
+dependencies = [
+ "alwith-native-client 0.6.3",
+ "log",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-plugin",
+ "tauri-specta",
 ]
 
 [[package]]
@@ -379,9 +382,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-store"
-version = "0.6.1"
+version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f988a37fd63a60a6d58af66fb80243c482f2059cd403346727beebbb3628382b"
+checksum = "51eada853acf11d2005f881514dafbc22df630f9047f3e272da00a04fc140564"
 dependencies = [
  "alwith-module-store",
  "serde",
@@ -389,7 +392,7 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
  "tokio",
 ]
 
@@ -453,6 +456,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "specta",
+ "specta-typescript",
  "sys-locale",
  "tauri",
  "tauri-build",
@@ -476,7 +480,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tauri-runtime-cef",
  "tauri-runtime-wry",
- "tauri3-specta",
+ "tauri-specta",
  "tempfile",
  "tokio",
  "uuid",
@@ -487,9 +491,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-voice"
-version = "0.6.3"
+version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "348f809cf27c3a23d255b3935ef493b2f7019d1f4cb2a39bc3ad0fe1f68c2aac"
+checksum = "4b5f54f9bacb5c15e0c3dbc768478c707dc76634f4f238d4d28e65dd84d63db3"
 dependencies = [
  "alwith-native-client 0.6.3",
  "log",
@@ -498,7 +502,7 @@ dependencies = [
  "specta",
  "tauri",
  "tauri-plugin",
- "tauri3-specta",
+ "tauri-specta",
 ]
 
 [[package]]
@@ -794,9 +798,9 @@ dependencies = [
 
 [[package]]
 name = "atlas-tauri"
-version = "0.1.12"
+version = "0.1.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a582ab91bcf7c5486b9d4544a3952c95aae1f8598e96a3d974aefd2ff441215"
+checksum = "293a89ceaa7c088a4fca2ba8d44e7bbdc126d5ef489f7dd6d50fe06d1fdd9258"
 dependencies = [
  "log",
  "objc2",
@@ -804,7 +808,7 @@ dependencies = [
  "serde",
  "specta",
  "tauri",
- "tauri3-specta",
+ "tauri-specta",
  "windows-sys 0.101.0",
 ]
 
@@ -3619,12 +3623,13 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.40.0"
+version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
+checksum = "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa"
 dependencies = [
  "cc",
  "pkg-config",
+ "sqlite-wasm-rs",
  "vcpkg",
 ]
 
@@ -5127,9 +5132,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.43.0"
+version = "0.44.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
+checksum = "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9"
 dependencies = [
  "bitflags",
  "fallible-iterator",
@@ -5137,7 +5142,6 @@ dependencies = [
  "hashlink",
  "libsqlite3-sys",
  "smallvec",
- "sqlite-wasm-rs",
 ]
 
 [[package]]
@@ -5755,9 +5759,9 @@ dependencies = [
 
 [[package]]
 name = "sqlite-wasm-rs"
-version = "0.6.3"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
+checksum = "041d3b724dec5e8a8d664028967a027b9a02b304101e83f4db79af17efc8d860"
 dependencies = [
  "cc",
  "rsqlite-vfs",
@@ -6563,6 +6567,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-specta"
+version = "2.0.0-rc.30"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c485e39cdf112ea0efce9104d430641f8098db6c583e63010da64b8df38eafe5"
+dependencies = [
+ "heck",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+ "tauri",
+ "tauri-specta-macros",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tauri-specta-macros"
+version = "2.0.0-rc.30"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9601e00da1fded5b7d07e3ff6010ca7065dc06f7ebbf108afeb8a1e5e7f20de0"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "tauri-utils"
 version = "3.0.0-alpha.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6618,36 +6651,6 @@ dependencies = [
  "thiserror 2.0.21",
  "windows 0.62.2",
  "windows-version",
-]
-
-[[package]]
-name = "tauri3-specta"
-version = "0.1.0-alpha.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5538e3eac457c4508cb3fa6c1f5fa9bffb056fb37ebca2f8a408cd47e43e03f3"
-dependencies = [
- "heck",
- "serde",
- "serde_json",
- "specta",
- "specta-serde",
- "specta-typescript",
- "tauri",
- "tauri3-specta-macros",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "tauri3-specta-macros"
-version = "0.1.0-alpha.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "186f2accada5aa0ec5a4db596ebe18e822af7070a8ed2cf537bff3281e69066e"
-dependencies = [
- "heck",
- "proc-macro-crate",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]

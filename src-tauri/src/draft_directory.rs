@@ -8,7 +8,7 @@ fn resolve_directory(cwd: Option<PathBuf>) -> Result<PathBuf, String> {
     Ok(directory)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn draft_directory(cwd: Option<PathBuf>) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         resolve_directory(cwd)?

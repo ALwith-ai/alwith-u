@@ -64,10 +64,7 @@ test("each permission shows only its current action", async () => {
   expect(screen.queryByRole("button", { name: "computer.openSettings" })).toBeNull()
   fireEvent.click(must(screen.getAllByRole("button", { name: "computer.grantPermissions" })[0], "permission request"))
   await waitFor(() =>
-    expect(native.permission).toHaveBeenLastCalledWith({
-      permission: "accessibility",
-      request: true
-    })
+    expect(native.permission).toHaveBeenLastCalledWith("accessibility", true)
   )
   native.accessibility = true
   native.screenCapture = true
@@ -76,10 +73,7 @@ test("each permission shows only its current action", async () => {
   expect(screen.getAllByRole("button", { name: "computer.openSettings" })).toHaveLength(2)
   fireEvent.click(must(screen.getAllByRole("button", { name: "computer.openSettings" })[1], "screen settings"))
   await waitFor(() =>
-    expect(native.permission).toHaveBeenLastCalledWith({
-      permission: "screenCapture",
-      request: false
-    })
+    expect(native.permission).toHaveBeenLastCalledWith("screenCapture", false)
   )
 })
 

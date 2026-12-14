@@ -69,7 +69,7 @@ export function ChatSearch({ rootRef, sessionId }: { rootRef: RefObject<HTMLElem
       }
       window.addEventListener(OPEN_SEARCH, requested)
       window.addEventListener("keydown", handler)
-      const stopMenu = getCurrentWebviewWindow().listen<null>(events["menu:find-in-chat"].name, () => routeFind(open))
+      const stopMenu = events.menuFindInChat(getCurrentWebviewWindow()).listen(() => routeFind(open))
       return () => {
         window.removeEventListener(OPEN_SEARCH, requested)
         window.removeEventListener("keydown", handler)

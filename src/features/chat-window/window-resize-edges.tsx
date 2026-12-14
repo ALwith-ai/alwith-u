@@ -106,13 +106,7 @@ function dragResizeMacos(direction: ResizeDirection, event: ReactPointerEvent<HT
         // Absolute screen coordinates remain stable as bounds change each frame; sample the next starting bounds only after serialized resize requests finish.
         const dx = Math.round((point.x - startX) * scaleFactor)
         const dy = Math.round((point.y - startY) * scaleFactor)
-        await commands.resizeChatWindow({
-          direction,
-          x: position.x + (west ? dx : 0),
-          y: position.y + (north ? dy : 0),
-          width: size.width + (east ? dx : west ? -dx : 0),
-          height: size.height + (south ? dy : north ? -dy : 0)
-        })
+        await commands.resizeChatWindow(direction, position.x + (west ? dx : 0), position.y + (north ? dy : 0), size.width + (east ? dx : west ? -dx : 0), size.height + (south ? dy : north ? -dy : 0))
       }
     } finally {
       finish(true)

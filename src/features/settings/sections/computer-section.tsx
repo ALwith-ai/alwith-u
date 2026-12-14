@@ -66,10 +66,7 @@ export function ComputerSection() {
                   className="h-9"
                   onClick={() =>
                     void perform(() =>
-                      commands.requestPermissions({
-                        permission,
-                        request: !status.permissions[permission]
-                      })
+                      commands.requestPermissions(permission, !status.permissions[permission])
                     )
                   }
                 >

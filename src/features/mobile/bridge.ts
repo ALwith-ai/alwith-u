@@ -19,7 +19,7 @@ export function mobileEnabled(): boolean {
   return settingsStore.get<boolean>("mobile.bridgeEnabled") ?? false
 }
 export async function setMobileEnabled(enabled: boolean): Promise<void> {
-  if (enabled) await mobile.mobileBridgeStart({ relayUrl: MOBILE_RELAY_URL })
+  if (enabled) await mobile.mobileBridgeStart(MOBILE_RELAY_URL)
   else await mobile.mobileBridgeStop()
   await updateSettings({ "mobile.bridgeEnabled": enabled })
 }
@@ -42,14 +42,7 @@ export async function initializeMobile(): Promise<void> {
         }
       }
       if (payload.deviceId && payload.clientRequestId) {
-        await mobile.bridgePromptResult({
-          deviceId: payload.deviceId,
-          sessionId: payload.sessionId,
-          clientRequestId: payload.clientRequestId,
-          status: retiredQuestion ? "rejected" : messageId ? "accepted" : "unknown",
-          messageId,
-          error: failure
-        })
+        await mobile.bridgePromptResult(payload.deviceId, payload.sessionId, payload.clientRequestId, retiredQuestion ? "rejected" : messageId ? "accepted" : "unknown", messageId, failure)
       }
     })().catch((error: unknown) => reportBackgroundError("mobile-receipt", error))
   })
@@ -78,7 +71,7 @@ export async function initializeMobile(): Promise<void> {
     previous = sessionIds
     sync = sync
       .catch((error: unknown) => reportBackgroundError("mobile-activity", error))
-      .then(() => commands.mobileSetActivitySessions({ sessionIds }))
+      .then(() => commands.mobileSetActivitySessions(sessionIds))
     void sync.catch((error: unknown) => reportBackgroundError("mobile-activity", error))
   }
   useActivityOrder.subscribe(publishOrder)
@@ -86,5 +79,5 @@ export async function initializeMobile(): Promise<void> {
   useChatWindowSurface.subscribe(publishOrder)
   publishOrder()
   await sync
-  if (mobileEnabled()) await mobile.mobileBridgeStart({ relayUrl: MOBILE_RELAY_URL })
+  if (mobileEnabled()) await mobile.mobileBridgeStart(MOBILE_RELAY_URL)
 }

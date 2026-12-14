@@ -130,7 +130,7 @@ export function EnterpriseSection() {
         const fresh = await commands.enterpriseStatus()
         if (!current()) return
         const generation = enterpriseGeneration(fresh)
-        const result = await traceEnterprise("begin-browser", () => commands.enterpriseBegin({ generation }))
+        const result = await traceEnterprise("begin-browser", () => commands.enterpriseBegin(generation))
         if (
           typeof result !== "object" ||
           result === null ||
@@ -146,17 +146,12 @@ export function EnterpriseSection() {
       } else if (action === "cancel") {
         if (!current()) return
         if (pending !== null)
-          await commands.enterpriseCancel({
-            generation: pending.generation,
-            state: pending.state
-          })
+          await commands.enterpriseCancel(pending.generation, pending.state)
         setPending(null)
       } else {
         const fresh = await commands.enterpriseStatus()
         if (!current()) return
-        await commands.enterpriseLogout({
-          generation: enterpriseGeneration(fresh)
-        })
+        await commands.enterpriseLogout(enterpriseGeneration(fresh))
         if (!current()) return
 
         setConfirm(false)

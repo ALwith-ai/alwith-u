@@ -19,7 +19,7 @@ const nativeHost: BrowserBridgeHost = {
   bridgeInstalled: () => commands.bridgeInstalled(),
   ping: async (signal) => (await httpFetch(BRIDGE_PING_URL, { method: "GET", connectTimeout: 1500, signal })).ok,
   setEnabled: async (enabled) => {
-    await commands.setBridgeEnabled({ enabled })
+    await commands.setBridgeEnabled(enabled)
   }
 }
 

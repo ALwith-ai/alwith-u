@@ -68,7 +68,7 @@ test("startup imports recover after service startup fails without duplicating th
   await Promise.all([startStartupImports(), startStartupImports()])
   expect(fixture.subscriptions).toBe(1)
   expect(fixture.install).toHaveBeenCalledOnce()
-  expect(fixture.complete).toHaveBeenCalledWith({ taskId: "task", operationId: "startup" })
+  expect(fixture.complete).toHaveBeenCalledWith("task", "startup")
 })
 
 test("settings never installs locally and returns only the main result", async () => {
@@ -88,7 +88,7 @@ test("focus recovery completes failed startup imports before refreshing", async 
   const { startStartupImports, refreshExtensions } = await import("../startup-import-control")
   await expect(startStartupImports()).rejects.toThrow("Directory locked")
   fixture.runtime.refresh.mockImplementation((): Promise<void> => {
-    expect(fixture.complete).toHaveBeenCalledWith({ taskId: "task", operationId: "startup" })
+    expect(fixture.complete).toHaveBeenCalledWith("task", "startup")
 
     return Promise.resolve()
   })
@@ -116,12 +116,8 @@ test("main activation failure retains the input and reports failure to settings"
   if (!fixture.handler) throw new Error("Main reload handler was not registered")
   await expect(fixture.handler("notes")).rejects.toThrow("Main activation failed")
   expect(fixture.complete).not.toHaveBeenCalled()
-  expect(fixture.failed).toHaveBeenCalledWith({
-    taskId: "task",
-    operationId: "manual",
-    message: "Main activation failed"
-  })
-  expect(fixture.finish).toHaveBeenLastCalledWith({ operationId: "manual" })
+  expect(fixture.failed).toHaveBeenCalledWith("task", "Main activation failed", "manual")
+  expect(fixture.finish).toHaveBeenLastCalledWith("manual")
 })
 
 test("startup inbox uses the shared default enable policy", async () => {
@@ -136,5 +132,5 @@ test("startup inbox uses the shared default enable policy", async () => {
     { update: true },
     expect.any(AbortSignal)
   )
-  expect(fixture.complete).toHaveBeenCalledWith({ taskId: "task", operationId: "startup" })
+  expect(fixture.complete).toHaveBeenCalledWith("task", "startup")
 })

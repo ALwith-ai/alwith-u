@@ -19,7 +19,7 @@ pub fn hide_main_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
 }
 
 /// Every explicit main-window open cancels the pending login-launch exit.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
     ensure_open(&app)?;
     #[cfg(target_os = "macos")]
@@ -49,7 +49,7 @@ pub fn ensure_open(app: &tauri::AppHandle) -> Result<(), String> {
 /// follows it between Spaces and never becomes its own Stage Manager stage. Called on every
 /// open: hiding a child window (orderOut) detaches it, so reopening must re-attach.
 /// Other platforms have no such grouping; the command is a no-op there.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn attach_window_to_main(app: tauri::AppHandle, label: String) -> Result<bool, String> {
     ensure_open(&app)?;
     #[cfg(target_os = "macos")]

@@ -25,7 +25,7 @@ fn place(window: &WebviewWindow) -> Result<(), String> {
 }
 
 /// Shows the launcher on the display under the pointer and gives it the keyboard.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn present_launcher_window(window: WebviewWindow) -> Result<(), String> {
     require(&window)?;
     crate::window::ensure_open(window.app_handle())?;
@@ -61,7 +61,7 @@ pub async fn present_launcher_window(window: WebviewWindow) -> Result<(), String
 }
 
 /// Hides the launcher; the application that was in front keeps the keyboard.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn dismiss_launcher_window(window: WebviewWindow) -> Result<(), String> {
     require(&window)?;
     window.hide().map_err(|error| error.to_string())

@@ -36,7 +36,7 @@ export function ExtensionsSection({
   const install = async (id?: string): Promise<void> => {
     setInstallPhase("preparing")
     try {
-      const selected = await commands.extensionPrepareInstall({ expectedId: id ?? null })
+      const selected = await commands.extensionPrepareInstall(id ?? null)
       if (!selected) return
       setInstallPhase("installing")
       const result = await executePreparedInstall(
@@ -44,7 +44,7 @@ export function ExtensionsSection({
         selected,
         { update: id !== undefined || selected.format === "legacy" },
         {
-          stageLegacy: (ticket, converted) => commands.legacyStageImport({ ticket, ...converted })
+          stageLegacy: (ticket, converted) => commands.legacyStageImport(ticket, converted.manifest, converted.main)
         }
       )
       if (result.error) throw new Error(result.error.message)
@@ -102,8 +102,8 @@ export function ExtensionsSection({
               subscribe: runtime.subscribe,
               cleanup: async () => {
                 await (legacy
-                  ? commands.legacyCleanupImport({ extensionId: id })
-                  : commands.extensionCleanupGrants({ extensionId: id }))
+                  ? commands.legacyCleanupImport(id)
+                  : commands.extensionCleanupGrants(id))
               }
             })
           }

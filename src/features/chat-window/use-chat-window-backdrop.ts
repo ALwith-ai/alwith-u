@@ -20,7 +20,7 @@ export function useChatWindowBackdrop(transparent: boolean, cornerRadius: number
       // devicePixelRatio includes page zoom; scaleFactor is the display scale alone.
       const radius = transparent ? (cornerRadius * window.devicePixelRatio) / (await currentWindow.scaleFactor()) : null
       if (cancelled || radius === applied) return
-      await commands.setChatWindowBackdrop({ cornerRadius: radius })
+      await commands.setChatWindowBackdrop(radius)
       applied = radius
     }
     const schedule = (): void => {

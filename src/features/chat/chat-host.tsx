@@ -32,7 +32,7 @@ function reportError(error: unknown) {
 
 /** Records of undone edits are the workspace's own, so another window's undo is a change to read again. */
 const watchFilePatches: NonNullable<ConversationHost["watchFilePatches"]> = (listener) =>
-  fsEvents["workspace:change"].listen(({ payload }) => {
+  fsEvents.workspaceChange.listen(({ payload }) => {
     if (payload.subscriptionIds === null) listener()
   })
 
@@ -69,17 +69,18 @@ export function useChatHost(
           : block
       },
       saveFile: async (name, data) => {
-        await chatCommands.saveFile({ name, data })
+        await chatCommands.saveFile(name, data)
       },
       FileIcon: CodexFileIcon,
-      filePatchOperation: fsCommands.workspacePatchOperation,
+      filePatchOperation: ({ root, operationId, patches, reverse }) =>
+        fsCommands.workspacePatchOperation(root, operationId, patches, reverse),
       watchFilePatches,
       acknowledgeRead,
       windowFocus,
       reportError,
       openSettings: openSettingsWindow,
       chooseFolder,
-      writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text })
+      writeTextAttachment: (name, text) => chatCommands.writeTextAttachment(name, text)
     }),
     [activity, resolvedTheme, t, acknowledgeRead]
   )

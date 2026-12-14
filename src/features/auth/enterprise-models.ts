@@ -31,7 +31,7 @@ export function createEnterpriseModels(host: EnterpriseModelsHost) {
       if (!email?.trim()) throw new Error("ALwith account email is missing")
       const account = { environment: host.environment, userUuid, email }
       current(account)
-      const generation = await commands.enterpriseBind({ account })
+      const generation = await commands.enterpriseBind(account)
       current(account)
       bindings.set(generation, { account, generation })
       return generation
@@ -44,7 +44,7 @@ export function createEnterpriseModels(host: EnterpriseModelsHost) {
       current(binding.account)
       const owner = JSON.stringify(binding.account)
       if (labels !== null) labelsByAccount.set(owner, labels)
-      await commands.enterpriseRefresh({ ...binding, modelLabels: labelsByAccount.get(owner) ?? {} })
+      await commands.enterpriseRefresh(binding.account, binding.generation, labelsByAccount.get(owner) ?? {})
       current(binding.account)
     },
     clear: async () => {

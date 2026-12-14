@@ -164,7 +164,7 @@ impl Enterprise {
     }
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_bind(window: tauri::WebviewWindow, account: Account) -> Result<u64, Value> {
     diagnostic::trace("bind", None, async {
         main_window(&window)?;
@@ -183,7 +183,7 @@ pub async fn enterprise_bind(window: tauri::WebviewWindow, account: Account) -> 
     .await
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_refresh(
     window: tauri::WebviewWindow, account: Account, generation: u64, model_labels: BTreeMap<String, String>,
 ) -> Result<Value, Value> {
@@ -252,7 +252,7 @@ pub async fn enterprise_refresh(
     .await
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_catalog(window: tauri::WebviewWindow) -> Value {
     let state = window.state::<Enterprise>();
     let gate = state.gate.lock().unwrap();
@@ -264,7 +264,7 @@ pub async fn enterprise_catalog(window: tauri::WebviewWindow) -> Value {
     }
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_clear(window: tauri::WebviewWindow) -> Result<(), Value> {
     diagnostic::trace("clear", None, async {
         main_window(&window)?;
@@ -278,7 +278,7 @@ pub async fn enterprise_clear(window: tauri::WebviewWindow) -> Result<(), Value>
     })
     .await
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_status(window: tauri::WebviewWindow) -> Result<Value, Value> {
     diagnostic::trace("status", None, async {
     let state = window.state::<Enterprise>();
@@ -294,7 +294,7 @@ pub async fn enterprise_status(window: tauri::WebviewWindow) -> Result<Value, Va
     state.current(generation).await?.status(generation).await
     }).await
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_begin(window: tauri::WebviewWindow, generation: u64) -> Result<Value, Value> {
     diagnostic::trace("begin", Some(generation), async {
         controls(&window)?;
@@ -302,7 +302,7 @@ pub async fn enterprise_begin(window: tauri::WebviewWindow, generation: u64) -> 
     })
     .await
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_cancel(window: tauri::WebviewWindow, generation: u64, state: String) -> Result<(), Value> {
     diagnostic::trace("cancel", Some(generation), async {
         controls(&window)?;
@@ -310,7 +310,7 @@ pub async fn enterprise_cancel(window: tauri::WebviewWindow, generation: u64, st
     })
     .await
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn enterprise_logout(window: tauri::WebviewWindow, generation: u64) -> Result<(), Value> {
     diagnostic::trace("logout", Some(generation), async {
         controls(&window)?;

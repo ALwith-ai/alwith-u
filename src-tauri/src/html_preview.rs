@@ -28,7 +28,7 @@ pub struct PreviewLocation {
     path: String,
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn html_preview_open(
     window: tauri::WebviewWindow, root: PathBuf, path: PathBuf, source: String,
 ) -> Result<PreviewLocation, String> {
@@ -51,7 +51,7 @@ pub fn html_preview_open(
     Ok(PreviewLocation { token, path })
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn html_preview_close(window: tauri::WebviewWindow, token: String) -> Result<(), String> {
     if window.label() != "main" {
         return Err("HTML previews are limited to the main window".into());

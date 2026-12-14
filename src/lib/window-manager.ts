@@ -66,7 +66,7 @@ export async function openSettingsWindow(section?: SettingsSection): Promise<voi
   const existing = await WebviewWindow.getByLabel("settings")
   if (existing) {
     // Attach re-parents a window that was detached; a hidden window still needs show and focus.
-    if (isMac()) await commands.attachWindowToMain({ label: "settings" })
+    if (isMac()) await commands.attachWindowToMain("settings")
     await existing.show()
     await existing.setFocus()
     if (section !== undefined) await emitTo("settings", SETTINGS_CHANGE_TAB, section)
@@ -92,7 +92,7 @@ export async function openSettingsWindow(section?: SettingsSection): Promise<voi
     "tauri://created",
     () =>
       void (async () => {
-        if (attachToMain) await commands.attachWindowToMain({ label: "settings" })
+        if (attachToMain) await commands.attachWindowToMain("settings")
         else {
           await win.show()
           await win.setFocus()

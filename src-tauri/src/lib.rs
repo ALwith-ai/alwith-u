@@ -335,6 +335,7 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            bindings().mount_events(app)?;
             diagnostics::install(app.handle())?;
             docs_install::install(app.handle())?;
             codex_home::remove_legacy_model_cache(&codex_home::resolve(app.handle())?)?;
@@ -602,10 +603,10 @@ pub fn run() {
 }
 
 /// The native handler and TypeScript exporter use this same command and event graph.
-pub fn bindings() -> tauri3_specta::Bindings {
+pub fn bindings() -> tauri_specta::Builder<tauri::DynRuntime> {
     macro_rules! commands {
         ($($platform:path),* $(,)?) => {
-            tauri3_specta::commands![
+            tauri_specta::Builder::new().commands(tauri_specta::collect_commands![
                 $($platform,)*
                 autostart::autostart_status,
                 diagnostics::diagnostics_export,
@@ -679,22 +680,28 @@ pub fn bindings() -> tauri3_specta::Bindings {
                 enterprise::enterprise_cancel,
                 enterprise::enterprise_logout,
                 window::attach_window_to_main,
-            ]
-            .event::<trackpad::TrackpadGesture>()
-            .event::<runtime::RuntimeLines>()
-            .event::<runtime::RuntimeExit>()
-            .event::<menu::OpenSettings>()
-            .event::<menu::NewChat>()
-            .event::<menu::NewTab>()
-            .event::<menu::CloseTab>()
-            .event::<menu::ReopenTab>()
-            .event::<menu::ProjectTree>()
-            .event::<menu::FindInChat>()
-            .event::<menu::ReplaceInFile>()
-            .event::<menu::EditUndo>()
-            .event::<menu::EditRedo>()
-            .event::<menu::CommandPalette>()
-            .event::<menu::OpenHotkeys>()
+            ])
+            .events(tauri_specta::collect_events![
+                trackpad::TrackpadGesture,
+                runtime::RuntimeLines,
+                runtime::RuntimeExit,
+                menu::OpenSettings,
+                menu::NewChat,
+                menu::NewTab,
+                menu::CloseTab,
+                menu::ReopenTab,
+                menu::ProjectTree,
+                menu::FindInChat,
+                menu::ReplaceInFile,
+                menu::EditUndo,
+                menu::EditRedo,
+                menu::CommandPalette,
+                menu::OpenHotkeys,
+            ])
+            // Byte counts, revisions and timings retain their existing JS number representation.
+            .dangerously_cast_bigints_to_number()
+            // Window coordinates are finite values supplied by the platform.
+            .semantic_types(specta_typescript::semantic::Configuration::empty().enable_lossless_floats())
         };
     }
     commands![]

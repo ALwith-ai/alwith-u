@@ -1,6 +1,6 @@
 // Run on the target OS after Tauri builds. Uninstalled builds must supply their staged resource directory.
 import { spawnSync } from "node:child_process"
-import { copyFileSync, cpSync, existsSync, mkdtempSync } from "node:fs"
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -28,7 +28,8 @@ const HOST_TRIPLES: Record<string, string | undefined> = {
 }
 const triple = HOST_TRIPLES[`${process.platform}-${process.arch}`]
 if (!triple) throw new Error(`Unsupported verification host: ${process.platform}/${process.arch}`)
-const versions = { ...toolchainVersions(manifest), codex: codexArtifact(triple).version }
+const lock = readFileSync(resolve(import.meta.dirname, "../bun.lock"), "utf8")
+const versions = { ...toolchainVersions(manifest, lock), codex: codexArtifact(triple).version }
 const codexHome = mkdtempSync(join(tmpdir(), "alwith-u 工具链-"))
 
 function run(name: string, args: string[]): string {

@@ -89,14 +89,14 @@ test("background configuration reads do not show save notifications", async () =
 
 test("Drive uses plugin commands and the separate session credential permission", async () => {
   await drive.request({ type: "roots" })
-  expect(mocks.invoke).toHaveBeenCalledWith("plugin:alwith-drive|request", { request: { type: "roots" } })
+  expect(mocks.invoke).toHaveBeenCalledWith("plugin:alwith-drive|request", { request: { type: "roots" } }, undefined)
   await drive.request({ type: "mcpSessionConfig" })
   expect(mocks.invoke).toHaveBeenCalledWith("plugin:alwith-drive|session_request", {
     request: { type: "mcpSessionConfig" }
-  })
+  }, undefined)
   expect(mocks.invoke).not.toHaveBeenCalledWith("plugin:alwith-drive|request", {
     request: { type: "mcpSessionConfig" }
-  })
+  }, undefined)
 })
 
 test("structured native failures retain their message and original error", async () => {

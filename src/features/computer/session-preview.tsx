@@ -45,7 +45,7 @@ function ActivePreview({ sessionId, status }: { sessionId: string; status: "thin
     let subscribed = false
     let unlisten: (() => void) | undefined
     const subscribe = async () => {
-      unlisten = await events["computer:preview"].listen(({ payload }) => {
+      unlisten = await events.computerPreview.listen(({ payload }) => {
         if (!disposed && payload.subscriptionId === subscriptionId && payload.activity.sessionId === sessionId) {
           setPreview((previous) => ({
             ...payload,
@@ -61,8 +61,8 @@ function ActivePreview({ sessionId, status }: { sessionId: string; status: "thin
       }
       const request = subscribing.then(async () => {
         if (disposed) return
-        await commands.subscribe({ sessionId, subscriptionId })
-        if (disposed) await commands.unsubscribe({ subscriptionId })
+        await commands.subscribe(sessionId, subscriptionId)
+        if (disposed) await commands.unsubscribe(subscriptionId)
         else subscribed = true
       })
       subscribing = request.catch(() => {})
@@ -74,7 +74,7 @@ function ActivePreview({ sessionId, status }: { sessionId: string; status: "thin
     return () => {
       disposed = true
       unlisten?.()
-      if (subscribed) void commands.unsubscribe({ subscriptionId }).catch(() => {})
+      if (subscribed) void commands.unsubscribe(subscriptionId).catch(() => {})
     }
   }, [sessionId])
   if (preview?.activity.sessionId !== sessionId) return null
@@ -92,7 +92,7 @@ function ActivePreview({ sessionId, status }: { sessionId: string; status: "thin
   }
   const focus = async () => {
     try {
-      await commands.focus({ sessionId, revision: preview.activity.revision })
+      await commands.focus(sessionId, preview.activity.revision)
     } catch (error) {
       toast.error(text(error))
     }

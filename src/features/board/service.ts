@@ -15,7 +15,7 @@ function boardStore(cwd: string, file = shown.get(cwd) ?? BOARD_FILE): Promise<B
   let store = stores.get(key)
   if (!store) {
     store = fsCommands
-      .workspaceOpen({ path: cwd })
+      .workspaceOpen(cwd)
       .then((root) => createBoardStore(root, createTauriAdapter({ root, watch: false }), file))
     store.catch(() => stores.delete(key))
     stores.set(key, store)

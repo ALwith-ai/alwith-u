@@ -16,8 +16,8 @@ export function useRunningApps(active: boolean): AppInfo[] {
     const discover = async () => {
       const browser = await commands.defaultBrowser()
       const [browsers, communication] = await Promise.all([
-        browser ? commands.readAppsInfo({ names: [browser.name], withIcons: true }) : Promise.resolve([]),
-        commands.readAppsInfo({ names: ["飞书", "Lark", "Feishu"], withIcons: true })
+        browser ? commands.readAppsInfo([browser.name], true) : Promise.resolve([]),
+        commands.readAppsInfo(["飞书", "Lark", "Feishu"], true)
       ])
       return [...new Map([...browsers, ...communication].map((app) => [app.bundle_id, app])).values()]
     }
@@ -30,7 +30,7 @@ export function useRunningApps(active: boolean): AppInfo[] {
           throw error
         })
         const candidates = await installed.current
-        const running = await Promise.all(candidates.map((app) => commands.isAppRunning({ bundleId: app.bundle_id })))
+        const running = await Promise.all(candidates.map((app) => commands.isAppRunning(app.bundle_id)))
         if (!disposed) setApps(candidates.filter((_, index) => running[index]))
       } catch (error) {
         if (!disposed) reportVibemonError(error)

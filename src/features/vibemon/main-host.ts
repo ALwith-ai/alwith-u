@@ -542,7 +542,7 @@ async function start() {
         restored = await restoreVibemonOnStartup(showVibemonWithoutChat, currentAccount)
       })
     } finally {
-      await commands.autostartComplete({ restored })
+      await commands.autostartComplete(restored)
     }
   }
   usePlatformAuth.subscribe((state, previous) => {

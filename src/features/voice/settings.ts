@@ -55,7 +55,7 @@ export function voiceProfiles(): Promise<Record<Provider, boolean>> {
   return commands.profiles()
 }
 function deleteVoiceCredential(provider: Provider): Promise<void> {
-  return commands.deleteCredential({ input: { provider } }).then(() => undefined)
+  return commands.deleteCredential({ provider }).then(() => undefined)
 }
 /** The shared form calls saveCredential immediately before save. Stage only for that submit;
  * Rust commits the configuration and credential together. A host instance belongs to one form. */

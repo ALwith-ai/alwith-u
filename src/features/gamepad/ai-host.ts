@@ -25,7 +25,7 @@ async function openContext(): Promise<GamepadAiContext> {
   const cwd =
     preferences.lastProjectDirectory === null
       ? undefined
-      : await commands.draftDirectory({ cwd: preferences.lastProjectDirectory })
+      : await commands.draftDirectory(preferences.lastProjectDirectory)
   const agentId = `gamepad-config-${crypto.randomUUID()}`
   const client = new CodexClient(() => Promise.resolve(port), { agentId, launch: { engine: "codex" } })
   const os = platform()
@@ -35,7 +35,7 @@ async function openContext(): Promise<GamepadAiContext> {
     client,
     cwd,
     platform: os,
-    prepare: () => commands.gamepadAiPrepare({ agentId }).then(() => undefined),
+    prepare: () => commands.gamepadAiPrepare(agentId).then(() => undefined),
     model: resolveSessionModel(preferences.modelSelections.main, providers),
     dispose: async () => {
       stop()

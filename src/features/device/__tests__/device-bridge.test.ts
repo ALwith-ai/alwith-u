@@ -25,14 +25,14 @@ test("a late initial snapshot and older events cannot resurrect stale attachment
   await vi.waitFor(() => expect(native).toHaveBeenCalled())
   const own = { udid: "new", owner: { type: "development_session", id: "a" } }
   const other = { udid: "other", owner: { type: "development_session", id: "b" } }
-  await emit("device:attachments", { revision: 2, attachments: [own, other] })
+  await emit("plugin:alwith-device:device:attachments", { revision: 2, attachments: [own, other] })
   expect(receive).toHaveBeenLastCalledWith([own])
   resolve([{ udid: "stale", owner: { type: "development_session", id: "a" } }])
   await Promise.resolve()
-  await emit("device:attachments", { revision: 1, attachments: [] })
+  await emit("plugin:alwith-device:device:attachments", { revision: 1, attachments: [] })
   expect(receive).toHaveBeenCalledTimes(1)
   stop()
-  await emit("device:attachments", { revision: 3, attachments: [] })
+  await emit("plugin:alwith-device:device:attachments", { revision: 3, attachments: [] })
   expect(receive).toHaveBeenCalledTimes(1)
 })
 

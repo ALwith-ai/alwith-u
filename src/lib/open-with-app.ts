@@ -32,9 +32,9 @@ export function externalAppCandidates(): string[] {
 }
 
 export function readAppsInfo(names: string[], withIcons: boolean): Promise<AppInfo[]> {
-  return commands.readAppsInfo({ names, withIcons })
+  return commands.readAppsInfo(names, withIcons)
 }
 
 export async function openPathInApp(bundleId: string, path: string): Promise<void> {
-  await commands.openPathInApp({ bundleId, path })
+  await commands.openPathInApp(bundleId, path)
 }

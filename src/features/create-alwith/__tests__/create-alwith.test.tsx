@@ -38,14 +38,7 @@ test("one submission opens exactly the generated project and does not duplicate 
   fireEvent.submit(form)
   fireEvent.submit(form)
   expect(invoke).toHaveBeenCalledTimes(1)
-  expect(invoke).toHaveBeenCalledWith({
-    parent: "/projects/",
-    name: "my-buddy",
-    productName: "My Buddy",
-    identifier: "com.example.buddy",
-    auth: "alwith",
-    github: null
-  })
+  expect(invoke).toHaveBeenCalledWith("/projects/", "my-buddy", "My Buddy", "com.example.buddy", "alwith", null)
   await act(() => Promise.resolve(complete("/projects/my-buddy")))
   expect(onCreated).toHaveBeenCalledExactlyOnceWith("/projects/my-buddy")
 })
@@ -66,5 +59,12 @@ test("bare chat explicitly disables ALwith integration", async () => {
   fireEvent.click(screen.getByRole("radio", { name: "createAlwith.bareEdition" }))
   fireEvent.submit(form)
   await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
-  expect(invoke).toHaveBeenCalledWith(expect.objectContaining({ auth: "none" }))
+  expect(invoke).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    "none",
+    null
+  )
 })

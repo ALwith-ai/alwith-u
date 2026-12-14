@@ -58,14 +58,14 @@ fn is_app_executable(path: &std::path::Path) -> bool {
     })
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn autostart_status(app: tauri::AppHandle) -> Result<AutostartStatus, String> {
     let supported = supported();
     let enabled = supported && app.autostart().is_enabled().map_err(|error| error.to_string())?;
     Ok(AutostartStatus { supported, enabled })
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn autostart_set(app: tauri::AppHandle, window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
     if window.label() != "settings" {
         return Err("Only settings may change launch at login".into());
@@ -77,12 +77,12 @@ pub fn autostart_set(app: tauri::AppHandle, window: tauri::WebviewWindow, enable
     if enabled { launcher.enable() } else { launcher.disable() }.map_err(|error| error.to_string())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn autostart_launch(app: tauri::AppHandle) -> bool {
     app.state::<LoginLaunch>().pending()
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn autostart_complete(app: tauri::AppHandle, window: tauri::WebviewWindow, restored: bool) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Only main may complete a login launch".into());

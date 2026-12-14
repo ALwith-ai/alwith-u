@@ -40,13 +40,13 @@ test("reads the actual skill file through the shared filesystem plugin", async (
   const fetched = vi.fn((_url: string) => Promise.resolve(new Response("# Instructions\nUse evidence.")))
   vi.stubGlobal("fetch", fetched)
   expect(await readSkillDocument("/skills/research/SKILL.md")).toBe("# Instructions\nUse evidence.")
-  expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_open", { path: "/skills/research" })
+  expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_open", { path: "/skills/research" }, undefined)
   expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_create_url", {
     root: "/skills/research",
     path: "/skills/research/SKILL.md"
-  })
+  }, undefined)
   expect(fetched.mock.calls[0]![0]).toContain("token/SKILL.md")
-  expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_revoke_url", { token: "token" })
+  expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_revoke_url", { token: "token" }, undefined)
 })
 
 test("removes only leading frontmatter, preserving Markdown separators and fenced code", () => {

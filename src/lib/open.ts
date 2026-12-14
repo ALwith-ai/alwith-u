@@ -17,15 +17,15 @@ export async function openHtmlInBrowser(path: string): Promise<void> {
   const browser = await installedApps.defaultBrowser()
   if (browser === null) throw new Error("No default browser is configured")
   const bundleId =
-    browser.bundle_id ?? (await installedApps.readAppsInfo({ names: [browser.name], withIcons: false }))[0]?.bundle_id
+    browser.bundle_id ?? (await installedApps.readAppsInfo([browser.name], false))[0]?.bundle_id
   if (!bundleId) throw new Error(`Default browser is unavailable: ${browser.name}`)
-  await installedApps.openPathInApp({ bundleId, path })
+  await installedApps.openPathInApp(bundleId, path)
 }
 
 /** Route an entry outside the owning chat project through system applications. */
 export async function openExternalEntry(path: string): Promise<void> {
-  const root = await fsCommands.workspaceOpen({ path: dirname(path) })
-  const stat = await fsCommands.workspaceStat({ root, path })
+  const root = await fsCommands.workspaceOpen(dirname(path))
+  const stat = await fsCommands.workspaceStat(root, path)
   if (stat === null) throw new Error(`Path does not exist: ${path}`)
   if (stat.kind === "directory") await openLocalPath(path)
   else if (/\.html?$/i.test(path)) await openHtmlInBrowser(path)

@@ -105,7 +105,7 @@ export function AboutSection() {
                 (error: unknown) =>
                   `Computer diagnostics unavailable: ${error instanceof Error ? error.message : String(error)}`
               )
-              .then((computerDiagnostics) => commands.diagnosticsExport({ computerDiagnostics }))
+              .then((computerDiagnostics) => commands.diagnosticsExport(computerDiagnostics))
               .then((saved) => {
                 if (saved) toast.success(t("settings.diagnosticsExported"))
               })

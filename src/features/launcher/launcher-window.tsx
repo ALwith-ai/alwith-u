@@ -27,11 +27,11 @@ const APPLICATION = "application:"
 const SESSION = "session:"
 
 const clipboard: ClipboardHost = {
-  list: (query, limit) => commands.clipboardList({ query, limit }),
-  thumbnail: (id) => commands.clipboardThumbnail({ id }),
-  copy: (id) => commands.clipboardCopy({ id }),
-  pin: (id, pinned) => commands.clipboardPin({ id, pinned }),
-  remove: (id) => commands.clipboardRemove({ id }),
+  list: (query, limit) => commands.clipboardList(query, limit),
+  thumbnail: (id) => commands.clipboardThumbnail(id),
+  copy: (id) => commands.clipboardCopy(id),
+  pin: (id, pinned) => commands.clipboardPin(id, pinned),
+  remove: (id) => commands.clipboardRemove(id),
   watch: (changed) => listen("clipboard:changed", changed)
 }
 /** Rows are 16 points tall; twice that in pixels stays sharp on a Retina display. */
@@ -42,7 +42,7 @@ function applicationIcon(entry: Entry): Promise<string | null> {
   if (entry.kind !== "application") return Promise.resolve(null)
   let icon = icons.get(entry.id)
   if (icon === undefined) {
-    icon = installedApps.readAppIconSized({ identifier: entry.id.slice(APPLICATION.length), pixels: ICON_PIXELS })
+    icon = installedApps.readAppIconSized(entry.id.slice(APPLICATION.length), ICON_PIXELS)
     icons.set(entry.id, icon)
   }
   return icon
@@ -73,7 +73,7 @@ export function LauncherWindow() {
       if (update.type === "failed") throw new Error(`Application catalog failed: ${JSON.stringify(update.error)}`)
       setApplications(update.apps)
     })
-    void installedApps.listApplicationNames({ updates }).then(setApplications)
+    void installedApps.listApplicationNames(updates).then(setApplications)
   }, [])
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export function LauncherWindow() {
         void updateSettings({ [USAGE]: learned })
         void dismissLauncher()
         if (entry.kind === "application")
-          void installedApps.openAppById({ bundleId: entry.id.slice(APPLICATION.length) })
+          void installedApps.openAppById(entry.id.slice(APPLICATION.length))
         else void openLauncherSession(entry.id.slice(SESSION.length))
       }}
       onSend={(text) => {

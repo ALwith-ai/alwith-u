@@ -255,8 +255,8 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
       event.preventDefault()
       void hide().catch(report)
     })
-    const menu = win.listen<null>(events["menu:new-chat"].name, newChat)
-    const settings = win.listen<null>(events["menu:open-settings"].name, () => void openSettingsWindow().catch(report))
+    const menu = events.menuNewChat(win).listen(newChat)
+    const settings = events.menuOpenSettings(win).listen(() => void openSettingsWindow().catch(report))
     void (async () => {
       // A hidden window must accept presents even after the main host reloads or
       // the previous connection fails. Connect inside the request, once main is ready.

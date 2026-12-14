@@ -1,5 +1,6 @@
-import { readFile, writeFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -14,15 +15,20 @@ async function output(command: string[], stdin?: string): Promise<string> {
   if ((await child.exited) !== 0) throw new Error(`Binding generation failed: ${command.join(" ")}`)
   return text
 }
-const source = await output([
+const exported = await mkdtemp(join(tmpdir(), "alwith-u-bindings-"))
+await output([
   "cargo",
   "run",
   "--locked",
   "--manifest-path",
   "src-tauri/Cargo.toml",
   "--example",
-  "export_bindings"
+  "export_bindings",
+  "--",
+  join(exported, "bindings.ts")
 ])
+const source = await readFile(join(exported, "bindings.ts"), "utf8")
+await rm(exported, { recursive: true })
 const formatted = await output(["bun", "fmt", "--stdin-filepath=src/bindings.ts"], source)
 const path = resolve(root, "src/bindings.ts")
 if (process.argv.includes("--check")) {

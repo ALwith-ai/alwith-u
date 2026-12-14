@@ -52,9 +52,9 @@ beforeEach(() => {
     minimax: { region: "cn", baseUrl: "", defaultBaseUrl: "https://api.minimax.cn/v1", configured: false }
   }
   type Provider = keyof typeof connections
-  host.read.mockImplementation(async ({ provider }: { provider: Provider }) => ({ ...connections[provider], revision }))
+  host.read.mockImplementation(async (provider: Provider) => ({ ...connections[provider], revision }))
   host.save.mockImplementation(
-    async ({ input }: { input: { provider: Provider; baseUrl: string; apiKey: string | null; region?: string } }) => {
+    async (input: { provider: Provider; baseUrl: string; apiKey: string | null; region?: string }) => {
       const current = connections[input.provider]
       const next = {
         ...current,
@@ -85,13 +85,11 @@ test("image credentials are saved and removed through the native settings bounda
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
     expect(host.save).toHaveBeenCalledWith({
-      input: {
         provider: "seedream",
         baseUrl: "https://gateway.example/v1/",
         apiKey: "image-test-key",
         expectedRevision: 1
-      }
-    })
+      })
   )
   await waitFor(() => expect(input).toHaveValue(""))
   expect(input).toHaveAttribute("placeholder", "A key is saved; enter a new one to replace it")
@@ -100,16 +98,12 @@ test("image credentials are saved and removed through the native settings bounda
   fireEvent.change(baseUrl, { target: { value: "https://gateway.example/api/v3" } })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenLastCalledWith({
-      input: { provider: "seedream", baseUrl: "https://gateway.example/api/v3", apiKey: null, expectedRevision: 2 }
-    })
+    expect(host.save).toHaveBeenLastCalledWith({ provider: "seedream", baseUrl: "https://gateway.example/api/v3", apiKey: null, expectedRevision: 2 })
   )
   await waitFor(() => expect(input).toBeEnabled())
   fireEvent.click(form.getByRole("button", { name: "Remove" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenLastCalledWith({
-      input: { provider: "seedream", baseUrl: "", apiKey: "", expectedRevision: 3 }
-    })
+    expect(host.save).toHaveBeenLastCalledWith({ provider: "seedream", baseUrl: "", apiKey: "", expectedRevision: 3 })
   )
   await waitFor(() => expect(form.queryByRole("button", { name: "Remove" })).toBeNull())
   expect(await form.findByText("Not configured.")).toBeInTheDocument()
@@ -134,13 +128,11 @@ test("MiniMax uses its own credential configuration", async () => {
   const form = within(screen.getByRole("form", { name: "MiniMax" }))
   const input = form.getByLabelText("MiniMax API key", { selector: "input" })
   await waitFor(() => expect(input).toBeEnabled())
-  expect(host.read).toHaveBeenCalledWith({ provider: "minimax" })
+  expect(host.read).toHaveBeenCalledWith("minimax")
   fireEvent.change(input, { target: { value: "minimax-test-key" } })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenCalledWith({
-      input: { provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-test-key", expectedRevision: 1 }
-    })
+    expect(host.save).toHaveBeenCalledWith({ provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-test-key", expectedRevision: 1 })
   )
 })
 
@@ -165,9 +157,7 @@ test("a stale provider save keeps its draft and can retry with the current share
   expect(input).toHaveValue("minimax-key")
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenLastCalledWith({
-      input: { provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-key", expectedRevision: 2 }
-    })
+    expect(host.save).toHaveBeenLastCalledWith({ provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-key", expectedRevision: 2 })
   )
 })
 
@@ -213,9 +203,7 @@ test("MiniMax region changes its default endpoint and is saved with the connecti
   })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenCalledWith({
-      input: { provider: "minimax", region: "intl", baseUrl: "", apiKey: "international-key", expectedRevision: 1 }
-    })
+    expect(host.save).toHaveBeenCalledWith({ provider: "minimax", region: "intl", baseUrl: "", apiKey: "international-key", expectedRevision: 1 })
   )
   await waitFor(() => expect(form.getByRole("button", { name: "Save" })).toBeDisabled())
   expect(region).toHaveTextContent("International")
@@ -352,7 +340,7 @@ test("image connection testing is explicit, uses saved credentials, and reports 
   const pendingTest = Promise.withResolvers<unknown>()
   host.testKey.mockImplementationOnce(() => pendingTest.promise)
   fireEvent.click(testButton)
-  await waitFor(() => expect(host.testKey).toHaveBeenCalledWith({ provider: "minimax" }))
+  await waitFor(() => expect(host.testKey).toHaveBeenCalledWith("minimax"))
   expect(host.generate).not.toHaveBeenCalled()
   expect(testButton).toHaveAttribute("aria-busy", "true")
   expect(testButton).toBeDisabled()

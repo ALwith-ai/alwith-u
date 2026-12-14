@@ -42,17 +42,11 @@ test("enterprise preparation passes association metadata without requesting ALwi
   const { host, models } = fixture()
   await models.refresh()
   expect(native.bind).toHaveBeenCalledWith({
-    account: {
       environment: "production",
       userUuid: "alice",
       email: "alice@alwith.example"
-    }
-  })
-  expect(native.refresh).toHaveBeenCalledWith({
-    account: expect.objectContaining({ email: "alice@alwith.example" }),
-    generation: 3,
-    modelLabels: { "deepseek-V4.1-flash": "企业内部模型123" }
-  })
+    })
+  expect(native.refresh).toHaveBeenCalledWith(expect.objectContaining({ email: "alice@alwith.example" }), 3, { "deepseek-V4.1-flash": "企业内部模型123" })
   expect(host.validate).not.toHaveBeenCalled()
   expect(host.authenticated).not.toHaveBeenCalled()
   expect(host.refreshProfile).not.toHaveBeenCalled()
@@ -93,16 +87,14 @@ test("a presentation outage preserves cached labels without blocking gateway pre
   await models.refresh()
   host.labels.mockResolvedValueOnce(null)
   await models.refresh()
-  expect(native.refresh).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      modelLabels: { "deepseek-V4.1-flash": "企业内部模型123" }
-    })
-  )
+  expect(native.refresh).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), {
+    "deepseek-V4.1-flash": "企业内部模型123"
+  })
 })
 
 test("an initial presentation outage does not prevent gateway login preparation", async () => {
   const { host, models } = fixture()
   host.labels.mockResolvedValueOnce(null)
   await models.refresh()
-  expect(native.refresh).toHaveBeenCalledWith(expect.objectContaining({ modelLabels: {} }))
+  expect(native.refresh).toHaveBeenCalledWith(expect.anything(), expect.anything(), {})
 })

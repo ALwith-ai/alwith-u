@@ -93,7 +93,7 @@ test("identifies trusted devices and revokes only after confirmation", async () 
   expect(within(dialog).getByText(/ALwith account will stay signed in/)).toBeVisible()
   fireEvent.click(within(dialog).getByRole("button", { name: "Unpair" }))
   await flush()
-  expect(host.revoke).toHaveBeenCalledWith({ deviceId: "phone-12345678" })
+  expect(host.revoke).toHaveBeenCalledWith("phone-12345678")
   expect(screen.queryByText("My phone")).not.toBeInTheDocument()
 })
 

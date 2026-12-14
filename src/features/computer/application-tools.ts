@@ -34,7 +34,7 @@ export async function createComputerApplicationTools(
       },
       async execute(args, { sessionId, signal }) {
         signal.throwIfAborted()
-        const stop = () => void commands.stopSession({ sessionId }).catch(console.error)
+        const stop = () => void commands.stopSession(sessionId).catch(console.error)
         signal.addEventListener("abort", stop, { once: true })
         try {
           const result = await trackComputerCall(sessionId, () =>

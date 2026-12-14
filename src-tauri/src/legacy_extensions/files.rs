@@ -255,14 +255,14 @@ async fn file_command(
     .map_err(|error| format!("Extension file task failed: {error}"))?
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn extension_file(
     window: tauri::Window, extension_id: String, request: crate::extension_wire::FileRequest,
 ) -> Result<crate::extension_wire::FileResponse, String> {
     file_command(window, extension_id, request.into(), false).await.map(Into::into)
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn legacy_file(
     window: tauri::Window, extension_id: String, request: crate::extension_wire::FileRequest,
 ) -> Result<crate::extension_wire::FileResponse, String> {
@@ -286,12 +286,12 @@ async fn directories_command(
     .map_err(|error| format!("Extension directories task failed: {error}"))?
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn extension_directories(window: tauri::Window, extension_id: String) -> Result<Vec<DirectoryGrant>, String> {
     directories_command(window, extension_id, false).await
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn legacy_directories(window: tauri::Window, extension_id: String) -> Result<Vec<DirectoryGrant>, String> {
     directories_command(window, extension_id, true).await
 }
@@ -334,14 +334,14 @@ async fn pick_directory_command(
     .map_err(|error| format!("Extension directory picker failed: {error}"))?
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn extension_pick_directory(
     window: tauri::Window, extension_id: String,
 ) -> Result<Option<DirectoryGrant>, String> {
     pick_directory_command(window, extension_id, false).await
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn legacy_pick_directory(
     window: tauri::Window, extension_id: String,
 ) -> Result<Option<DirectoryGrant>, String> {

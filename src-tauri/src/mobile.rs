@@ -19,7 +19,7 @@ struct Projection {
 }
 static PROJECTION: LazyLock<Mutex<Projection>> = LazyLock::new(|| Mutex::new(Projection::default()));
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn mobile_set_activity_sessions(app: AppHandle, session_ids: Vec<String>) -> Result<(), String> {
     let states = {
         let mut projection = PROJECTION.lock().unwrap();

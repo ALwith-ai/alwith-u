@@ -90,5 +90,5 @@ export function chatFileName(uri: string): string {
 }
 
 export function downloadChatFile(uri: string, data: string): Promise<boolean> {
-  return chatCommands.saveFile({ name: chatFileName(uri), data })
+  return chatCommands.saveFile(chatFileName(uri), data)
 }

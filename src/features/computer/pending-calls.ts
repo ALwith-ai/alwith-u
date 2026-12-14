@@ -27,7 +27,7 @@ export function stopComputerPreview(sessionId: string): Promise<void> {
   if (pending) return pending
   if (!computerPreviewSessions.getState().includes(sessionId)) return Promise.resolve()
   const stop = Promise.resolve()
-    .then(() => commands.stopSession({ sessionId }))
+    .then(() => commands.stopSession(sessionId))
     .then(() => {
       if (stops.get(sessionId) === stop)
         computerPreviewSessions.setState((ids) => ids.filter((id) => id !== sessionId), true)

@@ -86,7 +86,7 @@ pub fn initialize(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn tray_vibemon_ready(window: tauri::WebviewWindow) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Only main may register the vibemon host".into());

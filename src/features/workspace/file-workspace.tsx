@@ -184,7 +184,7 @@ export function FileWorkspace({
     const directory = dirname(path)
     const existing = outsideFiles.current.get(directory)
     if (existing) return existing
-    const opened = fsCommands.workspaceOpen({ path: directory }).then((root) => ({
+    const opened = fsCommands.workspaceOpen(directory).then((root) => ({
       root,
       fs: createFileSystem({ adapter: createTauriAdapter({ root, watch: false }), reportError: report })
     }))
@@ -415,7 +415,7 @@ export function FileWorkspace({
       const inFlight = opening.current.get(requested)
       if (inFlight) return inFlight
       const create = Effect.gen(function* () {
-        const root = yield* workspaceTask(() => fsCommands.workspaceOpen({ path: requested }))
+        const root = yield* workspaceTask(() => fsCommands.workspaceOpen(requested))
         signal.throwIfAborted()
         const saved = yield* workspaceTask(() => stateStore.load(root)).pipe(
           Effect.catch((error) =>

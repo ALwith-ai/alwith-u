@@ -66,7 +66,7 @@ fn is_dirty() -> bool {
 }
 
 static DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn workspace_dirty(window: tauri::WebviewWindow, dirty: bool) -> Result<(), String> {
     main_window(&window)?;
     DIRTY.store(dirty, std::sync::atomic::Ordering::Release);
@@ -85,7 +85,7 @@ pub fn prevent_exit(app: &tauri::AppHandle) -> bool {
     }
     true
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn workspace_exit(window: tauri::WebviewWindow) -> Result<(), String> {
     use tauri::Manager;
     main_window(&window)?;
@@ -95,7 +95,7 @@ pub fn workspace_exit(window: tauri::WebviewWindow) -> Result<(), String> {
 }
 
 /// Import only the explicitly confirmed source paths; never grant their parents to the webview.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn workspace_import(
     window: tauri::WebviewWindow, root: PathBuf, destination: PathBuf, paths: Vec<PathBuf>,
 ) -> Result<(), String> {

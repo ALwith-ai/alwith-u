@@ -37,7 +37,7 @@ const root = resolve(import.meta.dirname, "..")
 await stageDocs(root)
 const binaries = join(root, "src-tauri/binaries")
 const licenses = join(root, "src-tauri/resources/licenses")
-const versions = toolchainVersions(manifest)
+const versions = toolchainVersions(manifest, readFileSync(join(root, "bun.lock"), "utf8"))
 
 type Target = { npm: string; exe: string }
 const TARGETS: Record<string, Target> = {

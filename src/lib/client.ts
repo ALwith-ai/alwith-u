@@ -67,10 +67,10 @@ export const client =
           },
           sessionContext: hostSessionContext,
           revokeSessionAccess: async (sessionId) => {
-            void computer.stopSession({ sessionId }).catch((error: unknown) => {
+            void computer.stopSession(sessionId).catch((error: unknown) => {
               console.error("Cannot release computer access", error)
             })
-            await device.stopSession({ sessionId }).catch(() => undefined)
+            await device.stopSession(sessionId).catch(() => undefined)
             if ((await runtimeCapabilities()).embeddedBrowser) await invoke("cef_browser_revoke", { sessionId })
           }
         },

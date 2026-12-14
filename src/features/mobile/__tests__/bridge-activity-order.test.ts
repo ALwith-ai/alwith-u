@@ -39,17 +39,17 @@ test("registers session actions and keeps the phone's Activity order in sync", a
   expect(host.listen).toHaveBeenCalledWith("bridge:get-session-actions", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-status", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-response", expect.any(Function))
-  expect(host.publish).toHaveBeenLastCalledWith({ sessionIds: ["foreground", "older", "newer"] })
+  expect(host.publish).toHaveBeenLastCalledWith(["foreground", "older", "newer"])
   useChatWindowSurface.setState({ sessionId: "newer", visible: true })
   await vi.waitFor(() =>
-    expect(host.publish).toHaveBeenLastCalledWith({ sessionIds: ["foreground", "newer", "older"] })
+    expect(host.publish).toHaveBeenLastCalledWith(["foreground", "newer", "older"])
   )
   useMainWindowSurface.setState({ visible: false })
   await vi.waitFor(() =>
-    expect(host.publish).toHaveBeenLastCalledWith({ sessionIds: ["newer", "older", "foreground"] })
+    expect(host.publish).toHaveBeenLastCalledWith(["newer", "older", "foreground"])
   )
   useActivityOrder.setState({ ids: ["older", "newer"] })
-  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith({ sessionIds: ["newer", "older"] }))
+  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith(["newer", "older"]))
   const count = host.publish.mock.calls.length
   useActivityOrder.setState({ ids: ["older", "newer"] })
   await Promise.resolve()
@@ -60,12 +60,14 @@ test("registers session actions and keeps the phone's Activity order in sync", a
   const address = { sessionId: "newer", deviceId: "phone", clientRequestId: "question/old-token/attempt" }
   deliver({ payload: { ...address, text: "An obsolete answer" } })
   await vi.waitFor(() =>
-    expect(host.promptResult).toHaveBeenCalledWith({
-      ...address,
-      status: "rejected",
-      messageId: null,
-      error: "Question is no longer available"
-    })
+    expect(host.promptResult).toHaveBeenCalledWith(
+      address.deviceId,
+      address.sessionId,
+      address.clientRequestId,
+      "rejected",
+      null,
+      "Question is no longer available"
+    )
   )
   expect(host.sendPrompt).not.toHaveBeenCalled()
 })

@@ -35,10 +35,10 @@ const chrome = { name: "Google Chrome", bundle_id: "com.google.Chrome", icon: "d
 const lark = { name: "Lark", bundle_id: "com.lark", icon: null }
 
 test("shows only running applications in browser-first order and retains native icons", async () => {
-  mocks.read.mockImplementation(({ names }: { names: string[] }) =>
+  mocks.read.mockImplementation((names: string[]) =>
     Promise.resolve(names[0] === "Google Chrome" ? [chrome] : [lark])
   )
-  mocks.running.mockImplementation(({ bundleId }: { bundleId: string }) =>
+  mocks.running.mockImplementation((bundleId: string) =>
     Promise.resolve(bundleId === chrome.bundle_id)
   )
   const { result } = renderHook(() => useRunningApps(true))

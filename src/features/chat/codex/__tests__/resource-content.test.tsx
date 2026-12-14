@@ -85,7 +85,7 @@ test("download passes the exact payload to the native save dialog and reports fa
   const button = view.getByRole("button", { name: "Download photo.png" })
   fireEvent.click(button)
   await waitFor(() =>
-    expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|save_file", { name: "photo.png", data: "aGVsbG8=" })
+    expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|save_file", { name: "photo.png", data: "aGVsbG8=" }, undefined)
   )
   await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false))
   expect(error).not.toHaveBeenCalled()
@@ -234,13 +234,13 @@ test("a just-sent local image keeps its thumbnail and opens the original file", 
   const view = renderTimeline(session, <ImageLightbox />)
   const chip = view.container.querySelector<HTMLButtonElement>(".codex-user-image[data-local-image]")!
   expect(chip.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AA==")
-  expect(invoke).not.toHaveBeenCalledWith("plugin:alwith-chat|preview_file", expect.anything())
+  expect(invoke).not.toHaveBeenCalledWith("plugin:alwith-chat|preview_file", expect.anything(), undefined)
 
   fireEvent.click(chip)
   const dialog = view.getByRole("dialog")
   expect(dialog.querySelector("img")).toBeNull()
   expect(view.getByRole("status", { name: "Loading original image…" })).toBeInTheDocument()
-  expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|preview_file", { path: "/tmp/原图 #1.png" })
+  expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|preview_file", { path: "/tmp/原图 #1.png" }, undefined)
 
   response.resolve({ kind: "image", mimeType: "image/png", data: "aGVsbG8=" })
   await waitFor(() => expect(dialog.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,aGVsbG8="))

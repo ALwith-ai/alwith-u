@@ -104,19 +104,19 @@ fn watch(shared: &Shared, app: &tauri::AppHandle, generation: u64) {
 }
 
 /// Whether this platform can keep a clipboard history at all.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_supported() -> bool {
     system::SUPPORTED
 }
 
 /// Pinned entries, then the newest; a query keeps the entries whose text contains it.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_list(clipboard: tauri::State<'_, Clipboard>, query: String, limit: u32) -> Result<Vec<Item>, String> {
     clipboard.with(|store| store.list(&query, limit))
 }
 
 /// A picture small enough for a list row, as a `data:` URL.
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn clipboard_thumbnail(clipboard: tauri::State<'_, Clipboard>, id: f64) -> Result<String, String> {
     use base64::Engine;
     let item = clipboard.with(|store| store.get(id as i64))?.ok_or("No such clipboard entry")?;
@@ -128,7 +128,7 @@ pub async fn clipboard_thumbnail(clipboard: tauri::State<'_, Clipboard>, id: f64
 }
 
 /// Puts an entry back on the system clipboard and moves it to the front of the history.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_copy(app: tauri::AppHandle, clipboard: tauri::State<'_, Clipboard>, id: f64) -> Result<(), String> {
     let shared = clipboard.0.clone();
     clipboard.with(|store| {
@@ -147,7 +147,7 @@ pub fn clipboard_copy(app: tauri::AppHandle, clipboard: tauri::State<'_, Clipboa
     app.emit(CHANGED, ()).map_err(|error| error.to_string())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_pin(
     app: tauri::AppHandle, clipboard: tauri::State<'_, Clipboard>, id: f64, pinned: bool,
 ) -> Result<(), String> {
@@ -155,14 +155,14 @@ pub fn clipboard_pin(
     app.emit(CHANGED, ()).map_err(|error| error.to_string())
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_remove(app: tauri::AppHandle, clipboard: tauri::State<'_, Clipboard>, id: f64) -> Result<(), String> {
     clipboard.with(|store| store.remove(id as i64))?;
     app.emit(CHANGED, ()).map_err(|error| error.to_string())
 }
 
 /// Drops every entry that is not pinned.
-#[tauri3_specta::command]
+#[tauri::command]
 pub fn clipboard_clear(app: tauri::AppHandle, clipboard: tauri::State<'_, Clipboard>) -> Result<(), String> {
     clipboard.with(Store::clear)?;
     app.emit(CHANGED, ()).map_err(|error| error.to_string())

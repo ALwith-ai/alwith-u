@@ -78,7 +78,7 @@ test("converts a single 5000-character paste, not 4999 characters or accumulated
   expect(paste(longText).defaultPrevented).toBe(true)
   expect(input).toHaveValue("existing prompt")
   await screen.findByText("5000 characters")
-  expect(commands.writeTextAttachment).toHaveBeenCalledWith({ name: "pasted-text.txt", text: longText })
+  expect(commands.writeTextAttachment).toHaveBeenCalledWith("pasted-text.txt", longText)
   fireEvent.click(screen.getByRole("button", { name: "Send" }))
   await waitFor(() =>
     expect(submit).toHaveBeenCalledWith([

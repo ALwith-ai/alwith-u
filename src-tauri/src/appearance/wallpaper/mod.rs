@@ -134,7 +134,7 @@ fn check_window<R: Runtime>(window: &tauri::Window<R>) -> Result<(), String> {
     matches!(window.label(), "main" | "settings")
         .ok_or_else(|| "Wallpaper access is limited to main and settings windows".into())
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn wallpaper_list(window: tauri::Window) -> Result<Vec<ImportedImage>, String> {
     check_window(&window)?;
     let library = library(window.app_handle())?;
@@ -180,7 +180,7 @@ impl WallpaperDialogText {
         }
     }
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn wallpaper_import(window: tauri::Window, locale: Option<String>) -> Result<Option<ImportedImage>, String> {
     check_window(&window)?;
     let app = window.app_handle().clone();
@@ -208,7 +208,7 @@ pub async fn wallpaper_import(window: tauri::Window, locale: Option<String>) -> 
     .await
     .map_err(|e| e.to_string())?
 }
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn wallpaper_remove(window: tauri::Window, id: String, locale: Option<String>) -> Result<bool, String> {
     check_window(&window)?;
     let app = window.app_handle().clone();

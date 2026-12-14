@@ -44,7 +44,7 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::DynRuntime> {
     )
 }
 
-#[tauri3_specta::command]
+#[tauri::command]
 pub async fn drive_path_exists(
     window: tauri::WebviewWindow, state: tauri::State<'_, Drive>, path: std::path::PathBuf,
 ) -> Result<bool, String> {

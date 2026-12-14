@@ -15,7 +15,7 @@ export async function driveFileSystem(path: string): Promise<FileSystem> {
     .filter((root) => root.drivePath && containsPath(root.localPath, path))
     .toSorted((a, b) => b.localPath.length - a.localPath.length)[0]
   if (!root) throw new Error("This path does not belong to an indexed Drive project")
-  const authorized = await fs.workspaceOpen({ path: root.localPath })
+  const authorized = await fs.workspaceOpen(root.localPath)
   return createFileSystem({
     adapter: createTauriAdapter({ root: authorized, watch: false }),
     reportError: (error) => toast.error(text(error))
@@ -24,5 +24,5 @@ export async function driveFileSystem(path: string): Promise<FileSystem> {
 
 /** Check indexed cloud paths without opening a workspace that may not exist yet. */
 export async function drivePathExists(path: string): Promise<boolean> {
-  return commands.drivePathExists({ path })
+  return commands.drivePathExists(path)
 }

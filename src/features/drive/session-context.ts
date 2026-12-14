@@ -5,7 +5,7 @@ import { isTauri } from "@tauri-apps/api/core"
 import type { ClientOptions } from "@alwith/module-chat/client"
 
 async function request(value: DriveRequest): Promise<DriveResponse> {
-  return commands.request({ request: value })
+  return commands.request(value)
 }
 
 /** Drive contributes REST-backed knowledge; optional connectors are configured independently. */

@@ -5,7 +5,7 @@ import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 
 const native = vi.hoisted(() => ({
-  subscribe: vi.fn<(request: { subscriptionId: string }) => Promise<unknown>>(),
+  subscribe: vi.fn<(sessionId: string, subscriptionId: string) => Promise<unknown>>(),
   unsubscribe: vi.fn(),
   listen: vi.fn<(handler: (event: { payload: unknown }) => void) => Promise<() => void>>(),
   stopSession: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock("@alwith/module-computer/commands", () => ({
     subscribe: native.subscribe,
     unsubscribe: native.unsubscribe
   },
-  events: { "computer:preview": { listen: native.listen } }
+  events: { computerPreview: { listen: native.listen } }
 }))
 const runs = createStore<{ runStates: Record<string, { state: string }> }>(() => ({ runStates: {} }))
 vi.mock("@/lib/client", () => ({
@@ -63,7 +63,7 @@ async function emit(sessionId: string, phase: string, subscriptionId?: string, r
   const subscription = native.subscribe.mock.lastCall
   if (subscription === undefined) throw new Error("The preview never subscribed")
   const payload: ComputerPreview_Serialize = {
-    subscriptionId: subscriptionId ?? subscription[0].subscriptionId,
+    subscriptionId: subscriptionId ?? subscription[1],
     activity: {
       refreshing,
       sessionId,
@@ -112,10 +112,10 @@ test("only matching subscription and conversation may display live frames", asyn
   await emit("a", "idle")
   expect(screen.getByRole("img")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "computer.preview.focus" })).toBeDisabled()
-  const subscriptionId = native.subscribe.mock.calls[0]?.[0].subscriptionId
+  const subscriptionId = native.subscribe.mock.calls[0]?.[1]
   view.unmount()
   expect(native.unlisten).toHaveBeenCalled()
-  expect(native.unsubscribe).toHaveBeenCalledWith({ subscriptionId })
+  expect(native.unsubscribe).toHaveBeenCalledWith(subscriptionId)
 })
 test("queued panel cancels its own session without stopping global authority", async () => {
   render(<SessionPreview sessionId="b" />)
@@ -123,9 +123,7 @@ test("queued panel cancels its own session without stopping global authority", a
   expect(screen.queryByRole("img")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.cancelQueue" }))
   await waitFor(() =>
-    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({
-      sessionId: "b"
-    })
+    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("b")
   )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
@@ -148,9 +146,7 @@ test("preview supports collapse, expansion and stopping from the enlarged view",
     })
   )
   await waitFor(() =>
-    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith({
-      sessionId: "a"
-    })
+    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("a")
   )
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
@@ -199,7 +195,7 @@ test("the preview survives tool gaps until Runtime finishes the turn", async () 
     calls = [trackComputerCall("a", () => first.promise), trackComputerCall("a", () => second.promise)]
   })
   await emit("a", "active")
-  const subscriptionId = native.subscribe.mock.lastCall![0].subscriptionId
+  const subscriptionId = native.subscribe.mock.lastCall![1]
   expect(screen.getByRole("img")).toBeInTheDocument()
   await act(async () => {
     first.resolve()
@@ -225,7 +221,7 @@ test("the preview survives tool gaps until Runtime finishes the turn", async () 
   expect(screen.queryByText("computer.preview.waiting")).not.toBeInTheDocument()
   act(() => syncComputerPreviewRuns({}))
   expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument()
-  expect(native.unsubscribe).toHaveBeenCalledWith({ subscriptionId })
+  expect(native.unsubscribe).toHaveBeenCalledWith(subscriptionId)
   other.resolve()
   await otherCall
 })
@@ -235,10 +231,7 @@ test("clicking the preview focuses its own session and observed revision", async
   await emit("a", "active")
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.focus" }))
   await waitFor(() =>
-    expect(native.focus).toHaveBeenCalledExactlyOnceWith({
-      sessionId: "a",
-      revision: 1
-    })
+    expect(native.focus).toHaveBeenCalledExactlyOnceWith("a", 1)
   )
 })
 

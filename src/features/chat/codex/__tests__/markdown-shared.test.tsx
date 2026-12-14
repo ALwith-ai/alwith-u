@@ -51,8 +51,8 @@ describe("Desktop Markdown through the shared chat package", () => {
       />
     )
     await waitFor(() => expect(view.container.querySelectorAll("td img")).toHaveLength(2))
-    expect(preview).toHaveBeenCalledWith({ path: "/Users/test/.codex/generated_images/side.png" })
-    expect(preview).toHaveBeenCalledWith({ path: "/Users/test/.codex/generated_images/soft.png" })
+    expect(preview).toHaveBeenCalledWith("/Users/test/.codex/generated_images/side.png")
+    expect(preview).toHaveBeenCalledWith("/Users/test/.codex/generated_images/soft.png")
     for (const image of view.container.querySelectorAll("td img")) {
       expect(image).toHaveAttribute("src", "data:image/png;base64,cG5n")
     }

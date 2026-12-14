@@ -95,25 +95,25 @@ function inboxPort(
   return {
     scan: async () => {
       const result = await (extensionId
-        ? commands.extensionInboxScanExtension({ extensionId })
+        ? commands.extensionInboxScanExtension(extensionId)
         : commands.extensionInboxScan())
       if (!result.operationId) throw new Error("Extension inbox scan returned no operation identity")
       operationId = result.operationId
       return result
     },
     prepare: async (taskId) => {
-      const task = await commands.extensionInboxPrepare({ taskId, operationId: operation() })
+      const task = await commands.extensionInboxPrepare(taskId, operation())
       if (task.phase !== "prepared" && task.phase !== "committed") throw new Error("Unknown import phase")
       return { ...task, phase: task.phase }
     },
     complete: async (taskId) => {
-      await commands.extensionInboxComplete({ taskId, operationId: operation() })
+      await commands.extensionInboxComplete(taskId, operation())
     },
     failed: async (taskId, message) => {
-      await commands.extensionInboxFailed({ taskId, message, operationId: operation() })
+      await commands.extensionInboxFailed(taskId, message, operation())
     },
     finish: async () => {
-      await commands.extensionInboxFinish({ operationId: operation() })
+      await commands.extensionInboxFinish(operation())
     }
   }
 }
