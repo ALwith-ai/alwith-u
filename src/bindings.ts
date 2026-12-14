@@ -34,6 +34,7 @@ export const commands = {
   extensionInboxFailed: (args: { taskId: string; message: string; operationId: string }): Promise<null> =>
     __t3Invoke<null>("extension_inbox_failed", args),
   draftDirectory: (args: { cwd: string | null }): Promise<string> => __t3Invoke<string>("draft_directory", args),
+  mobileChatDirectory: (): Promise<string> => __t3Invoke<string>("mobile_chat_directory"),
   createAlwith: (args: {
     parent: string
     name: string
@@ -199,7 +200,7 @@ export const commands = {
    *  Inspect the exact bundled CLI selected by Runtime without starting a session.
    */
   codexStatus: (): Promise<Value> => __t3Invoke<Value>("codex_status"),
-  mobileSetActivitySessions: (args: { sessionIds: string[] }): Promise<null> =>
+  mobileSetActivitySessions: (args: { sessionIds: string[]; titlePreviews?: Record<string, string | null> | null }): Promise<null> =>
     __t3Invoke<null>("mobile_set_activity_sessions", args),
   /**
    *  Configure only a newly created Gamepad agent; credentials never leave the native host.
@@ -243,6 +244,7 @@ export type CommandErrors = {
   extensionInboxComplete: string
   extensionInboxFailed: string
   draftDirectory: string
+  mobileChatDirectory: string
   createAlwith: string
   drivePathExists: string
   workspaceImport: string

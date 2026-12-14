@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
+import { useMobileSessionOrigins } from "@/features/mobile/session-origins"
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
@@ -346,6 +347,13 @@ test("group order follows the selected timestamp while quick chats stays first",
   }
 })
 
+function hoverProject(header: HTMLElement): void {
+  const trigger = must(header.closest('[data-slot="popover-trigger"]'), "project hover trigger")
+  fireEvent.pointerEnter(trigger, { pointerType: "mouse" })
+  fireEvent.mouseEnter(trigger)
+  fireEvent.mouseMove(trigger)
+}
+
 test("project hover previews and new chat keep identity when the directory is also used by quick chats", async () => {
   const context = projectContext()
   context.projects = [
@@ -385,14 +393,39 @@ test("project hover previews and new chat keep identity when the directory is al
   const created = vi.fn()
   const view = showSidebar(created)
   const header = view.getByRole("button", { name: "ALwith" })
-  const trigger = header.closest('[data-slot="popover-trigger"]')!
-  await act(async () => {
-    fireEvent.pointerEnter(trigger, { pointerType: "mouse" })
-    fireEvent.mouseEnter(trigger)
-    fireEvent.mouseMove(trigger)
-  })
+  hoverProject(header)
   await waitFor(() => expect(view.getByRole("button", { name: "Project conversation" })).toBeVisible())
   expect(view.queryByRole("button", { name: "Quick conversation" })).toBeNull()
   fireEvent.click(view.getAllByRole("button", { name: "New chat" }).at(-1)!)
   expect(created).toHaveBeenCalledWith(context.chatDirectory, undefined, "alwith-project")
+})
+
+test("groups only mobile-created histories immediately below Quick chats", async () => {
+  const original = useSessionsUiStore.getState()
+  const context = projectContext()
+  const pocket = `${context.homeDirectory}/Documents/ALwithPocket`
+  const mobile = { sessionId: "phone-created", cwd: pocket, title: "Created on phone", updatedAt: null, archived: false }
+  const desktop = { ...mobile, sessionId: "desktop-created", title: "Created on desktop" }
+  const quick = { ...mobile, sessionId: "quick-created", cwd: context.chatDirectory, title: "Quick chat" }
+  try {
+    useMobileSessionOrigins.setState({ ids: new Set([mobile.sessionId]) })
+    useSessionsUiStore.setState({ view: "sessions", projectOpen: new Map([["mobile-chats", true]]) })
+    client.store.setState({ sessionListLoaded: true, projectContext: context, sessionList: [desktop, quick, mobile] })
+    const view = showSidebar()
+    const quickHeader = view.getByRole("button", { name: "Quick chats" })
+    const mobileHeader = view.getByRole("button", { name: "Mobile chats" })
+    const projectHeader = view.getByRole("button", { name: "ALwithPocket" })
+    expect(quickHeader.compareDocumentPosition(mobileHeader) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(mobileHeader.compareDocumentPosition(projectHeader) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(view.getAllByText(mobile.title)).toHaveLength(1)
+    expect(view.queryByText(desktop.title)).toBeNull()
+
+    // The folder and mobile group share a cwd. Hovering the folder must not duplicate the phone row.
+    hoverProject(projectHeader)
+    await waitFor(() => expect(view.getByRole("button", { name: desktop.title })).toBeVisible())
+    expect(view.getAllByText(mobile.title)).toHaveLength(1)
+  } finally {
+    useMobileSessionOrigins.setState({ ids: new Set() })
+    useSessionsUiStore.setState(original, true)
+  }
 })

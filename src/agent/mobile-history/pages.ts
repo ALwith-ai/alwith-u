@@ -7,7 +7,14 @@ import { project } from "./projection"
 
 type Trail = { value: string; previous?: Trail }
 type LegacyPosition = { snapshotId: string; index: number; nextId: string; previousId?: string; durationMs?: number }
-type Position = { turnCursor?: string; turnId?: string; itemCursor?: string; legacy?: LegacyPosition; trail?: Trail }
+type Position = {
+  turnCursor?: string
+  turnId?: string
+  itemCursor?: string
+  legacy?: LegacyPosition
+  trail?: Trail
+  hasLaterUserMessage?: boolean
+}
 type LegacyTurn = { turnId: string; older?: string; items: ObjectValue[]; bytes: number; expires: number }
 const MAX_LEGACY_BYTES = 64 * 1024 * 1024
 const MAX_LEGACY_TURNS = 64
@@ -283,8 +290,10 @@ export class HistoryPages {
         }
       }
       const trail = position.turnId ? position.trail : advance(position.trail, "turn:" + turnId)
+      // Items are read newest first. Carry this fact only across cursors within the same turn.
+      let hasLaterUserMessage = position.hasLaterUserMessage ?? false
       const continueTurn = (index: number): string => {
-        const nextPosition = { ...position, turnId, trail }
+        const nextPosition = { ...position, turnId, trail, hasLaterUserMessage }
         if (legacy) {
           snapshotId ??= this.rememberLegacyTurn(turnId, older, entries)
           nextPosition.legacy = {
@@ -301,7 +310,7 @@ export class HistoryPages {
       for (let index = firstItem; index < entries.length; index++) {
         const item = entries[index]
         signal.throwIfAborted()
-        const lines = await this.lines(sessionId, item, turnId, durationMs, budget, signal)
+        const lines = await this.lines(sessionId, item, turnId, durationMs, budget, signal, hasLaterUserMessage)
         const proposed = [...lines, ...page.lines]
         if (Buffer.byteLength(JSON.stringify({ ...page, lines: proposed, nextCursor: "0".repeat(36) })) > budget) {
           if (!consumed && page.lines.length) {
@@ -312,6 +321,7 @@ export class HistoryPages {
           break
         }
         page.lines = proposed
+        if (item.type === "userMessage") hasLaterUserMessage = true
         consumed++
         if (consumed === 20) break
       }
@@ -324,6 +334,7 @@ export class HistoryPages {
           ...position,
           turnId,
           itemCursor,
+          hasLaterUserMessage,
           trail: advance(trail, turnId + ":item:" + itemCursor)
         })
       } else if (older) {
@@ -342,11 +353,14 @@ export class HistoryPages {
     turnId: string,
     durationMs: number | undefined,
     budget: number,
-    signal: AbortSignal
+    signal: AbortSignal,
+    hasLaterUserMessage = false
   ): Promise<string[]> {
     const role = item.type === "userMessage" ? "user" : "assistant"
     const images: ObjectValue[] = []
-    const updates = project(item, turnId).map((update) => extractImages(update, images) as ObjectValue)
+    const updates = project(item, turnId, hasLaterUserMessage).map(
+      (update) => extractImages(update, images) as ObjectValue
+    )
     const kind = ["agentMessage", "userMessage", "reasoning", "plan"].includes(String(item.type)) ? "text" : "tool"
     const body = await this.encode(sessionId, item, turnId, role, kind, updates, durationMs, budget, signal)
     const baseID = "history-images:" + string(item.id)

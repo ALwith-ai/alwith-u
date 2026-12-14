@@ -623,6 +623,7 @@ pub fn bindings() -> tauri3_specta::Bindings {
                 extension_inbox::extension_inbox_complete,
                 extension_inbox::extension_inbox_failed,
                 draft_directory::draft_directory,
+                draft_directory::mobile_chat_directory,
                 create_alwith::create_alwith,
                 drive::drive_path_exists,
                 workspace::workspace_import,

@@ -42,6 +42,7 @@ import { useTranslation } from "react-i18next"
 import { Pane } from "@/components/alwith-ui/pane"
 import { Input } from "@/components/ui/input"
 import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar"
+import { useMobileSessionOrigins } from "@/features/mobile/session-origins"
 import { revealBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import { ProjectSessionPopover } from "@/features/chat/project-session-popover"
 import { dispatchCollection, reportCollection } from "@/features/collection/collections"
@@ -132,6 +133,9 @@ function SidebarPanels({
   onSwitchScreen
 }: SessionSidebarProps) {
   const { t } = useTranslation()
+  const mobileSessionIDs = useMobileSessionOrigins((state) => state.ids)
+  const mobileLabel = t("sidebar.mobileChats")
+  const mobileChats = useMemo(() => ({ label: mobileLabel, sessionIDs: mobileSessionIDs }), [mobileLabel, mobileSessionIDs])
   const runStates = useApp((state) => state.runStates)
   // Keep expansion state in the shared in-memory store, as in Desktop; preserve it while the app runs and reset it on restart.
   const revealed = useSessionsUiStore((s) => s.revealed)
@@ -341,10 +345,12 @@ function SidebarPanels({
                 onSelect={selectHistory}
                 viewport={viewport}
                 expansion={expansion}
+                mobileChats={mobileChats}
                 wrapGroupHeader={(cwd, header, projectId) => (
                   <ProjectSessionPopover
                     cwd={cwd}
                     projectId={projectId}
+                    excludedSessionIds={mobileSessionIDs}
                     trigger={header}
                     onSelect={selectHistory}
                     onNewChat={() => onNewProjectChat(cwd, undefined, projectId)}

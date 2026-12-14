@@ -17,6 +17,8 @@ export type MobilePermission = {
 }
 type Client = Pick<CodexClient, "state" | "openRemote" | "prompt" | "cancel" | "respond">
 
+export class MobilePromptNotDispatched extends Error {}
+
 export async function sendMobilePrompt(
   client: Client,
   { sessionId, text, files = [], deviceId, clientRequestId }: MobilePrompt
@@ -24,7 +26,11 @@ export async function sendMobilePrompt(
   const prompt: acp.ContentBlock[] = []
   if (text) prompt.push({ type: "text", text })
   for (const file of files) prompt.push({ type: "image", data: file.url, mimeType: file.mediaType ?? "image/jpeg" })
-  await client.openRemote(sessionId)
+  try {
+    await client.openRemote(sessionId)
+  } catch (error: unknown) {
+    throw new MobilePromptNotDispatched(error instanceof Error ? error.message : String(error), { cause: error })
+  }
   return client.prompt(
     sessionId,
     prompt,

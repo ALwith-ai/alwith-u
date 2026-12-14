@@ -8,10 +8,14 @@ import { useActivityOrder } from "@/features/sessions/activity-order"
 import { reportBackgroundError } from "@/lib/background-errors"
 import { useChatWindowSurface, useMainWindowSurface } from "@/lib/chat-window-state"
 import { client } from "@/lib/client"
+import { applyProvidersWhenIdle, resolveSessionModel } from "@/lib/providers"
+import type { Preferences } from "@/lib/preferences"
 import { settingsStore, updateSettings } from "@/lib/settings-store"
 import { text } from "@/lib/text"
 
-import { type MobilePermission, type MobilePrompt, respondMobilePermission, sendMobilePrompt } from "./actions"
+import { type MobilePermission, type MobilePrompt, MobilePromptNotDispatched, respondMobilePermission, sendMobilePrompt } from "./actions"
+import { createMobileChat, MobileChatModelUnavailable } from "./create-chat"
+import { initializeMobileSessionOrigins, mobileTitlePreviews, recordAcceptedMobileTitle, useMobileSessionOrigins } from "./session-origins"
 import { initializeSessionActions } from "./session-actions"
 
 export const MOBILE_RELAY_URL = "wss://relay.alwith.ai/v1/ws"
@@ -24,19 +28,50 @@ export async function setMobileEnabled(enabled: boolean): Promise<void> {
   await updateSettings({ "mobile.bridgeEnabled": enabled })
 }
 
+type MobileChatRequest = { deviceId: string; createRequestId: string }
+
+async function handleCreateMobileChat(request: MobileChatRequest): Promise<void> {
+  let status: "created" | "rejected" | "unknown" = "rejected"
+  let sessionId: string | null = null
+  let error: string | null = null
+  try {
+    await client.connect()
+    const preferred = settingsStore.get<Preferences["modelSelections"]>("chat.modelSelections")?.main ?? null
+    const model = resolveSessionModel(preferred, await applyProvidersWhenIdle())
+    const cwd = await commands.mobileChatDirectory()
+    status = "unknown"
+    sessionId = await createMobileChat(client, cwd, model)
+    status = "created"
+  } catch (failure: unknown) {
+    if (failure instanceof MobileChatModelUnavailable) status = "rejected"
+    error = text(failure)
+    reportBackgroundError("mobile-create-chat", failure)
+  }
+  await mobile.bridgeMobileChatCreateResult({ ...request, status, sessionId, error })
+}
+
 /** Main is the sole Codex owner, including sessions shown in the floating chat window. */
 export async function initializeMobile(): Promise<void> {
   if (!isTauri()) return
+  await listen<MobileChatRequest>("bridge:create-mobile-chat", ({ payload }) => {
+    void handleCreateMobileChat(payload).catch((error: unknown) => reportBackgroundError("mobile-create-result", error))
+  })
+  await initializeMobileSessionOrigins()
   await listen<MobilePrompt>("bridge:send-prompt", ({ payload }) => {
     void (async () => {
+      const existing = client.state.runStates[payload.sessionId]
+      const wasDraft = existing?.reusableDraft !== false &&
+        !client.state.sessionList.some((session) => session.sessionId === payload.sessionId)
       const retiredQuestion = payload.clientRequestId?.startsWith("question/") === true
       let messageId: string | null = null
+      let rejected = retiredQuestion
       let failure = retiredQuestion ? "Question is no longer available" : null
       // A cached reply to the former question protocol must never become a new chat prompt.
       if (!retiredQuestion) {
         try {
           messageId = await sendMobilePrompt(client, payload)
         } catch (error: unknown) {
+          rejected = error instanceof MobilePromptNotDispatched
           failure = text(error)
           reportBackgroundError("mobile-prompt", error)
         }
@@ -46,10 +81,14 @@ export async function initializeMobile(): Promise<void> {
           deviceId: payload.deviceId,
           sessionId: payload.sessionId,
           clientRequestId: payload.clientRequestId,
-          status: retiredQuestion ? "rejected" : messageId ? "accepted" : "unknown",
+          status: rejected ? "rejected" : messageId ? "accepted" : "unknown",
           messageId,
           error: failure
         })
+      }
+      if (messageId && wasDraft) {
+        void recordAcceptedMobileTitle(payload.sessionId, payload.text, Boolean(payload.files?.length))
+          .catch((error: unknown) => reportBackgroundError("mobile-title-preview", error))
       }
     })().catch((error: unknown) => reportBackgroundError("mobile-receipt", error))
   })
@@ -65,7 +104,7 @@ export async function initializeMobile(): Promise<void> {
     reportBackgroundError("mobile-bridge", new Error(payload))
   })
   await initializeSessionActions(client)
-  let previous: string[] | null = null
+  let previous: string | undefined
   let sync: Promise<unknown> = Promise.resolve()
   const publishOrder = (): void => {
     const sessionIds = displayedActivityIds(
@@ -73,14 +112,23 @@ export async function initializeMobile(): Promise<void> {
       useMainWindowSurface.getState(),
       useChatWindowSurface.getState()
     )
-    const last = previous
-    if (last?.length === sessionIds.length && sessionIds.every((id, i) => id === last[i])) return
-    previous = sessionIds
+    const previews = mobileTitlePreviews(client.state.sessionList, useMobileSessionOrigins.getState())
+    const titlePreviews = Object.fromEntries(
+      sessionIds.filter((id) => previews.has(id)).map((id) => [id, previews.get(id) ?? null])
+    )
+    const next = { sessionIds, ...(Object.keys(titlePreviews).length ? { titlePreviews } : {}) }
+    const signature = JSON.stringify(next)
+    if (signature === previous) return
+    previous = signature
     sync = sync
       .catch((error: unknown) => reportBackgroundError("mobile-activity", error))
-      .then(() => commands.mobileSetActivitySessions({ sessionIds }))
+      .then(() => commands.mobileSetActivitySessions(next))
     void sync.catch((error: unknown) => reportBackgroundError("mobile-activity", error))
   }
+  client.store.subscribe((state, last) => {
+    if (state.sessionList !== last.sessionList) publishOrder()
+  })
+  useMobileSessionOrigins.subscribe(publishOrder)
   useActivityOrder.subscribe(publishOrder)
   useMainWindowSurface.subscribe(publishOrder)
   useChatWindowSurface.subscribe(publishOrder)
