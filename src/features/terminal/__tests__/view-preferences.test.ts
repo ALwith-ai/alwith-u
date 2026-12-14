@@ -5,28 +5,32 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
   delete: vi.fn(),
-  list: vi.fn(),
+  directory: vi.fn(),
   register: vi.fn(),
   rename: vi.fn(),
   closeSession: vi.fn()
 }))
-vi.mock("@/lib/store", () => ({ openStore: () => ({ get: mocks.get, set: mocks.set, delete: mocks.delete }) }))
+vi.mock("@/lib/store", () => ({
+  openStore: () => ({ get: mocks.get, set: mocks.set, delete: mocks.delete })
+}))
 vi.mock("@alwith/module-terminal/tauri", () => ({ terminalClient: mocks }))
 beforeEach(() => vi.clearAllMocks())
 test("view preferences exclude headless relaunches, logs, commands and environments", async () => {
-  mocks.list.mockResolvedValue([
-    {
-      terminalId: "view",
-      cwd: "/project",
-      shell: "/bin/sh",
-      title: "Build",
-      interactive: true,
-      command: "secret",
-      env: { TOKEN: "private" },
-      text: "output"
-    },
-    { terminalId: "headless", interactive: false }
-  ])
+  mocks.directory.mockResolvedValue({
+    entries: [
+      {
+        terminalId: "view",
+        cwd: "/project",
+        shell: "/bin/sh",
+        title: "Build",
+        interactive: true,
+        command: "secret",
+        env: { TOKEN: "private" },
+        text: "output"
+      },
+      { terminalId: "headless", interactive: false }
+    ]
+  })
   await rememberTerminalViews("a", "view")
   expect(mocks.set).toHaveBeenCalledWith("a", {
     version: 1,
@@ -40,10 +44,15 @@ test("explicit development view restoration registers metadata without starting 
     activeId: "saved",
     tabs: [
       { terminalId: "live", cwd: "/project", shell: "/bin/sh", title: "Live" },
-      { terminalId: "saved", cwd: "/project", shell: "/bin/sh", title: "Build" }
+      {
+        terminalId: "saved",
+        cwd: "/project",
+        shell: "/bin/sh",
+        title: "Build"
+      }
     ]
   })
-  mocks.list.mockResolvedValue([{ terminalId: "live" }])
+  mocks.directory.mockResolvedValue({ entries: [{ terminalId: "live" }] })
   mocks.register.mockResolvedValue({ terminalId: "saved", title: "sh" })
   await expect(restoreTerminalViews("a")).resolves.toBe("saved")
   expect(mocks.register).toHaveBeenCalledExactlyOnceWith({

@@ -1,11 +1,11 @@
 import { createTabController, type TabController } from "@alwith/module-tabs/core"
-import { TabActionButton, TabStrip } from "@alwith/module-tabs/react"
-import type { TerminalSnapshot } from "@alwith/module-terminal"
+import { TabStrip } from "@alwith/module-tabs/react"
+import { observeTerminalWorkspace, type TerminalSummary } from "@alwith/module-terminal"
 import { terminalClient } from "@alwith/module-terminal/tauri"
 import { homeDir } from "@tauri-apps/api/path"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import "@alwith/module-tabs/styles.css"
-import { TerminalIcon, XIcon } from "lucide-react"
+import { TerminalIcon } from "lucide-react"
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { useWorkspace } from "@/features/workspace/context"
 import { useHostDialog } from "@/features/workspace/host-dialog"
+import { PanelActions } from "@/features/workspace/panel-actions"
 import { displayShortcut } from "@/lib/shortcut-formatter"
 import { text } from "@/lib/text"
 
@@ -26,7 +27,9 @@ import { rememberTerminalViews, restoreTerminalViews } from "./view-preferences"
 
 const TerminalView = lazy(async () => {
   await import("@alwith/module-terminal/styles.css")
-  return { default: (await import("@alwith/module-terminal/react")).TerminalView }
+  return {
+    default: (await import("@alwith/module-terminal/react")).TerminalView
+  }
 })
 function report(error: unknown) {
   toast.error(text(error))
@@ -50,91 +53,48 @@ export function TerminalWorkspaceMenuItem() {
 }
 export function TerminalWorkspacePane({
   sessionId,
+  autoFocus = false,
   cwd,
   onClose
 }: {
   sessionId: string
+  autoFocus?: boolean
   cwd: string | null
   onClose: () => void
 }) {
   const { t } = useTranslation(),
     { resolvedTheme } = useTheme()
-  const [entries, setEntries] = useState<TerminalSnapshot[]>([]),
+  const [entries, setEntries] = useState<TerminalSummary[]>([]),
+    [focusTab, setFocusTab] = useState<string | null>(null),
     [active, setActive] = useState<string | null>(null),
     [loading, setLoading] = useState(false),
     [searchOpen, setSearchOpen] = useState(false),
     [search, setSearch] = useState(""),
-    [transfer, setTransfer] = useState<{ terminalId: string; from: string } | null>(null)
+    [transfer, setTransfer] = useState<{
+      terminalId: string
+      from: string
+    } | null>(null)
   const { ask, dialog } = useHostDialog()
-  const lifecycle = useMemo(() => ({ sessionId, revision: 0, closing: 0 }), [sessionId])
+  const removed = useMemo(() => new Map<string, number>(), [sessionId])
   const entriesRef = useRef(entries)
   const searchFocus = useRef<HTMLElement | null>(null)
   entriesRef.current = entries
-  const readTerminals = useCallback(async () => {
-    if (lifecycle.closing) return null
-    const revision = lifecycle.revision
-    try {
-      const result = await Promise.all([terminalClient.list(sessionId), terminalClient.snapshot(sessionId)])
-      return lifecycle.revision === revision ? result : null
-    } catch (error) {
-      if (lifecycle.revision !== revision) return null
-      throw error
-    }
-  }, [sessionId, lifecycle])
-  const refresh = useCallback(async () => {
-    const result = await readTerminals()
-    if (!result) return
-    const [next, nativeActive] = result
-    const selected = nativeActive?.terminalId ?? next.at(-1)?.terminalId ?? null
-    setEntries(next)
-    setActive((id) => (next.some((entry) => entry.terminalId === id) ? id : selected))
-    if (selected && !nativeActive) await terminalClient.activate(sessionId, selected)
-  }, [sessionId, readTerminals])
-  useEffect(() => {
-    let disposed = false,
-      initialized = false
-    const run = async () => {
-      if (!initialized) return
-      const result = await readTerminals()
-      if (!disposed && result) {
-        const [next, nativeActive] = result
-        setEntries(next)
-        setActive((id) =>
-          next.some((entry) => entry.terminalId === id)
-            ? id
-            : (nativeActive?.terminalId ?? next.at(-1)?.terminalId ?? null)
-        )
-      }
-    }
-    void (async () => {
-      const original = await terminalClient.snapshot(sessionId)
-      const restored = await restoreTerminalViews(sessionId)
-      const saved = restored ?? original?.terminalId
-      if (disposed) return
-      if (saved) {
-        const entries = await terminalClient.list(sessionId)
-        if (entries.some((entry) => entry.terminalId === saved)) {
-          await terminalClient.activate(sessionId, saved)
-          if (!disposed) setActive(saved)
-        }
-      }
-      const entries = await terminalClient.list(sessionId)
-      if (entries.length === 0) {
-        const created = await terminalClient.register({ sessionId, cwd: cwd ?? (await homeDir()) })
-        if (!disposed) setActive(created.terminalId)
-        await rememberTerminalViews(sessionId, created.terminalId)
-      }
-      initialized = true
-      await run()
-    })().catch(report)
-    const timer = setInterval(() => {
-      void run().catch(report)
-    }, 500)
-    return () => {
-      disposed = true
-      clearInterval(timer)
-    }
-  }, [sessionId, cwd, readTerminals])
+  useEffect(
+    () =>
+      observeTerminalWorkspace({
+        client: terminalClient,
+        sessionId,
+        cwd,
+        homeDir,
+        restore: restoreTerminalViews,
+        remember: rememberTerminalViews,
+        removed,
+        setEntries,
+        setActive,
+        report
+      }),
+    [sessionId, cwd, removed]
+  )
   const openLink = useCallback(
     (url: string) => {
       void openTerminalLink(sessionId, url).catch(report)
@@ -145,9 +105,12 @@ export function TerminalWorkspacePane({
   const start = async () => {
     setLoading(true)
     try {
-      const entry = await terminalClient.register({ sessionId, cwd: cwd ?? (await homeDir()) })
+      const entry = await terminalClient.register({
+        sessionId,
+        cwd: cwd ?? (await homeDir())
+      })
+      setFocusTab(entry.terminalId)
       setActive(entry.terminalId)
-      await refresh()
       await rememberTerminalViews(sessionId, entry.terminalId)
     } catch (error) {
       report(error)
@@ -157,6 +120,7 @@ export function TerminalWorkspacePane({
   }
   const select = useCallback(
     (id: string) => {
+      setFocusTab(id)
       setActive(id)
       void terminalClient
         .activate(sessionId, id)
@@ -170,20 +134,15 @@ export function TerminalWorkspacePane({
       beforeClose: async (tab) => {
         const entry = entriesRef.current.find((entry) => entry.terminalId === tab.id)
         if (!entry) throw new Error(`Unknown terminal: ${tab.id}`)
-        lifecycle.closing += 1
-        lifecycle.revision += 1
-        try {
-          await terminalClient.close(entry)
-          return true
-        } finally {
-          lifecycle.closing -= 1
-          lifecycle.revision += 1
-        }
+        await terminalClient.close(entry)
+        removed.set(tab.id, entry.createdOrder)
+        return true
       }
     })
     const close = async (id: string) => {
       if (!(await state.requestClose(id))) return false
       const next = state.getSnapshot().activeId
+      setFocusTab(next)
       setEntries((entries) => entries.filter((entry) => entry.terminalId !== id))
       setActive(next)
       if (next) await terminalClient.activate(sessionId, next)
@@ -205,7 +164,7 @@ export function TerminalWorkspacePane({
       }
     }
     return { state, controller }
-  }, [sessionId, select, lifecycle])
+  }, [sessionId, select, removed])
   useEffect(() => {
     const previous = tabs.state.getSnapshot().tabs
     const order = new Map(previous.map((tab, index) => [tab.id, index]))
@@ -234,7 +193,6 @@ export function TerminalWorkspacePane({
     })
     if (title?.trim() && title.trim() !== entry.title) {
       await terminalClient.rename(entry, title.trim())
-      await refresh()
       await rememberTerminalViews(sessionId, id)
     }
   }
@@ -292,11 +250,7 @@ export function TerminalWorkspacePane({
             if (!loading) void start()
           }
         }}
-        trailing={
-          <TabActionButton title={t("terminal.hide")} aria-label={t("terminal.hide")} onClick={onClose}>
-            <XIcon className="size-4" />
-          </TabActionButton>
-        }
+        trailing={<PanelActions closeLabel={t("terminal.hide")} onClose={onClose} />}
         onError={report}
       />
       {searchOpen && (
@@ -324,13 +278,23 @@ export function TerminalWorkspacePane({
           <div className="m-3 min-h-0 min-w-0 flex-1">
             <Suspense fallback={null}>
               {needsTransfer ? (
-                <Button onClick={() => setTransfer({ terminalId: current.terminalId, from: sourceWindow })}>
+                <Button
+                  onClick={() =>
+                    setTransfer({
+                      terminalId: current.terminalId,
+                      from: sourceWindow
+                    })
+                  }
+                >
                   {t("terminal.moveHere")}
                 </Button>
               ) : (
                 <TerminalView
                   client={terminalClient}
                   snapshot={current}
+                  autoFocus={
+                    autoFocus || focusTab === current.terminalId || transfer?.terminalId === current.terminalId
+                  }
                   searchTerm={search}
                   transferFrom={transfer?.terminalId === current.terminalId ? transfer.from : undefined}
                   dark={resolvedTheme === "dark"}

@@ -8,9 +8,14 @@ type Views = { version: 1; tabs: Descriptor[]; activeId: string | null }
 const store = openStore("terminal-views")
 /** Preferences contain view descriptors only, never commands, logs, environments or live process identities. */
 export async function rememberTerminalViews(sessionId: string, activeId: string | null): Promise<void> {
-  const tabs = (await terminalClient.list(sessionId))
+  const tabs = (await terminalClient.directory(sessionId)).entries
     .filter((entry) => entry.interactive)
-    .map(({ terminalId, cwd, shell, title }) => ({ terminalId, cwd, shell, title }))
+    .map(({ terminalId, cwd, shell, title }) => ({
+      terminalId,
+      cwd,
+      shell,
+      title
+    }))
   await store.set(sessionId, { version: 1, tabs, activeId } satisfies Views)
 }
 export async function restoreTerminalViews(sessionId: string): Promise<string | null> {
@@ -22,7 +27,7 @@ export async function restoreTerminalViews(sessionId: string): Promise<string | 
     (saved.activeId !== null && typeof saved.activeId !== "string")
   )
     throw new Error("Invalid terminal view preferences")
-  const existing = await terminalClient.list(sessionId)
+  const { entries: existing } = await terminalClient.directory(sessionId)
   for (const tab of saved.tabs) {
     if (
       ![tab.terminalId, tab.cwd, tab.shell, tab.title].every((value) => typeof value === "string" && value.length > 0)

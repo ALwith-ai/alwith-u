@@ -4,66 +4,72 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { mergeListeningPorts, useTerminalPorts } from "../ports"
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), native: true, log: vi.fn() }))
-vi.mock("@alwith/module-terminal/tauri", () => ({ terminalClient: { listeningPorts: mocks.read } }))
+vi.mock("@alwith/module-terminal/tauri", () => ({
+  terminalClient: { subscribePorts: mocks.read }
+}))
+const stop = vi.fn()
+let push: (rows: { sessionId: string; ports: number[] }[]) => void
+let fail: (error: Error) => void
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => mocks.native }))
 vi.mock("@/lib/background-errors", () => ({ logBackgroundError: mocks.log }))
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers()
   mocks.native = true
+  mocks.read.mockImplementation((_ids, listener: typeof push, onError: typeof fail) => {
+    push = listener
+    fail = onError
+    return stop
+  })
 })
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
 })
 
-test("polls native session ports without a terminal view and removes stopped services", async () => {
-  mocks.read.mockResolvedValue([
-    { sessionId: "a", ports: [41001] },
-    { sessionId: "b", ports: [41002] }
-  ])
+test("subscribes once without a terminal view and removes stopped services", async () => {
   const view = renderHook(() => useTerminalPorts(["b", "a", "a"]))
-  await act(() => Promise.resolve())
-  expect(mocks.read).toHaveBeenCalledExactlyOnceWith(["a", "b"])
+  act(() =>
+    push([
+      { sessionId: "a", ports: [41001] },
+      { sessionId: "b", ports: [41002] }
+    ])
+  )
+  expect(mocks.read).toHaveBeenCalledExactlyOnceWith(["a", "b"], push, fail)
   expect(view.result.current).toEqual({ a: [41001], b: [41002] })
   expect(mergeListeningPorts([41003, 41001], view.result.current.a)).toEqual([41001, 41003])
-  mocks.read.mockResolvedValue([
-    { sessionId: "a", ports: [] },
-    { sessionId: "b", ports: [41002] }
-  ])
-  await act(() => vi.advanceTimersByTimeAsync(500))
+  act(() =>
+    push([
+      { sessionId: "a", ports: [] },
+      { sessionId: "b", ports: [41002] }
+    ])
+  )
+  await act(() => vi.advanceTimersByTimeAsync(10000))
+  expect(mocks.read).toHaveBeenCalledOnce()
   expect(view.result.current).toEqual({ a: [], b: [41002] })
   view.unmount()
-  const calls = mocks.read.mock.calls.length
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(mocks.read).toHaveBeenCalledTimes(calls)
+  expect(stop).toHaveBeenCalledOnce()
 })
 
-test("late responses cannot move ports into another conversation", async () => {
-  let complete!: (value: { sessionId: string; ports: number[] }[]) => void
-  const pending = new Promise<{ sessionId: string; ports: number[] }[]>((resolve) => {
-    complete = resolve
+test("late responses cannot move ports into another conversation", () => {
+  const view = renderHook(({ ids }) => useTerminalPorts(ids), {
+    initialProps: { ids: ["a"] }
   })
-  mocks.read.mockReturnValueOnce(pending).mockResolvedValue([{ sessionId: "b", ports: [42002] }])
-  const view = renderHook(({ ids }) => useTerminalPorts(ids), { initialProps: { ids: ["a"] } })
+  const complete = push
   view.rerender({ ids: ["b"] })
-  await act(() => Promise.resolve())
+  act(() => push([{ sessionId: "b", ports: [42002] }]))
   expect(view.result.current).toEqual({ b: [42002] })
-  await act(() => {
+  act(() => {
     complete([{ sessionId: "a", ports: [42001] }])
-    return pending
   })
   expect(view.result.current).toEqual({ b: [42002] })
 })
 
-test("failed scans are reported once until recovery and do not overlap", async () => {
-  mocks.read.mockRejectedValue(new Error("PORT_SCAN_FAILED: denied"))
+test("failed scans do not prevent recovery on the same stream", () => {
   const view = renderHook(() => useTerminalPorts(["a"]))
-  await act(() => Promise.resolve())
-  await act(() => vi.advanceTimersByTimeAsync(1000))
+  fail(new Error("PORT_SCAN_FAILED: denied"))
   expect(mocks.log).toHaveBeenCalledOnce()
-  mocks.read.mockResolvedValue([{ sessionId: "a", ports: [43001] }])
-  await act(() => vi.advanceTimersByTimeAsync(500))
+  act(() => push([{ sessionId: "a", ports: [43001] }]))
   expect(view.result.current).toEqual({ a: [43001] })
 })
 

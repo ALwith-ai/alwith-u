@@ -273,6 +273,8 @@ export function FileWorkspace({
   const openBoardRef = useRef(openBoard)
   openBoardRef.current = openBoard
   const paneSessionId = useContext(WorkspaceSessionContext)
+  const [terminalFocusSession, setTerminalFocusSession] = useState<string | null>(null)
+  if (terminalFocusSession !== null && terminalFocusSession !== paneSessionId) setTerminalFocusSession(null)
   const currentPaneSession = useRef(paneSessionId)
   currentPaneSession.current = paneSessionId
   const previewOnPage = useCanvasPaneVisible("preview")
@@ -1117,6 +1119,7 @@ export function FileWorkspace({
           .catch((error: unknown) => toast.error(String(error)))
         return
       }
+      if (next === "terminal") setTerminalFocusSession(paneSessionId)
       setPane(next)
       setVisible(true)
       navigateCanvas?.("preview")
@@ -1253,7 +1256,13 @@ export function FileWorkspace({
           pane === "board" && cwd !== null ? (
             <BoardPane cwd={cwd} file={boardFile} sessionId={paneSessionId} onClose={closeToolPane} />
           ) : pane === "terminal" && paneSessionId !== null ? (
-            <TerminalWorkspacePane key={paneSessionId} sessionId={paneSessionId} cwd={cwd} onClose={closeToolPane} />
+            <TerminalWorkspacePane
+              key={paneSessionId}
+              sessionId={paneSessionId}
+              autoFocus={terminalFocusSession === paneSessionId}
+              cwd={cwd}
+              onClose={closeToolPane}
+            />
           ) : pane === "simulator" && paneSessionId !== null ? (
             <DeviceWorkspacePane
               key={paneSessionId}

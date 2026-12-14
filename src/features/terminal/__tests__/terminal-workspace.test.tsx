@@ -3,14 +3,17 @@ import { beforeEach, expect, test, vi } from "vitest"
 
 import { DeviceWorkspaceMenu } from "@/features/device/device-workspace"
 import { WorkspaceContext } from "@/features/workspace/context"
+import { PanelControlsContext } from "@/features/workspace/panel-controls-context"
 
 import { TerminalWorkspaceMenuItem, TerminalWorkspacePane } from "../terminal-workspace"
 
 const mocks = vi.hoisted(() => ({
+  directory: vi.fn(),
+  subscribeSession: vi.fn(),
   capabilities: vi.fn(),
   openPane: vi.fn(),
-  list: vi.fn(),
-  snapshot: vi.fn(),
+  list: vi.fn<() => Promise<{ terminalId: string }[]>>(),
+  snapshot: vi.fn<() => Promise<{ terminalId: string } | null>>(),
   activate: vi.fn(),
   register: vi.fn(),
   close: vi.fn(),
@@ -19,6 +22,8 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock("@alwith/module-terminal/tauri", () => ({
   terminalClient: {
+    directory: mocks.directory,
+    subscribeSession: mocks.subscribeSession,
     capabilities: mocks.capabilities,
     list: mocks.list,
     snapshot: mocks.snapshot,
@@ -32,22 +37,43 @@ vi.mock("@/features/device/window-routing", () => ({
   deviceSelections: new Map<string, string>(),
   sendDeviceRemark: vi.fn()
 }))
-vi.mock("@/features/pointing/point-remark-input", () => ({ PointRemarkInput: () => null }))
+vi.mock("@/features/pointing/point-remark-input", () => ({
+  PointRemarkInput: () => null
+}))
 vi.mock("@/lib/client", () => ({ client: {} }))
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }))
+vi.mock("@/components/theme-provider", () => ({
+  useTheme: () => ({ resolvedTheme: "dark" })
+}))
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key })
+}))
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ label: "main" })
+}))
 vi.mock("../view-preferences", () => ({
   rememberTerminalViews: mocks.remember,
   restoreTerminalViews: mocks.restore
 }))
 vi.mock("@alwith/module-terminal/react", () => ({
-  TerminalView: ({ snapshot }: { snapshot: { terminalId: string } }) => (
-    <div data-testid="terminal-view">{snapshot.terminalId}</div>
+  TerminalView: ({ snapshot, autoFocus }: { snapshot: { terminalId: string }; autoFocus: boolean }) => (
+    <div data-testid="terminal-view" data-focus={autoFocus}>
+      {snapshot.terminalId}
+    </div>
   )
 }))
+let notify: () => Promise<void>
+const unsubscribe = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.directory.mockImplementation(async () => ({
+    entries: await mocks.list(),
+    activeId: (await mocks.snapshot())?.terminalId ?? null
+  }))
+  mocks.subscribeSession.mockImplementation((_session: string, listener: (value: unknown) => void) => {
+    notify = async () => listener(await mocks.directory())
+    void notify()
+    return unsubscribe
+  })
   mocks.restore.mockResolvedValue(null)
 })
 function mount() {
@@ -78,10 +104,45 @@ test("opening the workspace menu shows the terminal entry immediately without qu
   expect(mocks.openPane).toHaveBeenCalledWith("terminal")
 })
 
+test("terminal toolbar restores a separated pane without hiding or closing terminals", async () => {
+  mocks.list.mockResolvedValue([])
+  mocks.snapshot.mockResolvedValue(null)
+  const toggleExpanded = vi.fn()
+  const hide = vi.fn()
+  const pane = (expanded: boolean) => (
+    <PanelControlsContext.Provider value={{ expanded, toggleExpanded }}>
+      <TerminalWorkspacePane sessionId="chat-layout" cwd="/work" onClose={hide} />
+    </PanelControlsContext.Provider>
+  )
+  const view = render(pane(true))
+  fireEvent.click(await screen.findByRole("button", { name: "workspace.exitViewMode", pressed: true }))
+  view.rerender(pane(false))
+  fireEvent.click(screen.getByRole("button", { name: "workspace.enterViewMode", pressed: false }))
+  expect(toggleExpanded).toHaveBeenCalledTimes(2)
+  expect(hide).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "terminal.hide" }))
+  expect(hide).toHaveBeenCalledOnce()
+  expect(mocks.close).not.toHaveBeenCalled()
+})
+
 test("terminal uses workspace tabs with per-tab close and no permanent control or hint rows", async () => {
   let entries = [
-    { terminalId: "one", title: "zsh", cwd: "/work", interactive: true, ownerWindow: "main", viewOwnerWindow: null },
-    { terminalId: "two", title: "server", cwd: "/work", interactive: true, ownerWindow: "main", viewOwnerWindow: null }
+    {
+      terminalId: "one",
+      title: "zsh",
+      cwd: "/work",
+      interactive: true,
+      ownerWindow: "main",
+      viewOwnerWindow: null
+    },
+    {
+      terminalId: "two",
+      title: "server",
+      cwd: "/work",
+      interactive: true,
+      ownerWindow: "main",
+      viewOwnerWindow: null
+    }
   ]
   let active = "one"
   mocks.list.mockImplementation(() => Promise.resolve(entries))
@@ -96,6 +157,7 @@ test("terminal uses workspace tabs with per-tab close and no permanent control o
   })
   const { container } = render(<TerminalWorkspacePane sessionId="chat-one" cwd="/work" onClose={vi.fn()} />)
   const tab = await screen.findByRole("tab", { name: "server" })
+  expect(await screen.findByTestId("terminal-view")).toHaveAttribute("data-focus", "false")
   expect(tab.closest(".alwith-workspace-tabbar")).not.toBeNull()
   expect(screen.queryByRole("button", { name: "terminal.restart" })).not.toBeInTheDocument()
   expect(screen.queryByRole("button", { name: "terminal.stop" })).not.toBeInTheDocument()
@@ -104,17 +166,21 @@ test("terminal uses workspace tabs with per-tab close and no permanent control o
   fireEvent.click(tab)
   await waitFor(() => expect(mocks.activate).toHaveBeenCalledWith("chat-one", "two"))
   expect(await screen.findByRole("tabpanel")).toHaveAttribute("id", "terminal-panel-two")
+  expect(screen.getByTestId("terminal-view")).toHaveAttribute("data-focus", "true")
   fireEvent.click(screen.getByRole("button", { name: "terminal.close server" }))
   await waitFor(() => expect(screen.queryByRole("tab", { name: "server" })).not.toBeInTheDocument())
   expect(mocks.close).toHaveBeenCalledWith(expect.objectContaining({ terminalId: "two" }))
   expect(screen.getByRole("tab", { name: "zsh" })).toHaveAttribute("aria-selected", "true")
-  fireEvent.keyDown(container.querySelector("[data-terminal-workspace]")!, { key: "f", metaKey: true })
+  fireEvent.keyDown(container.querySelector("[data-terminal-workspace]")!, {
+    key: "f",
+    metaKey: true
+  })
   expect(screen.getByRole("textbox", { name: "terminal.search" })).toHaveFocus()
   fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" })
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
 })
 
-test("a poll started before close cannot restore a deleted terminal tab", async () => {
+test("an event queued before close cannot restore a deleted terminal tab", async () => {
   const entry = {
     terminalId: "closing",
     title: "zsh",
@@ -140,12 +206,7 @@ test("a poll started before close cannot restore a deleted terminal tab", async 
   })
   mocks.list.mockImplementationOnce(() => pending)
   try {
-    const readsBeforePoll = mocks.list.mock.calls.length
-    await act(() => {
-      vi.advanceTimersByTime(500)
-      return Promise.resolve()
-    })
-    expect(mocks.list).toHaveBeenCalledTimes(readsBeforePoll + 1)
+    const delivery = notify()
     await act(() => {
       fireEvent.click(screen.getByRole("button", { name: "terminal.close zsh" }))
       return Promise.resolve()
@@ -153,7 +214,7 @@ test("a poll started before close cannot restore a deleted terminal tab", async 
     expect(screen.queryByRole("tab", { name: "zsh" })).not.toBeInTheDocument()
     await act(async () => {
       finish([entry])
-      await pending
+      await delivery
     })
     expect(screen.queryByRole("tab", { name: "zsh" })).not.toBeInTheDocument()
     expect(screen.queryByTestId("terminal-view")).not.toBeInTheDocument()
@@ -165,7 +226,12 @@ test("a poll started before close cannot restore a deleted terminal tab", async 
 })
 
 test("headless startup keeps the selected view while allowing manual selection", async () => {
-  const view = { terminalId: "view", title: "shell", cwd: "/work", interactive: true }
+  const view = {
+    terminalId: "view",
+    title: "shell",
+    cwd: "/work",
+    interactive: true
+  }
   const headless = {
     terminalId: "headless",
     title: "background",
@@ -187,14 +253,14 @@ test("headless startup keeps the selected view while allowing manual selection",
     entries = [view, headless]
     nativeActive = headless
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1500)
+      await notify()
     })
     expect(screen.getByRole("tab", { name: "shell" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("tab", { name: "background" })).toHaveAttribute("aria-selected", "false")
     expect(screen.getByTestId("terminal-view")).toHaveTextContent("view")
     fireEvent.click(screen.getByRole("tab", { name: "background" }))
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500)
+      await notify()
     })
     expect(screen.getByTestId("terminal-view")).toHaveTextContent("headless")
     const created = { ...view, terminalId: "created", title: "new shell" }
@@ -205,6 +271,7 @@ test("headless startup keeps the selected view while allowing manual selection",
     })
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "terminal.new" }))
+      await notify()
     })
     expect(screen.getByRole("tab", { name: "new shell" })).toHaveAttribute("aria-selected", "true")
   } finally {
@@ -214,7 +281,12 @@ test("headless startup keeps the selected view while allowing manual selection",
 })
 
 test("reopening the pane restores the saved view instead of the background active terminal", async () => {
-  const view = { terminalId: "view", title: "shell", cwd: "/work", interactive: true }
+  const view = {
+    terminalId: "view",
+    title: "shell",
+    cwd: "/work",
+    interactive: true
+  }
   const headless = {
     terminalId: "headless",
     title: "background",

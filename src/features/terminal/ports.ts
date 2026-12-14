@@ -1,4 +1,3 @@
-import type { TerminalSessionPorts } from "@alwith/module-terminal"
 import { terminalClient } from "@alwith/module-terminal/tauri"
 import { isTauri } from "@tauri-apps/api/core"
 import { useEffect, useState } from "react"
@@ -16,29 +15,18 @@ export function useTerminalPorts(sessionIds: readonly string[]): TerminalPorts {
     const ids = JSON.parse(key) as string[]
     if (!isTauri() || ids.length === 0) return
     let disposed = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let failed = false
-    const poll = async () => {
-      try {
-        const result: TerminalSessionPorts[] = await terminalClient.listeningPorts(ids)
-        if (disposed) return
-        const next = Object.fromEntries(result.map(({ sessionId, ports }) => [sessionId, ports]))
-        setPorts((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next))
-        failed = false
-      } catch (error) {
-        if (!disposed && !failed) logBackgroundError("terminal/listening-ports", error)
-        failed = true
-      } finally {
-        if (!disposed)
-          timer = setTimeout(() => {
-            void poll()
-          }, 500)
+    const stop = terminalClient.subscribePorts(
+      ids,
+      (result) => {
+        if (!disposed) setPorts(Object.fromEntries(result.map(({ sessionId, ports }) => [sessionId, ports])))
+      },
+      (error) => {
+        if (!disposed) logBackgroundError("terminal/listening-ports", error)
       }
-    }
-    void poll()
+    )
     return () => {
       disposed = true
-      clearTimeout(timer)
+      stop()
     }
   }, [key])
   return ports

@@ -44,6 +44,12 @@ const native = vi.hoisted(() => ({
   close: null as ((event: { preventDefault(): void }) => void) | null
 }))
 const editorFailure = vi.hoisted(() => ({ current: false }))
+vi.mock("@/features/terminal/terminal-workspace", () => ({
+  TerminalWorkspaceMenuItem: () => null,
+  TerminalWorkspacePane: ({ sessionId, autoFocus }: { sessionId: string; autoFocus: boolean }) => (
+    <textarea key={sessionId} aria-label={`Terminal ${sessionId}`} autoFocus={autoFocus} />
+  )
+}))
 let clipboardText: string
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: (text: string): Promise<void> => {
@@ -620,6 +626,27 @@ function Surface({
     </WorkspaceHeaderContext.Provider>
   )
 }
+
+test("only explicitly opening the terminal requests focus, not switching conversations and back", async () => {
+  native.nativeMode = true
+  const surface = (sessionId: string) => (
+    <WorkspaceSessionContext.Provider value={sessionId}>
+      <Surface cwd="/a">
+        <button>Conversation</button>
+      </Surface>
+    </WorkspaceSessionContext.Provider>
+  )
+  const view = render(surface("first"))
+  fireEvent.keyDown(window, { key: "j", ctrlKey: true })
+  expect(await screen.findByLabelText("Terminal first")).toHaveFocus()
+  const conversation = screen.getByRole("button", { name: "Conversation" })
+  conversation.focus()
+  for (const sessionId of ["second", "first"]) {
+    view.rerender(surface(sessionId))
+    expect(await screen.findByLabelText(`Terminal ${sessionId}`)).toBeInTheDocument()
+    expect(conversation).toHaveFocus()
+  }
+})
 
 function NavigationProbe() {
   const workspace = required(useWorkspace())
