@@ -56,6 +56,8 @@ mod runtime;
 mod secret_store;
 mod settings;
 mod settings_store;
+#[cfg(all(feature = "hasgard-testing", debug_assertions))]
+mod test_system_opener;
 #[cfg(feature = "runtime-cef")]
 mod web_automation;
 use atlas_tauri as trackpad;
@@ -179,8 +181,15 @@ pub fn run() {
         );
     // Native fixtures must not register another app with Notification Center.
     let builder = if isolated_shell { builder } else { builder.plugin(tauri_plugin_notification::init()) };
+    #[cfg(all(feature = "hasgard-testing", debug_assertions))]
+    let builder = if isolated_shell {
+        builder.plugin(test_system_opener::init())
+    } else {
+        builder.plugin(tauri_plugin_opener::init())
+    };
+    #[cfg(not(all(feature = "hasgard-testing", debug_assertions)))]
+    let builder = builder.plugin(tauri_plugin_opener::init());
     let builder = builder
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_shell::init())

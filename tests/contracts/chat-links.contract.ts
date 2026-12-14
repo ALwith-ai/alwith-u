@@ -134,6 +134,9 @@ test("routes links in the main and floating chat window to their designated surf
         `Missing selected tab ${name}`,
         5000
       )
+    // The test application records what it hands to the system on the asking page and opens nothing.
+    const systemOpened = (window: string) =>
+      evaluated(window, "document.documentElement.dataset.systemOpened ?? null").catch(() => null)
     const treeSelection = () =>
       ui(
         `[...document.querySelectorAll('[data-file-path][aria-selected=true]')].map(e=>e.getAttribute('data-file-path'))`
@@ -205,6 +208,7 @@ test("routes links in the main and floating chat window to their designated surf
       )
       const before = await treeSelection()
       await clickText("main", "Outside directory")
+      await waitFor(async () => (await systemOpened("main")) === outside, "The system opener did not receive the directory")
       expect(await treeSelection()).toEqual(before)
     })
     await verify("main project canvas opens the board", async () => {
@@ -263,37 +267,17 @@ test("routes links in the main and floating chat window to their designated surf
       ["Archive file", join(project, "archive.zip")],
       ["Board file", join(project, "project.canvas")]
     ]) {
-      await verify(`chat ${legend} invokes the system opener`, async () => {
+      await verify(`chat ${legend} is handed to the system opener`, async () => {
         await clickText("chat", legend!)
-        await waitFor(
-          async () => {
-            await focus("chat")
-            return evaluated(
-              "chat",
-              `(() => {
-                if (document.querySelector('[data-system-opened]')?.dataset.systemOpened===${JSON.stringify(path)}) return true;
-                if (${legend === "Board file"}) {
-                  const error = [...document.querySelectorAll('[data-sonner-toast]')].find(e=>/default application|no application|no associated|LSApplicationNotFound|10814|project\\.canvas.*ExitStatus/i.test(e.textContent));
-                  if (error) return error.textContent;
-                }
-                return false;
-              })()`
-            ).catch(() => false)
-          },
-          "System opener did not complete",
-          20000
-        )
+        await waitFor(async () => (await systemOpened("chat")) === path, "The system opener did not receive the path")
       })
     }
-    await verify("chat app bundle uses the system opener", async () => {
+    await verify("chat app bundle is handed to the system opener", async () => {
       await clickText("chat", "App bundle")
-      await waitFor(async () => {
-        await focus("chat")
-        return evaluated(
-          "chat",
-          `document.querySelector('[data-system-opened]')?.dataset.systemOpened==="/System/Applications/Calculator.app"`
-        )
-      }, "System opener did not complete for the app bundle")
+      await waitFor(
+        async () => (await systemOpened("chat")) === "/System/Applications/Calculator.app",
+        "The system opener did not receive the app bundle"
+      )
     })
     await verify("chat guide opens the requested chapter", async () => {
       await clickText("chat", "Guide link")
@@ -309,9 +293,12 @@ test("routes links in the main and floating chat window to their designated surf
         "Missing file produced no error"
       )
     })
-    await verify("chat remote link loads in the system browser", async () => {
+    await verify("chat remote link is handed to the system browser", async () => {
       await clickText("chat", "Web link")
-      await waitFor(async () => received.has("chat"), "System browser did not load the page")
+      await waitFor(
+        async () => (await systemOpened("chat")) === `${web.url.href}?surface=chat`,
+        "The system browser did not receive the link"
+      )
     })
     expect(failures).toEqual([])
   } finally {

@@ -1,5 +1,5 @@
 import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Toaster } from "sonner"
 
 import { openChatWindowFile } from "@/features/chat-window/file-links"
@@ -13,7 +13,6 @@ import { FileWorkspace } from "./file-workspace"
 
 export function ChatLinksFixture({ directory, outside, web }: { directory: string; outside: string; web: string }) {
   const floating = getCurrentWebviewWindow().label === "chat"
-  const [opened, setOpened] = useState("")
   useEffect(() => {
     if (floating) return
     const stop = serveChatSurface(async () => null, resolveDriveFileLink)
@@ -49,14 +48,8 @@ export function ChatLinksFixture({ directory, outside, web }: { directory: strin
   )
   if (floating) {
     return (
-      <ChatOpenLocalLinkContext
-        value={async (path) => {
-          await openChatWindowFile(path, null)
-          setOpened(path)
-        }}
-      >
+      <ChatOpenLocalLinkContext value={(path) => openChatWindowFile(path, null)}>
         {links}
-        <output data-system-opened={opened} />
         <Toaster />
       </ChatOpenLocalLinkContext>
     )
