@@ -50,7 +50,7 @@ version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9750c192b79a34db196cbc2207ef1a621bfb9c7d8d77c73cced5ef191739df2b"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "log",
  "objc2",
  "objc2-app-kit",
@@ -93,7 +93,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93bf883b0e106c6c84895f14a385531efad8edb322a09161c2b1850a60179e03"
 dependencies = [
  "alwith-api",
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "arboard",
  "axum",
  "base64 0.23.1",
@@ -133,7 +133,7 @@ version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bb4cb97d366198287351288bc90d32aa8e84a78f95be2f45699f02321133f174"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "log",
  "macos-privacy",
  "serde",
@@ -179,7 +179,7 @@ version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "90176e4d2e37b2971f6fb342d1a26d9d3994c9b5456457bc0a66bdd590bee94d"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "base64 0.23.1",
  "cc",
  "log",
@@ -203,7 +203,7 @@ version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e639e7dbe2496ee46655fd875a48265080a701bfd7a59e2839531cfb485d0cb"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "specta",
@@ -220,7 +220,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ad733f7d4d3bc81b0ea36c15eaa71fccb5ea8963616fb6c452c42e1ccc826973"
 dependencies = [
  "alwith-fs",
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "specta",
@@ -230,10 +230,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "alwith-enterprise-client"
-version = "0.6.6"
+name = "alwith-enterprise"
+version = "0.6.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "480f7d7c0a73a9a1810383cf1ad929c2cc5a63ed18b5fd57d974ca2cb674ccb9"
 dependencies = [
- "alwith-native-client 0.5.0",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "tokio",
@@ -245,7 +247,7 @@ version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5430133f1cbd09ec0ff681149878c64caf04ad81476fd527b0cfa0b87e819298"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "percent-encoding",
  "serde",
  "serde_json",
@@ -263,7 +265,7 @@ version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41c93544214048773a5984fd62ac4af41309e97c344580dccc2619c3096503c3"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "mime_guess",
  "percent-encoding",
  "serde",
@@ -284,7 +286,7 @@ version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e52871d94ad0fae2e4e60b2e071bd59b656454f48b5e7219e2c40c71a612a408"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "log",
  "serde",
  "serde_json",
@@ -301,7 +303,7 @@ version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "83907d0da86124cef0238d6e476ae79144e46bbc7c27ec302404610d0e4ef8f2"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "specta",
@@ -316,7 +318,7 @@ version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "653dcecd0d60e792d57faf8b7226141f9bfa61c16ff7294107beef5feaadc0ae"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "specta",
@@ -332,7 +334,7 @@ version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a245b83bfe920bdc8c187086fc3130bbbb341e90f0579accef4427d530701c40"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "log",
  "serde",
  "serde_json",
@@ -353,16 +355,6 @@ dependencies = [
  "serde_json",
  "specta",
  "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "alwith-native-client"
-version = "0.5.0"
-dependencies = [
- "libloading 0.9.1",
- "serde",
- "serde_json",
  "tokio",
 ]
 
@@ -400,7 +392,7 @@ dependencies = [
 name = "alwith-terminal"
 version = "0.6.0"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "serde",
  "serde_json",
  "tauri",
@@ -421,7 +413,7 @@ dependencies = [
  "alwith-device",
  "alwith-drive",
  "alwith-editor",
- "alwith-enterprise-client",
+ "alwith-enterprise",
  "alwith-extension",
  "alwith-fs",
  "alwith-gamepad",
@@ -495,7 +487,7 @@ version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4b5f54f9bacb5c15e0c3dbc768478c707dc76634f4f238d4d28e65dd84d63db3"
 dependencies = [
- "alwith-native-client 0.6.3",
+ "alwith-native-client",
  "log",
  "serde",
  "serde_json",
@@ -4766,9 +4758,9 @@ dependencies = [
 
 [[package]]
 name = "pxfm"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5688da11ccf90d77535f99e6ea6db13c1c8930cfd0f48a28e00127750724006d"
+checksum = "9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f"
 
 [[package]]
 name = "quick-error"

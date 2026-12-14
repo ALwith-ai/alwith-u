@@ -591,7 +591,7 @@ pub async fn runtime_send(
                     }
                 };
                 let session = session.to_owned();
-                if alwith_enterprise_client::gate::confirms_model(&request.method, params) {
+                if alwith_enterprise::gate::confirms_model(&request.method, params) {
                     crate::enterprise::confirm(
                         window.app_handle(),
                         agent,

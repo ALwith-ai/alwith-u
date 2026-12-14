@@ -20,7 +20,6 @@ import { stageChatEngine, stagePluginCatalogCapability } from "@alwith/module-ch
 import { stageNativeModule } from "@alwith/module-desktop-shell/stage"
 import { stageDeviceResources } from "@alwith/module-device/stage"
 import { stageTerminal } from "@alwith/module-terminal/stage"
-import { stageNative as stageNativeEnterprise } from "@alwith/native-enterprise/stage"
 import { stageRuntime } from "@alwith/runtime/stage"
 import { $ } from "bun"
 
@@ -129,7 +128,8 @@ const MODULES = [
   "chat",
   "media",
   "fs",
-  "drive"
+  "drive",
+  "enterprise"
 ]
 const nativeDirectory = join(root, "src-tauri/resources/native")
 const staged = [
@@ -137,8 +137,7 @@ const staged = [
   ...stageDeviceResources(triple, nativeDirectory),
   // The terminal stages its library and, on macOS, the program that starts shells. Older releases
   // of the module return the library alone.
-  ...[stageTerminal(triple, nativeDirectory)].flat().map((path) => ({ path, signing: "resign" as const })),
-  { path: stageNativeEnterprise(triple, nativeDirectory, licenses), signing: "resign" as const }
+  ...[stageTerminal(triple, nativeDirectory)].flat().map((path) => ({ path, signing: "resign" as const }))
 ]
 if (triple.endsWith("apple-darwin") && process.env.APPLE_SIGNING_IDENTITY) {
   // A hardened application must load libraries and helpers signed by the same team. The stager

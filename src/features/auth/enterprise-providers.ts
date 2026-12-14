@@ -1,4 +1,4 @@
-import { isEnterpriseModel as isConnectionModel, PROVIDER_PREFIX } from "@alwith/enterprise-client/models"
+import { isEnterpriseModel as isConnectionModel, PROVIDER_PREFIX } from "@alwith/module-enterprise/models"
 import type { CustomProvider, ProviderSnapshot } from "@alwith/module-chat/settings"
 
 /** Enterprise connection models, and the platform-issued IDs older sessions still hold. */

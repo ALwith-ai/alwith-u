@@ -1,4 +1,4 @@
-import { enterpriseModelLabels } from "@alwith/enterprise-client/models"
+import { enterpriseModelLabels } from "@alwith/module-enterprise/models"
 import {
   assertActiveLogin,
   type AuthActions,

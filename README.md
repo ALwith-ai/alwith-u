@@ -92,8 +92,8 @@ change U's production dependency manifest or lockfile.
 
 ### Enterprise native module
 
-Enterprise authentication and gateway access use `@alwith/enterprise-client`
-and the independently built `@alwith/native-enterprise` platform artifacts.
+Enterprise authentication and gateway access use the `alwith-enterprise` crate
+and the prebuilt library in `@alwith/module-enterprise`.
 `bun run stage` verifies and copies the native library and its license notices;
 release builds sign the staged macOS library with the application's identity.
 

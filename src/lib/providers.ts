@@ -14,7 +14,7 @@ import {
 
 export type { CustomProvider, ProviderSnapshot, ProviderTestResult } from "@alwith/module-chat/settings"
 export { gatewayModelId, parseCustomModels, providerGroups } from "@alwith/module-chat/settings"
-import { PROVIDER_PREFIX } from "@alwith/enterprise-client/models"
+import { PROVIDER_PREFIX } from "@alwith/module-enterprise/models"
 import { listen } from "@tauri-apps/api/event"
 
 import { commands } from "@/bindings"

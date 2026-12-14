@@ -1,5 +1,4 @@
-use alwith_enterprise_client::{EnterpriseClient, GATEWAY_URL, Protocol};
-use serde_json::Value;
+use alwith_enterprise::{EnterpriseClient, GATEWAY_URL, Protocol};
 use std::{collections::BTreeMap, path::PathBuf};
 
 #[test]
@@ -10,9 +9,9 @@ fn gateway_sessions_do_not_read_legacy_credentials_and_isolate_account_environme
         let legacy = storage.path().join("enterprise-renewal.json");
         std::fs::write(&legacy, "legacy credentials must not be opened by gateway sessions").unwrap();
         let sessions = storage.path().join("enterprise-gateway-sessions.json");
-        let client = EnterpriseClient::open_gateway(&directory, &sessions).await.unwrap();
+        let client = EnterpriseClient::open(&directory, &sessions).await.unwrap();
         let prepare = |environment: &str| {
-            client.prepare_gateway(
+            client.prepare(
                 GATEWAY_URL.into(),
                 "same-account".into(),
                 "alwith@example.test".into(),
@@ -42,11 +41,10 @@ fn enterprise_native_preserves_generation_and_owner_lifecycle() {
         let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/native");
         let storage = tempfile::tempdir().unwrap();
         let sessions = storage.path().join("enterprise-gateway-sessions.json");
-        let client =
-            EnterpriseClient::open_gateway(&directory, &sessions).await.expect("stage enterprise before Rust tests");
-        assert!(EnterpriseClient::open_gateway(&directory, &sessions).await.is_err());
+        let client = EnterpriseClient::open(&directory, &sessions).await.expect("stage enterprise before Rust tests");
+        assert!(EnterpriseClient::open(&directory, &sessions).await.is_err());
         let prepare = |account: &str| {
-            client.prepare_gateway(
+            client.prepare(
                 GATEWAY_URL.into(),
                 account.into(),
                 "alwith@example.test".into(),
@@ -58,7 +56,7 @@ fn enterprise_native_preserves_generation_and_owner_lifecycle() {
         let second = prepare("second-account").await.unwrap();
         assert_ne!(first, second);
         let error = client.status(first).await.unwrap_err();
-        assert!(error["message"].is_string());
+        assert!(!error.message.is_empty());
         // Without a renewable session there is nothing to connect.
         let labels = BTreeMap::new();
         assert!(client.connect(second, &labels, Protocol::Responses, None).await.unwrap().is_none());
@@ -69,10 +67,10 @@ fn enterprise_native_preserves_generation_and_owner_lifecycle() {
         let events = tauri::async_runtime::spawn(async move { reader.next_event().await });
         client.close().await.unwrap();
         let result = tokio::time::timeout(std::time::Duration::from_secs(5), events).await.unwrap().unwrap();
-        // Reads admitted before close return null; later reads reject the retired handle.
-        assert!(result == Ok(Value::Null) || result.unwrap_err()["message"].is_string());
+        // Reads admitted before close end the stream; later reads reject the retired handle.
+        assert!(result == Ok(None) || result.unwrap_err().code == "closed");
         assert!(client.status(second).await.is_err());
-        let reopened = EnterpriseClient::open_gateway(&directory, &sessions).await.unwrap();
+        let reopened = EnterpriseClient::open(&directory, &sessions).await.unwrap();
         reopened.close().await.unwrap();
     });
 }
