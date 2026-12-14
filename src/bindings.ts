@@ -389,6 +389,15 @@ export type MoveToOutcome_Serialize = {
   error: string | null
 }
 
+/**
+ *  A structured native error: every error carries `code` and `message`; module-specific fields are
+ *  kept in `details`.
+ */
+export type NativeError = {
+  code: string
+  message: string
+} & { [key in string]: unknown }
+
 export type NewChat = null
 
 export type NewTab = null

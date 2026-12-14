@@ -115,7 +115,7 @@ pub(crate) fn observe_realtime(app: &AppHandle, method: &str, params: &Value) {
     }
 }
 
-pub(super) async fn cleanup(app: &AppHandle) -> Result<(), Value> {
+pub(super) async fn cleanup(app: &AppHandle) -> Result<(), alwith_enterprise::NativeError> {
     let runtime = app.state::<crate::runtime::RuntimeState>();
     let _admission = runtime.admission.lock().await;
     let state = app.state::<Enterprise>();
@@ -216,7 +216,7 @@ pub(super) async fn cleanup(app: &AppHandle) -> Result<(), Value> {
                 }
                 state.applied.lock().unwrap().remove(&agent);
             }
-            Ok::<(), Value>(())
+            Ok::<(), alwith_enterprise::NativeError>(())
         });
         tokio::time::timeout(std::time::Duration::from_secs(10), &mut mutation)
             .await

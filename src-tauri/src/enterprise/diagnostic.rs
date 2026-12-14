@@ -1,4 +1,5 @@
 //! Credential-free enterprise operation traces included in the application's diagnostic log.
+use alwith_enterprise::NativeError;
 use serde_json::{Value, json};
 use std::{
     future::Future,
@@ -47,9 +48,14 @@ pub(super) fn details(value: &Value) -> Value {
     }
 }
 
+/// The loggable fields of a library error.
+pub(super) fn failure(reason: &NativeError) -> Value {
+    details(&serde_json::to_value(reason).expect("a native error serializes"))
+}
+
 pub(super) async fn trace<T>(
-    stage: &str, generation: Option<u64>, work: impl Future<Output = Result<T, Value>>,
-) -> Result<T, Value> {
+    stage: &str, generation: Option<u64>, work: impl Future<Output = Result<T, NativeError>>,
+) -> Result<T, NativeError> {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let operation = NEXT.fetch_add(1, Ordering::Relaxed);
     let start = Instant::now();
@@ -62,7 +68,7 @@ pub(super) async fn trace<T>(
     match &result {
         Err(reason) => log::error!(
             "[enterprise] operation={operation} stage={stage} generation={generation:?} elapsed_ms={elapsed} failed {}",
-            details(reason)
+            failure(reason)
         ),
         Ok(_) if stage != "status" => log::info!(
             "[enterprise] operation={operation} stage={stage} generation={generation:?} elapsed_ms={elapsed} completed"

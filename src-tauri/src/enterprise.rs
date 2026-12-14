@@ -61,21 +61,20 @@ pub struct Enterprise {
     applied: Mutex<BTreeMap<String, Value>>,
     configuration: Arc<AsyncMutex<()>>,
 }
-fn error(message: impl ToString) -> Value {
-    json!({"message":message.to_string()})
+/// A failure of the application's own checks, in the shape library errors have.
+fn error(message: impl ToString) -> NativeError {
+    NativeError::new("failed", message)
 }
-/// A library error as the webview receives it: `code`, `message` and the error's own details.
-fn native(error: NativeError) -> Value {
-    serde_json::to_value(error).expect("a native error serializes")
-}
-fn controls(window: &tauri::WebviewWindow) -> Result<(), Value> {
+fn controls(window: &tauri::WebviewWindow) -> Result<(), NativeError> {
     matches!(window.label(), "main" | "settings").ok_or_else(|| error("Enterprise controls belong to account settings"))
 }
-fn main_window(window: &tauri::WebviewWindow) -> Result<(), Value> {
+fn main_window(window: &tauri::WebviewWindow) -> Result<(), NativeError> {
     (window.label() == "main").ok_or_else(|| error("Enterprise account changes belong to the main window"))
 }
 impl Enterprise {
-    fn commit_refresh(&self, generation: u64, result: Result<Option<codex::Connection>, Value>) -> Result<(), Value> {
+    fn commit_refresh(
+        &self, generation: u64, result: Result<Option<codex::Connection>, NativeError>,
+    ) -> Result<(), NativeError> {
         // A failed discovery is not an authoritative empty catalog. Preserve both the
         // relay and session admissions until a successful refresh confirms a change.
         let connection = result?;
@@ -85,14 +84,14 @@ impl Enterprise {
         *self.connection.lock().unwrap() = connection;
         Ok(())
     }
-    async fn host(&self, app: &AppHandle) -> Result<&Arc<EnterpriseClient>, Value> {
+    async fn host(&self, app: &AppHandle) -> Result<&Arc<EnterpriseClient>, NativeError> {
         self.host.get_or_try_init(|| async {
             let sessions = app.path().app_data_dir().map_err(error)?.join("enterprise-gateway-sessions.json");
             let directory = match crate::native::development_directory() {
                 Some(directory) => directory,
                 None => app.path().resource_dir().map_err(error)?.join("native"),
             };
-            let host = Arc::new(diagnostic::trace("native-open", None, async { EnterpriseClient::open(&directory, &sessions).await.map_err(native) }).await?);
+            let host = Arc::new(diagnostic::trace("native-open", None, EnterpriseClient::open(&directory, &sessions)).await?);
             let events = host.clone();
             let closing = self.closing.clone();
             let app = app.clone();
@@ -108,7 +107,7 @@ impl Enterprise {
                         Err(reason) => {
                             if closing.load(Ordering::Acquire) { break; }
                             let lagged = reason.code == EVENT_LAGGED;
-                            log::error!("Enterprise event stream interrupted: {}", diagnostic::details(&native(reason)));
+                            log::error!("Enterprise event stream interrupted: {}", diagnostic::failure(&reason));
                             let state = app.state::<Enterprise>();
                             if let Some(binding) = state.binding.lock().await.as_ref() {
                                 let _ = app.emit("enterprise:event", json!({"type":"enterpriseEventStreamInterrupted","accountId":binding.account.user_uuid,"generation":binding.generation}));
@@ -121,7 +120,7 @@ impl Enterprise {
             Ok(host)
         }).await
     }
-    fn changed(&self, app: &AppHandle) -> Result<(), Value> {
+    fn changed(&self, app: &AppHandle) -> Result<(), NativeError> {
         app.emit("enterprise:models-changed", ()).map_err(error)?;
         let revocations: Vec<_> = {
             let gate = self.gate.lock().unwrap();
@@ -131,7 +130,7 @@ impl Enterprise {
         };
         app.emit("enterprise:sessions-revoked", revocations).map_err(error)
     }
-    async fn current(&self, generation: u64) -> Result<Arc<EnterpriseClient>, Value> {
+    async fn current(&self, generation: u64) -> Result<Arc<EnterpriseClient>, NativeError> {
         let binding = self.binding.lock().await;
         let Some(binding) = binding.as_ref() else {
             return Err(error("Enterprise account is not ready"));
@@ -149,7 +148,7 @@ impl Enterprise {
         }
         Ok(())
     }
-    async fn clear(&self, app: &AppHandle, explicit: bool) -> Result<(), Value> {
+    async fn clear(&self, app: &AppHandle, explicit: bool) -> Result<(), NativeError> {
         self.gate.lock().unwrap().invalidate().map_err(error)?;
         *self.connection.lock().unwrap() = None;
         let notification = self.changed(app);
@@ -159,7 +158,7 @@ impl Enterprise {
             let host = self.host.get().expect("prepared enterprise client");
             let stopped =
                 if explicit { host.logout(bound.generation).await } else { host.suspend(bound.generation).await };
-            stopped.map_err(native)
+            stopped
         } else {
             Ok(())
         };
@@ -172,7 +171,7 @@ impl Enterprise {
 }
 
 #[tauri::command]
-pub async fn enterprise_bind(window: tauri::WebviewWindow, account: Account) -> Result<u64, Value> {
+pub async fn enterprise_bind(window: tauri::WebviewWindow, account: Account) -> Result<u64, NativeError> {
     diagnostic::trace("bind", None, async {
         main_window(&window)?;
         account.validate().map_err(error)?;
@@ -193,7 +192,7 @@ pub async fn enterprise_bind(window: tauri::WebviewWindow, account: Account) -> 
 #[tauri::command]
 pub async fn enterprise_refresh(
     window: tauri::WebviewWindow, account: Account, generation: u64, model_labels: BTreeMap<String, String>,
-) -> Result<Value, Value> {
+) -> Result<Value, NativeError> {
     diagnostic::trace("refresh", Some(generation), async {
         main_window(&window)?;
         let app = window.app_handle();
@@ -214,20 +213,20 @@ pub async fn enterprise_refresh(
         let native_generation = {
             let mut binding = state.binding.lock().await;
             check()?;
-            let native_generation = diagnostic::trace("native-prepare", Some(generation), async {
+            let native_generation = diagnostic::trace(
+                "native-prepare",
+                Some(generation),
                 host.prepare(
                     GATEWAY_URL.into(),
                     account.user_uuid.clone(),
                     account.email.clone(),
                     account.environment.clone(),
                     "alwith-u".into(),
-                )
-                .await
-                .map_err(native)
-            })
+                ),
+            )
             .await?;
             if let Err(reason) = check() {
-                host.suspend(native_generation).await.map_err(native)?;
+                host.suspend(native_generation).await?;
                 return Err(reason);
             }
             *binding = Some(Binding { account: account.clone(), epoch: generation, generation: native_generation });
@@ -239,11 +238,13 @@ pub async fn enterprise_refresh(
                 .into_iter()
                 .find(|path| path.ends_with("alwith/models.json"))
                 .ok_or_else(|| error("Shared ALwith model catalog unavailable"))?;
-            let connection = diagnostic::trace("native-connect", Some(native_generation), async {
-                host.connect(native_generation, &model_labels, Protocol::Responses, Some(&source)).await.map_err(native)
-            })
+            let connection = diagnostic::trace(
+                "native-connect",
+                Some(native_generation),
+                host.connect(native_generation, &model_labels, Protocol::Responses, Some(&source)),
+            )
             .await?;
-            connection.map(codex::connection).transpose().map_err(native)
+            connection.map(codex::connection).transpose()
         }
         .await;
         check()?;
@@ -270,7 +271,7 @@ pub async fn enterprise_catalog(window: tauri::WebviewWindow) -> Value {
 }
 
 #[tauri::command]
-pub async fn enterprise_clear(window: tauri::WebviewWindow) -> Result<(), Value> {
+pub async fn enterprise_clear(window: tauri::WebviewWindow) -> Result<(), NativeError> {
     diagnostic::trace("clear", None, async {
         main_window(&window)?;
         let state = window.state::<Enterprise>();
@@ -284,7 +285,7 @@ pub async fn enterprise_clear(window: tauri::WebviewWindow) -> Result<(), Value>
     .await
 }
 #[tauri::command]
-pub async fn enterprise_status(window: tauri::WebviewWindow) -> Result<Value, Value> {
+pub async fn enterprise_status(window: tauri::WebviewWindow) -> Result<Value, NativeError> {
     diagnostic::trace("status", None, async {
     let state = window.state::<Enterprise>();
     let generation = {
@@ -296,27 +297,29 @@ pub async fn enterprise_status(window: tauri::WebviewWindow) -> Result<Value, Va
         };
         binding.generation
     };
-    state.current(generation).await?.status(generation).await.map_err(native)
+    state.current(generation).await?.status(generation).await
     }).await
 }
 #[tauri::command]
-pub async fn enterprise_begin(window: tauri::WebviewWindow, generation: u64) -> Result<Value, Value> {
+pub async fn enterprise_begin(window: tauri::WebviewWindow, generation: u64) -> Result<Value, NativeError> {
     diagnostic::trace("begin", Some(generation), async {
         controls(&window)?;
-        window.state::<Enterprise>().current(generation).await?.begin_browser(generation).await.map_err(native)
+        window.state::<Enterprise>().current(generation).await?.begin_browser(generation).await
     })
     .await
 }
 #[tauri::command]
-pub async fn enterprise_cancel(window: tauri::WebviewWindow, generation: u64, state: String) -> Result<(), Value> {
+pub async fn enterprise_cancel(
+    window: tauri::WebviewWindow, generation: u64, state: String,
+) -> Result<(), NativeError> {
     diagnostic::trace("cancel", Some(generation), async {
         controls(&window)?;
-        window.state::<Enterprise>().current(generation).await?.cancel(generation, state).await.map_err(native)
+        window.state::<Enterprise>().current(generation).await?.cancel(generation, state).await
     })
     .await
 }
 #[tauri::command]
-pub async fn enterprise_logout(window: tauri::WebviewWindow, generation: u64) -> Result<(), Value> {
+pub async fn enterprise_logout(window: tauri::WebviewWindow, generation: u64) -> Result<(), NativeError> {
     diagnostic::trace("logout", Some(generation), async {
         controls(&window)?;
         let app = window.app_handle();

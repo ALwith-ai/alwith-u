@@ -56,8 +56,8 @@ fn assert_admitted(state: &Enterprise, model: &str) {
 fn failed_discovery_preserves_the_relay_and_admission_for_prompt_resume_and_fork() {
     let (state, generation, model) = ready();
     for failure in [
-        json!({"kind":"network","message":"enterprise_gateway_unreachable"}),
-        json!({"kind":"timeout","message":"Request timed out"}),
+        NativeError::new("failed", "enterprise_gateway_unreachable"),
+        NativeError::new("failed", "Request timed out"),
         error("Invalid ALwith provider response"),
         error("Enterprise catalog gateway does not match the configured gateway"),
     ] {
