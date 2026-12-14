@@ -70,7 +70,7 @@ test("browser quick-chat links share the main file and browser areas", async () 
     const launch = `${quickChat} [aria-label="展开浏览器聊天"]:not(:disabled)`
     await waitFor(() => ui(`!!document.querySelector(${JSON.stringify(launch)})`), "Quick chat is unavailable")
     await click(launch)
-    const composer = `${quickChat} textarea`
+    const composer = `${quickChat} [role=textbox]`
     await waitFor(() => ui(`!!document.querySelector(${JSON.stringify(composer)})`), "Quick chat composer did not open")
     await rpc("fill", { window: "main", selector: composer, value: "Show the three link samples" })
     await click(`${quickChat} [aria-label="发送"]`)

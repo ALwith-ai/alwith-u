@@ -69,7 +69,7 @@ describe("browser quick chat", () => {
   test("the reused composer sends a plain message without page context", async () => {
     await rpc("fill", {
       window: "main",
-      selector: "[data-browser-quick-chat] textarea",
+      selector: "[data-browser-quick-chat] [role=textbox]",
       value: "只发送这句话"
     })
     await waitFor(
