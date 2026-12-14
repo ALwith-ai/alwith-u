@@ -68,7 +68,7 @@ specta-typescript = "0.0.16"
 tauri-specta = { version = "2.0.0-rc.30", default-features = false, features = ["derive", "typescript"] }
 tauri-runtime-cef = { version = "3.0.0-alpha.8", features = ["unstable"], optional = true }
 tauri-runtime-wry = { version = "3.0.0-alpha.7", features = ["unstable"], optional = true }
-tauri-plugin-dialog = "3.0.0-alpha.4"
+tauri-plugin-dialog = { version = "3.0.0-alpha.4", default-features = false, features = ["xdg-portal"] }
 tauri-plugin-clipboard-manager = "3.0.0-alpha.3"
 tauri-plugin-global-shortcut = "3.0.0-alpha.3"
 tauri-plugin-log = "3.0.0-alpha.3"
@@ -116,11 +116,9 @@ raw-window-handle = "0.6"
 # Exclude third-party adaptation snapshots from our workspace to avoid formatting them; the root package joins automatically.
 [workspace]
 resolver = "3"
-exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/tauri-plugin-single-instance", "patches/tauri-plugin-dialog"]
+exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/tauri-plugin-single-instance"]
 
 [patch.crates-io]
-# rfd 0.18, which Tauri 3.0.0-alpha.7 needs; see patches/tauri-plugin-dialog/PATCH.md.
-tauri-plugin-dialog = { path = "patches/tauri-plugin-dialog" }
 # A window that embeds further webviews keeps its WebviewWindow; see patches/tauri/PATCH.md.
 tauri = { path = "patches/tauri" }
 # The CEF runtime with embedded browser guests, and the bindings generated from the CEF build it needs,
