@@ -225,7 +225,9 @@ test("a superseded directory failure cannot interrupt the current project", asyn
   await screen.findByRole("treeitem", { name: "one.txt" })
   authorize = (path) => (path === "/missing" ? pending.promise : Promise.resolve(path))
   view.rerender(<Surface cwd="/missing" />)
-  await waitFor(() => expect(native.invoke).toHaveBeenCalledWith(`${FS}workspace_open`, { path: "/missing" }, undefined))
+  await waitFor(() =>
+    expect(native.invoke).toHaveBeenCalledWith(`${FS}workspace_open`, { path: "/missing" }, undefined)
+  )
   view.rerender(<Surface cwd="/b" />)
   await screen.findByRole("treeitem", { name: "two.txt" })
   await act(async () => {
@@ -348,11 +350,11 @@ test.each(["deleted", "directory", "during-read", "missing-outside-parent"])(
       })
     )
     if (mode === "missing-outside-parent") {
-      authorize = async (path) => {
-        if (path === "/tmp/question-lifecycle")
-          throw { code: "notFound", message: "No such file or directory (os error 2)" }
-        return path
-      }
+      const missing = vi.fn<() => Promise<string>>().mockRejectedValue({
+        code: "notFound",
+        message: "No such file or directory (os error 2)"
+      })
+      authorize = (path) => (path === "/tmp/question-lifecycle" ? missing() : Promise.resolve(path))
     } else if (mode === "during-read") {
       const read = adapter.readFile.bind(adapter)
       vi.spyOn(adapter, "readFile").mockImplementation(async (path) => {
@@ -1000,7 +1002,9 @@ test.each([String.raw`\\?\C:\projects\alwith-u`, String.raw`\\?\UNC\server\share
     await waitFor(() =>
       expect(native.invoke).toHaveBeenCalledWith(
         `${FS}workspace_read_directory`,
-        expect.objectContaining({ root, path: normalizedRoot }), undefined)
+        expect.objectContaining({ root, path: normalizedRoot }),
+        undefined
+      )
     )
     await waitFor(() =>
       expect(screen.getByRole("treeitem", { name: /folder/ })).toHaveAttribute("aria-selected", "true")
@@ -1596,7 +1600,9 @@ test("unmount releases a watch that finishes after workspace creation is cancell
   await waitFor(() =>
     expect(native.invoke).toHaveBeenCalledWith(
       `${FS}workspace_watch`,
-      expect.objectContaining({ root: "/a", enabled: true }), undefined)
+      expect.objectContaining({ root: "/a", enabled: true }),
+      undefined
+    )
   )
   view.unmount()
   await act(async () => {
@@ -1606,7 +1612,9 @@ test("unmount releases a watch that finishes after workspace creation is cancell
   await waitFor(() =>
     expect(native.invoke).toHaveBeenCalledWith(
       `${FS}workspace_watch`,
-      expect.objectContaining({ root: "/a", enabled: false }), undefined)
+      expect.objectContaining({ root: "/a", enabled: false }),
+      undefined
+    )
   )
   expect(localStorage.getItem("workspace:/a")).toBeNull()
   expect(native.invoke.mock.calls.filter(([command]) => command === "workspace_dirty")).toHaveLength(0)
@@ -1862,6 +1870,68 @@ test("choosing an open simulator from the browser returns to it instead of closi
     view.rerender(surface("preview"))
     fireEvent.click(screen.getByRole("button", { name: "Show simulator" }))
     expect(screen.getByTestId("workspace-pane")).toHaveTextContent("files")
+    view.unmount()
+  } finally {
+    slot.remove()
+  }
+})
+
+test("switching projects updates the open file pane without leaving chat", async () => {
+  const navigate = vi.fn()
+  const show = vi.fn()
+  const slot = document.createElement("div")
+  document.body.append(slot)
+  const context = canvasContext({ navigate })
+  const surface = (cwd: string, request: number) => (
+    <Unified canvas={context} slot={slot} show={show}>
+      <Surface cwd={cwd} chatRevealRequest={request} />
+    </Unified>
+  )
+  try {
+    const view = render(surface("/a", 0))
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    await screen.findByRole("treeitem", { name: "one.txt" })
+    expect(navigate).toHaveBeenCalledWith("preview")
+    navigate.mockClear()
+    show.mockClear()
+    const pending = Promise.withResolvers<string>()
+    authorize = () => pending.promise
+    view.rerender(surface("/b", 1))
+    expect(screen.queryByRole("treeitem", { name: "one.txt" })).toBeNull()
+    pending.resolve("/b")
+    await screen.findByRole("treeitem", { name: "two.txt" })
+    expect(navigate).toHaveBeenCalledExactlyOnceWith("chat")
+    expect(show).not.toHaveBeenCalled()
+    view.unmount()
+  } finally {
+    slot.remove()
+  }
+})
+
+test("a file pane separated by dragging restores the split without maximizing first", async () => {
+  const slot = document.createElement("div")
+  document.body.append(slot)
+  const restore = vi.fn()
+  const context = canvasContext()
+  const surface = () => (
+    <Unified canvas={{ ...context }} slot={slot}>
+      <Surface cwd="/a" />
+    </Unified>
+  )
+  try {
+    const view = render(surface())
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    await screen.findByRole("button", { name: "Maximize" })
+    vi.mocked(context.navigate).mockClear()
+    context.restoreSplit = new Map([["preview", restore]])
+    view.rerender(surface())
+    expect(context.navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Restore", pressed: true }))
+    expect(restore).toHaveBeenCalledOnce()
+    expect(context.navigate).toHaveBeenCalledExactlyOnceWith("chat")
+    context.restoreSplit = new Map()
+    view.rerender(surface())
+    expect(screen.getByRole("button", { name: "Maximize", pressed: false })).toBeInTheDocument()
     view.unmount()
   } finally {
     slot.remove()

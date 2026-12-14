@@ -877,7 +877,12 @@ export function FileWorkspace({
         if (!cancelled && generation === requestGeneration.current) setWorkspace(value)
       })
       .catch((error: unknown) => {
-        if (!cancelled && generation === requestGeneration.current) report(error)
+        if (cancelled || generation !== requestGeneration.current) return
+        if (pane === "files") {
+          setVisible(false)
+          setViewMode(false)
+        }
+        report(error)
       })
     return () => {
       cancelled = true
@@ -1214,7 +1219,7 @@ export function FileWorkspace({
     retry: t("workspace.retry")
   }
   // The board belongs to the project; the other panes belong to a conversation.
-  const paneReady = pane === "files" ? workspace !== null : pane === "board" ? cwd !== null : paneSessionId !== null
+  const paneVisible = visible && (pane === "files" || (pane === "board" ? cwd !== null : paneSessionId !== null))
   return (
     <WorkspaceContext.Provider value={context}>
       {headerTarget !== null &&
@@ -1243,8 +1248,8 @@ export function FileWorkspace({
         )}
       <WorkspacePanels
         controlsRef={panelControls}
-        visible={visible && paneReady}
-        maximized={visible && paneReady && viewMode}
+        visible={paneVisible}
+        maximized={paneVisible && viewMode}
         onMaximizedChange={setViewMode}
         chat={children}
         previewKey={JSON.stringify([
