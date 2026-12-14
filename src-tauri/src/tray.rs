@@ -39,8 +39,7 @@ pub fn initialize(app: &tauri::AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let icon = app.default_window_icon().expect("application icon is configured").clone();
     TrayIconBuilder::with_id("main")
-        .icon(icon)
-        .icon_as_template(cfg!(target_os = "macos"))
+        .icon_templated(icon)
         .tooltip("ALwith U")
         .menu(&menu)
         // Match Desktop: clicking the status icon exposes all three actions.

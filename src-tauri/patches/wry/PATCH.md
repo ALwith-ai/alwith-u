@@ -1,7 +1,7 @@
 # WebKit custom-protocol response patch
 
-Base: the published `wry` 0.57.2 crate, SHA-256
-`a490119196d02a51d0871df7b9119a1f3e46d75b7e90053a801454d5c6b3491c`.
+Base: the published `wry` 0.58.2 crate, SHA-256
+`a9fadb3ce0a4ec6f7acddf364af8bbf14f5a1e532e5d5eed3b8141cdd3b3a774`.
 The compiled sources, manifests, build script, examples, README and license
 notices are retained. Registry metadata and the upstream development lockfile
 are omitted; the application owns dependency resolution.
@@ -118,3 +118,22 @@ Verified in this session: `cargo check --locked`, `cargo tree --locked -i wry`
 (PASS). The release build prints two unused-item warnings that the published
 0.57.2 sources carry as well. No file drop was exercised in the running
 application.
+
+## Rebase onto 0.58.2 — 2026-12-14
+
+The snapshot moved from 0.57.2 to 0.58.2, which Tauri 3.0.0-alpha.7 requires, by a
+three-way merge of each locally changed file. PR #1856 was closed on 2026-12-13 and
+[PR #1988](https://github.com/tauri-apps/wry/pull/1988), a different fix for the same
+crash, was merged the same day; 0.58.2 predates it, so the patch stays until a release
+contains #1988.
+
+One conflict, in `url_scheme_handler.rs`: 0.58.2 removes a task's key through a
+`TaskKeyGuard` that owns a retained webview. The guard now travels inside the
+main-thread-bound response context in place of the separately retained webview, so
+an abandoned responder still removes its key, and releases the webview, on the main
+thread.
+
+Verified: `cargo check --features dev-backends`, `cargo tree -i wry` (0.58.2 from this
+path) and `cargo test --features dev-backends --lib dropped_file_url` (3 passed). The
+`wry_protocol_regression` example named under Verification is no longer in the
+application, so the response path was not exercised natively in this rebase.

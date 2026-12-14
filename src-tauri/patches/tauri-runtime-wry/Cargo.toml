@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95"
 name = "tauri-runtime-wry"
-version = "3.0.0-alpha.6"
+version = "3.0.0-alpha.7"
 authors = ["Tauri Programme within The Commons Conservancy"]
 build = "build.rs"
 exclude = [
@@ -75,20 +75,20 @@ version = "0.4.21"
 version = "0.6"
 
 [dependencies.tao]
-version = "0.37.0"
+version = "0.38"
 features = ["rwh_06"]
 default-features = false
 
 [dependencies.tauri]
-version = "3.0.0-alpha.6"
+version = "3.0.0-alpha.7"
 features = ["gtk3"]
 default-features = false
 
 [dependencies.tauri-runtime]
-version = "~3.0.0-alpha.5"
+version = "~3.0.0-alpha.6"
 
 [dependencies.tauri-utils]
-version = "~3.0.0-alpha.4"
+version = "~3.0.0-alpha.5"
 
 [dependencies.tracing]
 version = "0.1"
@@ -98,7 +98,7 @@ optional = true
 version = "2"
 
 [dependencies.wry]
-version = "0.57.0"
+version = "0.58.2"
 features = [
     "os-webview",
     "linux-body",
@@ -106,14 +106,14 @@ features = [
 default-features = false
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies.gtk]
-version = "0.18"
+version = "0.19"
 features = ["v3_24"]
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies.percent-encoding]
 version = "2"
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies.webkit2gtk]
-version = "=2.0"
+version = "3"
 features = ["v2_40"]
 
 [target.'cfg(target_os = "android")'.dependencies.jni]
@@ -142,13 +142,6 @@ features = [
 [target.'cfg(target_vendor = "apple")'.dependencies.objc2]
 version = "0.6"
 
-[target."cfg(windows)".dependencies.once_cell]
-version = "1.20"
-
-[target."cfg(windows)".dependencies.softbuffer]
-version = "0.4"
-default-features = false
-
 [target."cfg(windows)".dependencies.webview2-com]
 version = "0.39"
 
@@ -159,6 +152,9 @@ features = [
     "Win32_Graphics_Dwm",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+[lints.cargo]
+unused_dependencies = "deny"
 
 [lints.clippy]
 assigning_clones = "warn"

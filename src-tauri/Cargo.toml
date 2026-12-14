@@ -16,7 +16,7 @@ path = "src/__tests__/panel_effects_contract.rs"
 harness = false
 
 [build-dependencies]
-tauri-build = { version = "3.0.0-alpha.4", features = [] }
+tauri-build = { version = "3.0.0-alpha.5", features = [] }
 
 [features]
 default = ["experimental-cef"]
@@ -62,11 +62,11 @@ serde_json = "1"
 # The app alone selects rustls with aws-lc-rs; libraries and Tauri plugins inherit it through feature unification.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 # Tauri 3 keeps its runtime in a separate crate; alpha.4 provides transparency without a private-API feature.
-tauri = { version = "3.0.0-alpha.6", features = ["protocol-asset", "specta", "tray-icon"] }
+tauri = { version = "3.0.0-alpha.7", features = ["protocol-asset", "specta", "tray-icon"] }
 specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 tauri3-specta = "0.1.0-alpha.6"
-tauri-runtime-cef = { version = "3.0.0-alpha.7", features = ["unstable"], optional = true }
-tauri-runtime-wry = { version = "3.0.0-alpha.6", features = ["unstable"], optional = true }
+tauri-runtime-cef = { version = "3.0.0-alpha.8", features = ["unstable"], optional = true }
+tauri-runtime-wry = { version = "3.0.0-alpha.7", features = ["unstable"], optional = true }
 tauri-plugin-dialog = "3.0.0-alpha.4"
 tauri-plugin-clipboard-manager = "3.0.0-alpha.3"
 tauri-plugin-global-shortcut = "3.0.0-alpha.3"
@@ -115,9 +115,11 @@ raw-window-handle = "0.6"
 # Exclude third-party adaptation snapshots from our workspace to avoid formatting them; the root package joins automatically.
 [workspace]
 resolver = "3"
-exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/tauri-plugin-single-instance"]
+exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/tauri-plugin-single-instance", "patches/tauri-plugin-dialog"]
 
 [patch.crates-io]
+# rfd 0.18, which Tauri 3.0.0-alpha.7 needs; see patches/tauri-plugin-dialog/PATCH.md.
+tauri-plugin-dialog = { path = "patches/tauri-plugin-dialog" }
 # A window that embeds further webviews keeps its WebviewWindow; see patches/tauri/PATCH.md.
 tauri = { path = "patches/tauri" }
 # The CEF runtime with embedded browser guests, and the bindings generated from the CEF build it needs,

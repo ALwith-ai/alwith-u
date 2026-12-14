@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.95"
 name = "tauri"
-version = "3.0.0-alpha.6"
+version = "3.0.0-alpha.7"
 authors = ["Tauri Programme within The Commons Conservancy"]
 build = "build.rs"
 links = "Tauri"
@@ -62,11 +62,6 @@ targets = [
     "x86_64-apple-ios",
 ]
 
-[package.metadata.cargo-udeps.ignore]
-normal = ["reqwest"]
-build = ["tauri-build"]
-development = ["quickcheck_macros"]
-
 [features]
 common-controls-v6 = [
     "tray-icon?/muda-common-controls-v6",
@@ -82,7 +77,6 @@ custom-protocol = ["tauri-macros/custom-protocol"]
 default = [
     "compression",
     "common-controls-v6",
-    "dynamic-acl",
 ]
 devtools = ["tauri-runtime/devtools"]
 dynamic-acl = []
@@ -102,10 +96,7 @@ isolation = [
     "uuid",
 ]
 linux-libappindicator = ["tray-icon?/libappindicator"]
-linux-libxdo = [
-    "tray-icon?/muda-libxdo",
-    "muda/libxdo",
-]
+linux-libxdo = []
 native-tls = ["reqwest/native-tls"]
 native-tls-vendored = ["reqwest/native-tls-vendored"]
 process-relaunch-dangerous-allow-symlink-macos = ["tauri-utils/process-relaunch-dangerous-allow-symlink-macos"]
@@ -125,9 +116,13 @@ tray-icon = [
     "tray-icon?/ksni",
 ]
 unstable = []
+url-pattern = [
+    "tauri-utils/url-pattern",
+    "tauri-macros/url-pattern",
+]
 webview-data-url = [
     "data-url",
-    "tauri-utils/html-manipulation-2",
+    "tauri-utils/html-manipulation",
 ]
 
 [lib]
@@ -163,9 +158,6 @@ version = "0.3"
 
 [dependencies.glob]
 version = "0.3"
-
-[dependencies.heck]
-version = "0.5"
 
 [dependencies.http]
 version = "1"
@@ -234,13 +226,13 @@ optional = true
 default-features = false
 
 [dependencies.tauri-macros]
-version = "~3.0.0-alpha.4"
-
-[dependencies.tauri-runtime]
 version = "~3.0.0-alpha.5"
 
+[dependencies.tauri-runtime]
+version = "~3.0.0-alpha.6"
+
 [dependencies.tauri-utils]
-version = "~3.0.0-alpha.4"
+version = "~3.0.0-alpha.5"
 features = ["resources"]
 
 [dependencies.thiserror]
@@ -300,13 +292,9 @@ version = "0.3"
 [build-dependencies.heck]
 version = "0.5"
 
-[build-dependencies.tauri-build]
-version = "3.0.0-alpha.4"
-default-features = false
-
 [build-dependencies.tauri-utils]
-version = "~3.0.0-alpha.4"
-features = ["build-2"]
+version = "~3.0.0-alpha.5"
+features = ["build"]
 
 [target.'cfg(all(target_vendor = "apple", not(target_os = "macos")))'.dependencies.libc]
 version = "0.2"
@@ -323,8 +311,11 @@ default-features = false
 [target.'cfg(all(target_vendor = "apple", not(target_os = "macos")))'.dependencies.swift-rs]
 version = "1.0.9"
 
+[target.'cfg(any(target_os = "android", all(target_vendor = "apple", not(target_os = "macos"))))'.dependencies.heck]
+version = "0.5"
+
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies.gtk]
-version = "0.18"
+version = "0.19"
 features = ["v3_24"]
 optional = true
 
@@ -334,14 +325,18 @@ optional = true
 package = "gtk4"
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "windows", target_os = "macos"))'.dependencies.muda]
-version = "0.20"
+version = "0.22"
 features = ["serde"]
 default-features = false
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "windows", target_os = "macos"))'.dependencies.tray-icon]
-version = "0.25"
+version = "0.27"
 features = ["serde"]
 optional = true
+default-features = false
+
+[target."cfg(false)".build-dependencies.tauri-build]
+version = "3.0.0-alpha.5"
 default-features = false
 
 [target.'cfg(target_os = "android")'.dependencies.jni]
@@ -378,16 +373,6 @@ features = [
 ]
 default-features = false
 
-[target.'cfg(target_os = "macos")'.dependencies.objc2-web-kit]
-version = "0.3.2"
-features = [
-    "objc2-app-kit",
-    "WKWebView",
-    "WKWebViewConfiguration",
-    "WKUserContentController",
-]
-default-features = false
-
 [target.'cfg(target_os = "macos")'.dependencies.plist]
 version = "1"
 
@@ -396,10 +381,6 @@ version = "0.8.1"
 
 [target.'cfg(target_vendor = "apple")'.dependencies.objc2]
 version = "0.6"
-
-[target."cfg(windows)".dependencies.webview2-com]
-version = "0.39"
-optional = true
 
 [target."cfg(windows)".dependencies.window-vibrancy]
 version = "0.8.1"
@@ -413,6 +394,9 @@ features = [
     "Win32_System_LibraryLoader",
     "Win32_Graphics_Gdi",
 ]
+
+[lints.cargo]
+unused_dependencies = "deny"
 
 [lints.clippy]
 assigning_clones = "warn"

@@ -1,7 +1,7 @@
 # Primary webview identity patch
 
-Base: the published `tauri` 3.0.0-alpha.6 crate, SHA-256
-`4b0cad7bd420aa41bdf7beab9a95e02d83c4cab1cb6f7b94fe4fd1e0c605feaa`.
+Base: the published `tauri` 3.0.0-alpha.7 crate, SHA-256
+`a4104989823da7b2b452b7f12d5e0d538c21290c44696b534423fd1ecc3a9b51`.
 The compiled sources, manifest, build script, permissions, mobile sources, README
 and license notices are retained. Registry metadata and the upstream development
 lockfile are omitted; the application owns dependency resolution.
@@ -19,3 +19,12 @@ recognises injected command arguments itself.
 
 Removal: when upstream takes the same change on its `v3` line and publishes it,
 drop this directory and its `[patch.crates-io]` entry.
+
+## Rebase onto 3.0.0-alpha.7 — 2026-12-14
+
+The snapshot moved from 3.0.0-alpha.6 by a three-way merge of each locally changed
+file, with no conflicts. Upstream rewrote the `std::sync` import in `src/app.rs`;
+the `atomic` module the close-request change needs was added back by hand.
+
+Verified: `cargo check --features dev-backends` and `cargo test --features dev-backends`
+(318 passed, 1 ignored) from `src-tauri`. The application was not launched.
