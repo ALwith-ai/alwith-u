@@ -60,7 +60,7 @@
     "@alwith/module-mobile": "^0.6.4",
     "@alwith/module-store": "^0.6.1",
     "@alwith/module-tabs": "^0.6.1",
-    "@alwith/module-terminal": "^0.6.2",
+    "@alwith/module-terminal": "^0.6.4",
     "@alwith/module-voice": "^0.6.4",
     "@alwith/native-enterprise": "^0.6.5",
     "@alwith/native-kit": "^0.5.2",
