@@ -231,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-enterprise"
-version = "0.6.8"
+version = "0.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "480f7d7c0a73a9a1810383cf1ad929c2cc5a63ed18b5fd57d974ca2cb674ccb9"
+checksum = "26c86976f2662d611b471ad29a0cf2cc0cdc80091d824314e7edcc5ad80eaaae"
 dependencies = [
  "alwith-native-client",
  "serde",

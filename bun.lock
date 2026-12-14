@@ -15,7 +15,7 @@
         "@alwith/module-device": "^0.6.11",
         "@alwith/module-drive": "^0.6.18",
         "@alwith/module-editor": "^0.6.11",
-        "@alwith/module-enterprise": "^0.6.8",
+        "@alwith/module-enterprise": "^0.6.9",
         "@alwith/module-extension": "^0.6.2",
         "@alwith/module-file-tree": "^0.6.5",
         "@alwith/module-fs": "^0.6.10",
@@ -165,7 +165,7 @@
 
     "@alwith/module-editor": ["@alwith/module-editor@0.6.11", "", { "dependencies": { "@alwith/module-fs": "^0.6.7", "@alwith/module-tabs": "^0.6.0", "@base-ui/react": "^1.9.0" }, "peerDependencies": { "@alwith/module-chat": "^0.6.0", "@milkdown/core": "^7.22.2", "@milkdown/plugin-history": "^7.22.2", "@milkdown/plugin-math": "^7.5.9", "@milkdown/preset-commonmark": "^7.22.2", "@milkdown/preset-gfm": "^7.22.2", "@milkdown/prose": "^7.22.2", "@milkdown/utils": "^7.22.2", "@nyssance/shadcn": "^4.24.2", "@tauri-apps/api": "^3.0.0-alpha.3", "audiomotion-analyzer": "^4.5.4", "docx-preview": "^0.4.1", "dompurify": "^3.4.17", "katex": "^0.19.1", "lucide-react": "^1.61.0", "monaco-editor": "^0.58.0", "pdfjs-dist": "^6.4.299", "react": "^19.3.1", "react-dom": "^19.3.1", "react-player": "^3.4.0", "shiki": "^4.5.0", "utif": "^3.1.0", "x-data-spreadsheet": "^1.1.9", "xlsx": "^0.20.3" }, "optionalPeers": ["@alwith/module-chat", "@milkdown/core", "@milkdown/plugin-history", "@milkdown/plugin-math", "@milkdown/preset-commonmark", "@milkdown/preset-gfm", "@milkdown/prose", "@milkdown/utils", "audiomotion-analyzer", "docx-preview", "dompurify", "katex", "monaco-editor", "pdfjs-dist", "react-player", "shiki", "utif", "x-data-spreadsheet", "xlsx"] }, "sha512-Rlu7U7hmY0OCMnyTc+FHFSXtjoNrYul4W35eJWIudn1uxEQSfsVKdfsXE12zpuRcD8VVEJ/wzsEc+icGOAkDow=="],
 
-    "@alwith/module-enterprise": ["@alwith/module-enterprise@0.6.8", "", {}, "sha512-n7UOLpUPh3xBQ2PPEKXsi/ucXTfgpX+Smq+rQELj3o3XZwnjaYPiVJAnaeW8kpwuk3M9G1BdPTFRrA5rdlMRIw=="],
+    "@alwith/module-enterprise": ["@alwith/module-enterprise@0.6.9", "", {}, "sha512-fyK6Q+zira87hDimK17w7dwy04ylckj9p58eqpjwcM/of0j2eJ+K8FxKsgb7ivMXH6oF2LK8aHDdTj1Gub10+A=="],
 
     "@alwith/module-extension": ["@alwith/module-extension@0.6.2", "", { "dependencies": { "@babel/parser": "^8.1.7", "@base-ui/react": "^1.9.0", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "effect": "^4.2.1", "lucide-react": "^1.91.0", "semver": "^7.8.6" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "@tauri-apps/plugin-http": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api", "@tauri-apps/plugin-http", "react", "react-dom"] }, "sha512-GoO7eWGVS3FpKJ6IVfYaKkO2clqeA3GhFm0ErcxexYV0n9+juYT0lg0il5acmWmeIVyOQOmvlyNwxb2eynFnjg=="],
 

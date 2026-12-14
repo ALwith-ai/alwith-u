@@ -28,7 +28,7 @@ hasgard-testing = []
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "ws"] }
-alwith-enterprise = "0.6.8"
+alwith-enterprise = "0.6.9"
 alwith-editor = "0.6"
 alwith-desktop-shell = "0.6"
 keepawake = "0.6"

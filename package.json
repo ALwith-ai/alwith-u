@@ -50,7 +50,7 @@
     "@alwith/module-device": "^0.6.11",
     "@alwith/module-drive": "^0.6.18",
     "@alwith/module-editor": "^0.6.11",
-    "@alwith/module-enterprise": "^0.6.8",
+    "@alwith/module-enterprise": "^0.6.9",
     "@alwith/module-extension": "^0.6.2",
     "@alwith/module-file-tree": "^0.6.5",
     "@alwith/module-fs": "^0.6.10",
