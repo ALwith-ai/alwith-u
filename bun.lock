@@ -58,7 +58,7 @@
         "audiomotion-analyzer": "^4.5.4",
         "cmdk": "^1.1.1",
         "cn": "^0.5.2",
-        "create-alwith": "^0.6.6",
+        "create-alwith": "https://registry.npmjs.org/create-alwith/-/create-alwith-0.6.6.tgz",
         "date-fns": "^4.4.0",
         "diff2html": "^3.8.16",
         "docx-preview": "^0.4.1",
@@ -1119,7 +1119,7 @@
 
     "country-flag-icons": ["country-flag-icons@1.6.20", "https://registry.npmmirror.com/country-flag-icons/-/country-flag-icons-1.6.20.tgz", {}, "sha512-py8JiEKzjhYw6HPJ0L7SxLgCYim36UPRTZX43/kqGueUCZLSvnrqAiwW8HtQibur7mdkFQUkjOgdK+o/9FBtaw=="],
 
-    "create-alwith": ["create-alwith@0.6.6", "", { "dependencies": { "@alwith/module-desktop-shell": "^0.6.20" }, "bin": { "create-alwith": "src/cli.ts" } }, "sha512-mHBw8zqDPhKqPbnVtorsHbeG/VP+nYX/cReDsFOnUkHgrWPb5CFu4nGqy+fOL9s6m2beO748/kbBj4mDDDnmQw=="],
+    "create-alwith": ["create-alwith@https://registry.npmjs.org/create-alwith/-/create-alwith-0.6.6.tgz", { "dependencies": { "@alwith/module-desktop-shell": "^0.6.20" }, "bin": { "create-alwith": "src/cli.ts" } }, "sha512-mHBw8zqDPhKqPbnVtorsHbeG/VP+nYX/cReDsFOnUkHgrWPb5CFu4nGqy+fOL9s6m2beO748/kbBj4mDDDnmQw=="],
 
     "crelt": ["crelt@1.0.7", "https://registry.npmmirror.com/crelt/-/crelt-1.0.7.tgz", {}, "sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA=="],
 
