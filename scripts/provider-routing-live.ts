@@ -75,12 +75,10 @@ async function configure() {
         name: "DeepSeek",
         mode: "catalog",
         bearerToken: key,
-        config: {
-          model_catalog_json: resolve(
-            import.meta.dirname,
-            "../node_modules/@alwith/module-chat/assets/catalogs/deepseek/models.json"
-          )
-        }
+        modelCatalog: resolve(
+          import.meta.dirname,
+          "../node_modules/@alwith/module-chat/assets/catalogs/deepseek/models.json"
+        )
       },
       alwith: { models: [{ id: "deepseek-flash", label: "DeepSeek" }] }
     }

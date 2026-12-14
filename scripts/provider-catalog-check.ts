@@ -88,21 +88,32 @@ await Bun.write(
 const gateway = (provider: string, model = "deepseek-flash") => `gateway:${provider}:${model}`
 async function reply(id: string, label: string) {
   const previous = client.session(id).items.length
+  const sent = requests.length
   await client.prompt(id, [{ type: "text", text: "Reply with PROVIDER_OK" }])
   const deadline = Date.now() + 20_000
-  while (client.session(id).state !== "idle" || client.session(id).items.length === previous) {
+  // The session is idle before the turn starts as well as after it; only this turn's own answer ends the wait.
+  const answered = () =>
+    client
+      .session(id)
+      .items.slice(previous)
+      .some((item) => item.kind === "assistant" && textOf(item.content).includes("PROVIDER_OK"))
+  while (client.session(id).state !== "idle" || !answered()) {
+    if (client.session(id).state === "idle" && client.session(id).lastStopReason === "error" && requests.length > sent)
+      throw new Error(`${label}: ${JSON.stringify(client.session(id).error)}`)
     if (Date.now() > deadline) throw new Error(`${label}: timed out`)
     await Bun.sleep(20)
   }
   if (client.session(id).lastStopReason !== "end_turn")
     throw new Error(`${label}: ${JSON.stringify(client.session(id).error)}`)
-  if (
-    !client.session(id).items.some((item) => item.kind === "assistant" && textOf(item.content).includes("PROVIDER_OK"))
-  )
-    throw new Error(`${label}: missing provider output`)
-  console.log(
-    `PASS ${label}: ${JSON.stringify({ request: requests.at(-1), selected: client.session(id).configOptions.find((option) => option.category === "model")?.currentValue })}`
-  )
+  // Codex also sends requests of its own between turns, so the turn is the request of the selected model.
+  const selected = String(client.session(id).configOptions.find((option) => option.category === "model")?.currentValue)
+  const [, connection, model] = selected.split(":")
+  const request = requests
+    .slice(sent)
+    .find((entry) => entry.path === `/${connection}/responses` && entry.model === decodeURIComponent(model ?? ""))
+  if (request === undefined)
+    throw new Error(`${label}: no request reached ${selected}: ${JSON.stringify(requests.slice(sent))}`)
+  console.log(`PASS ${label}: ${JSON.stringify({ request, selected })}`)
 }
 try {
   await client.connect()
@@ -117,7 +128,7 @@ try {
           name: id,
           mode: "catalog",
           bearerToken: "local-fixture",
-          config: { model_catalog_json: catalog }
+          modelCatalog: catalog
         },
         alwith: {
           models: [
@@ -190,7 +201,7 @@ try {
           name: "two",
           mode: "catalog",
           bearerToken: "local-fixture",
-          config: { model_catalog_json: catalog, web_search: "disabled" }
+          modelCatalog: catalog
         },
         alwith: { models: [{ id: "deepseek-flash", label: "DeepSeek", description: null }] }
       }

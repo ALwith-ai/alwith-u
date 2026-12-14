@@ -152,10 +152,7 @@ try {
             name: provider.name,
             mode: "catalog",
             bearerToken: provider.apiKey,
-            config: {
-              model_reasoning_summary: "none",
-              model_catalog_json: resolve("node_modules/@alwith/module-chat/assets/catalogs/custom/models.json")
-            }
+            modelCatalog: resolve("node_modules/@alwith/module-chat/assets/catalogs/custom/models.json")
           },
           alwith: {
             models: provider.models.map((model) => ({
