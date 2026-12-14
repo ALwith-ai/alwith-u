@@ -1,6 +1,6 @@
 //! A browser-shaped CDP connection exposing exactly one native guest.
 //! Root target discovery is virtualized; page and child-session traffic is native CDP.
-use crate::browser_ai::BrowserAi;
+use crate::browser_ai::{BrowserAi, GuestAgent, GuestTarget};
 use axum::{
     extract::{
         Path, State, WebSocketUpgrade,
@@ -163,6 +163,13 @@ fn page_method(method: &str, params: &Value) -> Result<(), String> {
     }
     Ok(())
 }
+pub(crate) async fn restore_viewport(agent: &GuestAgent, view: &GuestTarget) {
+    if let Ok(id) = allocate_devtools_message_id() {
+        let command = json!({"id":id,"method":"Emulation.clearDeviceMetricsOverride","params":{}});
+        let _ = agent.send(view, command.to_string().as_bytes()).await;
+    }
+}
+
 async fn serve(mut socket: WebSocket, app: &tauri::AppHandle, label: &str, token: &str) {
     let Some(agent) = app.state::<BrowserAi>().guests.lock().unwrap().get(label).cloned() else { return };
     let Some(view) = agent.view(app, label) else { return };
@@ -281,6 +288,7 @@ async fn serve(mut socket: WebSocket, app: &tauri::AppHandle, label: &str, token
             }
         }
     }
+    restore_viewport(&agent, &view).await;
     let _ = socket.send(Message::Close(None)).await;
 }
 #[cfg(test)]

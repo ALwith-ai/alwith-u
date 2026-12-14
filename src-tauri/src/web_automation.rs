@@ -150,6 +150,14 @@ impl Executor {
                 }
             }
         }
+        for label in targets {
+            let agent = state.guests.lock().unwrap().get(label).cloned();
+            if let Some(agent) = agent
+                && let Some(view) = agent.view(app, label)
+            {
+                crate::browser_protocol::restore_viewport(&agent, &view).await;
+            }
+        }
         let removed = {
             let mut controls = state.controls.lock().unwrap();
             let count = controls.len();

@@ -7,7 +7,7 @@ import { join } from "node:path"
 
 import { startTestRuntime } from "@alwith/api/node"
 import { CodexClient, defineApplicationTool } from "@alwith/module-chat/client"
-import { afterAll, beforeAll, describe, test } from "vitest"
+import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { staged, stagedCodexEngine } from "../../scripts/lib/runtime"
 import { tools } from "../../src/features/web-automation/definitions.mjs"
@@ -39,6 +39,12 @@ describe("browser application tools", () => {
       body: JSON.stringify(body)
     })
   const tool = (name: string, args: unknown) => ipc("web_automation_execute", { sessionId, name, args })
+  const viewport = async () =>
+    (await tool("browser_evaluate", { target: guest!.label, expression: "[innerWidth, innerHeight]" })).result
+  const sizeSurface = (width: number, height: number) =>
+    ui(
+      `Object.assign(document.querySelector('#browser-cdp-fixture').style, {width:'${width}px',height:'${height}px'}), true`
+    )
 
   beforeAll(async () => {
     await requireBrowserFixture()
@@ -241,6 +247,14 @@ const reach = (port) => new Promise((done) => {
       assert.ok((await stat(join(cwd, "shot-390.png"))).size > 1000)
       assert.ok((await stat(join(cwd, "shot-1280.png"))).size > 1000)
 
+      await expect.poll(viewport, { timeout: 5000 }).toEqual([600, 240])
+      try {
+        await sizeSurface(705, 460)
+        await expect.poll(viewport, { timeout: 5000 }).toEqual([705, 460])
+      } finally {
+        await sizeSurface(600, 240)
+      }
+
       const module = await run({
         code: `import { chromium } from "playwright-core"
 const page = await (await chromium.launch()).newPage()
@@ -254,16 +268,34 @@ process.exit(0)`
 
       await writeFile(
         join(cwd, "forever.cjs"),
-        `require("playwright").chromium.launch().then(() => setInterval(() => {}, 1000))`
+        `require("playwright").chromium.launch().then(async browser => {
+          const page = await browser.newPage({ viewport: { width: 390, height: 850 } })
+          console.log(await page.evaluate(() => innerWidth))
+          setInterval(() => {}, 1000)
+        })`
       )
       const stuck = await run({ script: join(cwd, "forever.cjs"), timeoutMs: 3000 })
       assert.deepEqual({ ok: stuck.ok, stopped: stuck.stopped }, { ok: false, stopped: "timed out" })
+      assert.equal(stuck.stdout.trim(), "390")
+      await expect.poll(viewport, { timeout: 5000 }).toEqual([600, 240])
       // The tab is the application's again once a script ends.
       assert.ok((await tool("browser_read_page", { target: guest!.label })).text.includes(nonce))
     } finally {
       await rm(outside, { force: true })
       await rm(directory, { recursive: true, force: true })
     }
+  })
+
+  test("handing back a connected tab restores the surface viewport", async () => {
+    const target = guest!.label
+    await tool("browser_cdp", {
+      target,
+      method: "Emulation.setDeviceMetricsOverride",
+      params: { width: 1666, height: 869, deviceScaleFactor: 0, mobile: false }
+    })
+    await expect.poll(viewport, { timeout: 5000 }).toEqual([1666, 869])
+    await tool("browser_release", { target })
+    await expect.poll(viewport, { timeout: 5000 }).toEqual([600, 240])
   })
 
   test("a revoked credential is refused", async () => {
