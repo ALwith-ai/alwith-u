@@ -4,6 +4,8 @@ import { CodexMarkdownRenderer, type MarkdownHost } from "@alwith/module-chat/ma
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
+import { ChatWorkerStub } from "./chat-worker-stub"
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -12,6 +14,56 @@ afterEach(() => {
 
 describe("Desktop Markdown through the shared chat package", () => {
   const host: MarkdownHost = { theme: "light", copyLabel: "Copy", openLink: () => {} }
+
+  test("streaming code keeps highlighted nodes and queues only the unfinished line and new text", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined)
+    const requests: string[] = []
+    const pending: (() => void)[] = []
+    class DelayedWorker extends ChatWorkerStub {
+      override postMessage(message: Parameters<ChatWorkerStub["postMessage"]>[0]) {
+        if (!("code" in message)) return super.postMessage(message)
+        requests.push(message.code)
+        pending.push(() => super.postMessage(message))
+      }
+    }
+    vi.stubGlobal("Worker", DelayedWorker)
+    const heading = "## 四、技术准则"
+    const block = (code: string, streaming = true) => (
+      <CodexMarkdownRenderer text={`\`\`\`markdown\n${code}\n\`\`\``} streaming={streaming} host={host} />
+    )
+    const view = render(block(heading))
+    await waitFor(() => expect(requests).toEqual([heading]))
+    const flush = () => {
+      const reply = pending.shift()
+      if (!reply) throw new Error("Expected a pending highlight")
+      act(reply)
+    }
+    flush()
+    const title = view.container.querySelector(".hljs-section")
+    expect(title).toHaveTextContent(heading)
+    const code = view.container.querySelector("code")
+    const list = `${heading}\n1. first`
+    view.rerender(block(list))
+    await waitFor(() => expect(code?.textContent).toBe(list))
+    const full = `${list} item\n2. <img src=x>`
+    view.rerender(block(full))
+    await waitFor(() => expect(code?.textContent).toBe(full))
+    expect(view.container.querySelector(".hljs-section")).toBe(title)
+    expect(requests).toEqual([heading, "1. first"])
+    flush()
+    flush()
+    flush()
+    expect(requests.slice(2)).toEqual(["1. first item\n", "2. <img src=x>"])
+    expect(view.container.querySelector(".hljs-section")).toBe(title)
+    expect(code?.textContent).toBe(full)
+    expect(code?.querySelector("img")).toBeNull()
+    view.rerender(block(full, false))
+    await waitFor(() => expect(requests.at(-1)).toBe(full))
+    expect(view.container.querySelector(".hljs-section")).toBe(title)
+    flush()
+    expect(code?.textContent).toBe(full)
+    expect(code?.querySelectorAll(".hljs-bullet")).toHaveLength(2)
+  })
 
   test("renders Desktop formatting with the host's file-link action", () => {
     const openLink = vi.fn(() => {})
@@ -34,6 +86,20 @@ describe("Desktop Markdown through the shared chat package", () => {
     view.rerender(<CodexMarkdownRenderer text="Second **answer**" host={host} />)
     expect(view.container.querySelector(".codex-markdown-content")?.textContent).toBe("Second answer")
     expect(view.container.querySelector("strong")?.textContent).toBe("answer")
+  })
+
+  test("appending table text fades only the new fragment without restarting the previous fade", async () => {
+    vi.spyOn(performance, "now").mockReturnValue(100)
+    const prefix = "| Name | Value |\n| --- | --- |\n| A | start"
+    const view = render(<CodexMarkdownRenderer text={prefix} streaming host={host} />)
+    const selector = "tbody td:last-child .codex-markdown-fade"
+    const original = view.container.querySelector(selector)
+    expect(original).toHaveTextContent("start")
+    view.rerender(<CodexMarkdownRenderer text={`${prefix}ing |`} streaming host={host} />)
+    await waitFor(() => expect(view.container.querySelectorAll(selector)).toHaveLength(2))
+    const fragments = view.container.querySelectorAll(selector)
+    expect(fragments[0]).toBe(original)
+    expect(fragments[1]).toHaveTextContent("ing")
   })
 
   test("loads both local images in a comparison table through the native image reader", async () => {

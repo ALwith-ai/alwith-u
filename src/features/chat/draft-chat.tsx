@@ -16,12 +16,14 @@ import {
   ModelMenu,
   SessionActions
 } from "@alwith/module-chat/conversation"
+import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import { invoke } from "@tauri-apps/api/core"
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Pane } from "@/components/alwith-ui/pane"
 import { dispatchCollection, reportCollection } from "@/features/collection/collections"
+import { sessionListClient } from "@/features/sessions/session-list-client"
 import { adoptConversationTerminals } from "@/features/terminal/view-preferences"
 import { reportActionError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
@@ -94,7 +96,8 @@ export function DraftChat({
   const { t } = useTranslation()
   const timeline = useTimelineSlots()
   const inputMode = useInputMode()
-  const sessionRows = useApp((state) => state.sessionList)
+  const navigation = sessionNavigationStore(sessionListClient)
+  const sortBy = useSyncExternalStore(navigation.subscribe, () => navigation.get().sortBy)
   const connection = useApp((state) => state.connection)
   const [id, setId] = useState<string | null>(
     () => Object.keys(client.state.draftSessions).find((key) => client.state.draftSessions[key] === owner) ?? null
@@ -171,16 +174,6 @@ export function DraftChat({
     }
   }, [])
   const providerRevision = providerSnapshot?.revision
-  const recentProjects = useMemo(
-    () => [
-      ...new Set(
-        [...sessionRows]
-          .toSorted((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
-          .map((sessionRow) => sessionRow.cwd)
-      )
-    ],
-    [sessionRows]
-  )
 
   useEffect(() => {
     // Provider revisions invalidate preparation.
@@ -334,7 +327,7 @@ export function DraftChat({
   const picker = (
     <DraftProjectPicker
       cwd={cwd !== null && error !== null && session !== null ? session.cwd : cwd}
-      recentProjects={recentProjects}
+      sortBy={sortBy}
       projectId={projectId}
       onChange={(directory, projectId) => {
         if (!context.current.inputDisabled) onCwdChange(directory, projectId)
