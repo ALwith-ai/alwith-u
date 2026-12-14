@@ -1,10 +1,10 @@
 # Desktop runtimes and browser automation
 
-macOS ARM64 production builds use CEF with SurfaceEmbed. Windows x64 builds use Wry; Windows CEF is currently disabled. Linux distributions are not supported. Both backends share chat, pet, lounge, and floating-window business code.
+macOS ARM64 and Windows x64 production builds use CEF with SurfaceEmbed. Linux distributions are not supported. Both backends share chat, pet, lounge, and floating-window business code.
 
-Use `bun run dev:tauri` for development and `bun run build:desktop` for packaging. Add `--debug` to package a development build with the same application identity and API environment as `dev:tauri`. On macOS development builds include both backends. Settings exposes a backend selector with an explicit **Restart and apply** action. Selection persists under the same application identity; changing backend does not move or clear application account storage. Debug CEF builds consistently use an isolated `cef-development` cache and the development mock cookie key, whether launched with Vite, embedded assets or a restart. This does not provide production cookie encryption; release builds retain the OS keychain and a separate profile.
+Use `bun run dev:tauri` for development and `bun run build:desktop` for packaging. Add `--debug` to package a development build with the same application identity and API environment as `dev:tauri`. Development builds include both backends on macOS and Windows. Settings exposes a backend selector with an explicit **Restart and apply** action. Selection persists under the same application identity; changing backend does not move or clear application account storage. Debug CEF builds consistently use an isolated `cef-development` cache and the development mock cookie key, whether launched with Vite, embedded assets or a restart. This does not provide production cookie encryption; release builds retain the OS keychain and a separate profile.
 
-Browser website storage belongs to each engine and is not migrated between engines. Production builds neither display nor permit this setting. Windows always selects Wry.
+Browser website storage belongs to each engine and is not migrated between engines. Production builds neither display nor permit this setting.
 
 For direct Cargo use:
 
@@ -14,7 +14,7 @@ cargo build --no-default-features --features experimental-cef,tauri/custom-proto
 cargo build --no-default-features --features runtime-wry,tauri/custom-protocol
 ```
 
-`dev-backends` is accepted only in macOS debug builds. `runtime_capabilities` reports the running backend, `embeddedBrowser`, and `canSwitchBackend`. Wry does not start browser automation or expose guest commands or the browser entry.
+`dev-backends` is accepted only in macOS and Windows debug builds. `runtime_capabilities` reports the running backend, `embeddedBrowser`, and `canSwitchBackend`. Wry does not start browser automation or expose guest commands or the browser entry.
 
 ## Official Playwright package
 
@@ -26,7 +26,7 @@ Each connection exclusively leases its guest, avoiding competing debugger/domain
 
 ## Verification
 
-`bun run check:backends` runs Clippy and Rust tests for Wry, CEF and the dual-backend development build on macOS, and Wry only on Windows. Custom CEF SDK and source patches are still prerequisites. Hosted release jobs remain disabled until those inputs are provisioned; changing platform policy does not make hosted CEF builds ready.
+`bun run check:backends` runs Clippy and Rust tests for Wry, CEF and the dual-backend development build on macOS and Windows. CEF builds resolve the CEF SDK through `CEF_PATH` (`target/cef-h264-aac`). The hosted release workflow builds both targets with `experimental-cef`.
 
 Set `TAURI_HASGARD_SOCKET` for an isolated native candidate and run:
 
