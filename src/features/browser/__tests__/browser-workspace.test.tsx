@@ -58,6 +58,16 @@ test("revealing an open browser returns to its canvas region without recreating 
   expect(navigate).not.toHaveBeenCalled()
   view.rerender(surface(3))
   expect(navigate).toHaveBeenCalledExactlyOnceWith("browser")
+  navigate.mockClear()
+  const restore = vi.fn()
+  canvas.restoreSplit = new Map([["browser", restore]])
+  view.rerender(surface(3, "browser"))
+  fireEvent.click(screen.getByRole("button", { name: "并排显示网页", pressed: true }))
+  expect(restore).toHaveBeenCalledOnce()
+  expect(navigate).not.toHaveBeenCalled()
+  canvas.restoreSplit = new Map()
+  view.rerender(surface(3, "chat", true, ["chat", "browser"]))
+  expect(screen.getByRole("button", { name: "展开网页", pressed: false })).toBeInTheDocument()
 })
 test("different AI requests create independent retained tabs", async () => {
   const a = { id: "a", url: "https://first.example/", sessionId: "ai-a" }
@@ -94,6 +104,7 @@ test("pane controls stay in the tab header as tabs are opened and the workspace 
   const header = tabList.closest("header")!
   const expand = within(header).getByRole("button", { name: "展开网页" })
   const close = within(header).getByRole("button", { name: "收起网页" })
+  for (const button of [expand, close]) expect(button).toHaveAttribute("data-slot", "tooltip-trigger")
   fireEvent.click(within(header).getByRole("button", { name: "新建网页标签" }))
   expect(tabList).not.toContainElement(expand)
   expect(tabList).not.toContainElement(close)

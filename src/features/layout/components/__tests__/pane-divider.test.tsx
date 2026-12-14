@@ -1,10 +1,42 @@
-import { DesktopWorkspace } from "@alwith/module-desktop-shell/react"
+import { DesktopWorkspace, useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+})
+
+function SplitControl({ id }: { id: string }) {
+  const restore = useDesktopCanvas()?.restoreSplit?.get(id)
+  return restore ? <button onClick={restore}>Restore</button> : null
+}
+
+test.each(["preview", "browser"])("dragging %s onto its own page allows restoring the split", async (id) => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200)
+  const view = render(
+    <DesktopWorkspace
+      navigation={null}
+      initialNavigationPinned
+      panes={[
+        { id: "chat", title: "Chat", children: null, min: 420 },
+        { id, title: id, children: <SplitControl id={id} />, min: 420, resizable: true }
+      ]}
+    />
+  )
+  await act(async () => {})
+  const divider = view.container.querySelector<HTMLElement>(".desktop-shell-divider")!
+  const panel = view.container.querySelector<HTMLElement>(`[data-screen-panel="${id}"]`)!
+  const initial = panel.style.width
+  Object.defineProperty(divider, "setPointerCapture", { value: vi.fn() })
+  expect(view.queryByText("Restore")).toBeNull()
+  fireEvent.pointerDown(divider, { button: 0, clientX: 500, pointerId: 1 })
+  fireEvent.pointerMove(divider, { clientX: 650, pointerId: 1 })
+  fireEvent.pointerUp(divider, { pointerId: 1 })
+  expect(panel.style.width).toBe("1200px")
+  fireEvent.click(view.getByText("Restore"))
+  expect(panel.style.width).toBe(initial)
+  expect(view.queryByText("Restore")).toBeNull()
 })
 
 test("pane dragging coalesces movement and flushes the final position on release", async () => {

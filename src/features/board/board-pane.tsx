@@ -50,8 +50,7 @@ import {
   Redo2Icon,
   StickyNoteIcon,
   Trash2Icon,
-  Undo2Icon,
-  XIcon
+  Undo2Icon
 } from "lucide-react"
 import {
   createContext,
@@ -80,6 +79,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useWorkspace } from "@/features/workspace/context"
+import { PanelActions } from "@/features/workspace/panel-actions"
 import { copyText } from "@/lib/clipboard"
 import { openExternal } from "@/lib/open"
 import { text } from "@/lib/text"
@@ -689,22 +689,38 @@ function Canvas({
         onPointerLeave={() => (hovered.current = false)}
       >
         <header className="board-toolbar">
-          <span className="board-toolbar-title">{name ?? t("board.name")}</span>
-          <Button size="sm" variant="ghost" onClick={() => pin(t("board.note"))}>
+          <span className="board-toolbar-title truncate" title={name}>
+            {name ?? t("board.name")}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("board.note")}
+            title={t("board.note")}
+            onClick={() => pin(t("board.note"))}
+          >
             <StickyNoteIcon />
-            {t("board.note")}
+            <span>{t("board.note")}</span>
           </Button>
           <Button
             size="sm"
             variant="ghost"
+            aria-label={t("board.group")}
+            title={t("board.group")}
             onClick={() => update((next) => putNode(next, crypto.randomUUID(), { type: "group" }))}
           >
             <GroupIcon />
-            {t("board.group")}
+            <span>{t("board.group")}</span>
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => void tidy()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("board.tidy")}
+            title={t("board.tidy")}
+            onClick={() => void tidy()}
+          >
             <LayoutGridIcon />
-            {t("board.tidy")}
+            <span>{t("board.tidy")}</span>
           </Button>
           <Input
             className="board-search"
@@ -733,9 +749,8 @@ function Canvas({
           <Button size="icon-sm" variant="ghost" aria-label={t("board.redo")} onClick={() => history.redo()}>
             <Redo2Icon />
           </Button>
-          <Button size="icon-sm" variant="ghost" aria-label={t("board.close")} onClick={onClose}>
-            <XIcon />
-          </Button>
+          <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+          <PanelActions closeLabel={t("board.close")} onClose={onClose} />
         </header>
         <ContextMenu>
           <ContextMenuTrigger

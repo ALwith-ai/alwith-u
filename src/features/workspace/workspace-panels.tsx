@@ -72,9 +72,12 @@ export function WorkspacePanels({
   const widths = resolvePanelWidths(budget, visible, previewWidth, fullViewportWidth, manuallySeparated)
   const chatWidth = maximized ? 0 : widths.chat
   const fileWidth = maximized ? budget : widths.preview
-  const expanded = maximized || (!unified && visible && budget > 0 && widths.chat + widths.preview > budget)
+  const restoreSplit = unified ? canvas.restoreSplit?.get("preview") : undefined
+  const expanded =
+    maximized || !!restoreSplit || (!unified && visible && budget > 0 && widths.chat + widths.preview > budget)
   const toggleExpanded = (): void => {
     if (expanded) {
+      restoreSplit?.()
       setPreviewWidth(0)
       setManuallySeparated(false)
       onMaximizedChange(false)

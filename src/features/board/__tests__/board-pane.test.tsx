@@ -2,6 +2,8 @@ import { connect, emptyCanvas, parseCanvas, putNode, serializeCanvas } from "@ny
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
+import { PanelControlsContext } from "@/features/workspace/panel-controls-context"
+
 import { BoardPane } from "../board-pane"
 import { BOARD_FILE, type BoardStore, createBoardStore } from "../store"
 import { memoryFiles } from "./memory-files"
@@ -33,6 +35,24 @@ beforeEach(() => {
     })
   )
   stores.current = store
+})
+
+test("board toolbar follows the layout's expanded state and keeps close separate", async () => {
+  const toggleExpanded = vi.fn()
+  const close = vi.fn()
+  const pane = (expanded: boolean) => (
+    <PanelControlsContext.Provider value={{ expanded, toggleExpanded }}>
+      <BoardPane cwd="/project" sessionId={null} onClose={close} />
+    </PanelControlsContext.Provider>
+  )
+  const view = render(pane(false))
+  fireEvent.click(await screen.findByRole("button", { name: "workspace.enterViewMode", pressed: false }))
+  view.rerender(pane(true))
+  fireEvent.click(screen.getByRole("button", { name: "workspace.exitViewMode", pressed: true }))
+  expect(toggleExpanded).toHaveBeenCalledTimes(2)
+  expect(close).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "board.close" }))
+  expect(close).toHaveBeenCalledOnce()
 })
 
 test("each card shows what it stands for: the file itself, the link, the note, the group's name", async () => {

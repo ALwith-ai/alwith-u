@@ -4,7 +4,7 @@ import { type EventCallback, listen, type UnlistenFn } from "@tauri-apps/api/eve
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { revealItemsInDir } from "@tauri-apps/plugin-opener"
 import i18n from "i18next"
-import { Download, Globe, Maximize2, Minimize2, Plus, Volume2, VolumeX, X } from "lucide-react"
+import { Download, Globe, Plus, Volume2, VolumeX, X } from "lucide-react"
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -23,6 +23,7 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
+import { PanelActions } from "@/features/workspace/panel-actions"
 import { logBackgroundError, reportActionError } from "@/lib/background-errors"
 import { cn } from "@/lib/utils"
 
@@ -154,7 +155,10 @@ export function BrowserWorkspace({
   const { t } = useTranslation()
   const [state, setState] = useState(() => initialState(request))
   const browserOnPage = useCanvasPaneVisible("browser")
-  const navigate = useDesktopCanvas()?.navigate
+  const canvas = useDesktopCanvas()
+  const navigate = canvas?.navigate
+  const restoreSplit = canvas?.restoreSplit?.get("browser")
+  const expanded = maximized || !!restoreSplit
   // Retained panes can be open on another screen; every explicit reveal must navigate to this one.
   useEffect(() => {
     if (active) navigate?.("browser")
@@ -1100,24 +1104,12 @@ export function BrowserWorkspace({
         )}
         <div className="mb-1 flex h-7 shrink-0 items-center gap-1">
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 rounded-full"
-            aria-label={t(maximized ? "browser.sideBySide" : "browser.expand")}
-            onClick={onMaximize}
-          >
-            {maximized ? <Minimize2 /> : <Maximize2 />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 rounded-full"
-            aria-label={t("browser.hide")}
-            onClick={onClose}
-          >
-            <X />
-          </Button>
+          <PanelActions
+            controls={{ expanded, toggleExpanded: restoreSplit ?? onMaximize }}
+            expandLabel={t(expanded ? "browser.sideBySide" : "browser.expand")}
+            closeLabel={t("browser.hide")}
+            onClose={onClose}
+          />
         </div>
       </header>
       <div className="relative grid min-h-0 flex-1 grid-cols-1 grid-rows-1 overflow-hidden">

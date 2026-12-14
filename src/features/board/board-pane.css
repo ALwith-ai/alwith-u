@@ -6,6 +6,7 @@
   background: var(--background);
 }
 .board-toolbar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -13,6 +14,8 @@
   border-bottom: 1px solid var(--border);
 }
 .board-toolbar-title {
+  flex-shrink: 0;
+  max-width: 6rem;
   padding-inline: 0.375rem 0.5rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -177,7 +180,21 @@
   outline-offset: 2px;
 }
 .board-search {
+  min-width: 4rem;
   width: 9rem;
   height: 1.75rem;
   font-size: 0.8125rem;
+}
+
+@container (width < 33rem) {
+  .board-toolbar-title {
+    max-width: 3rem;
+  }
+  .board-toolbar > button:has(> span) {
+    width: 1.875rem;
+    padding-inline: 0;
+  }
+  .board-toolbar > button > span {
+    display: none;
+  }
 }
