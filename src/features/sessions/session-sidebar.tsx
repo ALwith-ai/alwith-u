@@ -49,6 +49,7 @@ import { DriveArchiveAction } from "@/features/drive/archive-action"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
 import { GuideButton } from "@/features/guide/guide-button"
 import type { MainScreen } from "@/features/layout/components/main-sidebar-layout"
+import { useMobileSessionOrigins } from "@/features/mobile/session-origins"
 import { reportActionError } from "@/lib/background-errors"
 import { useApp } from "@/lib/client"
 import { updateLabels } from "@/lib/update-labels"
@@ -132,6 +133,12 @@ function SidebarPanels({
   onSwitchScreen
 }: SessionSidebarProps) {
   const { t } = useTranslation()
+  const mobileSessionIDs = useMobileSessionOrigins((state) => state.ids)
+  const mobileLabel = t("sidebar.mobileChats")
+  const mobileChats = useMemo(
+    () => ({ label: mobileLabel, sessionIDs: mobileSessionIDs }),
+    [mobileLabel, mobileSessionIDs]
+  )
   const runStates = useApp((state) => state.runStates)
   // Keep expansion state in the shared in-memory store, as in Desktop; preserve it while the app runs and reset it on restart.
   const revealed = useSessionsUiStore((s) => s.revealed)
@@ -341,10 +348,12 @@ function SidebarPanels({
                 onSelect={selectHistory}
                 viewport={viewport}
                 expansion={expansion}
+                mobileChats={mobileChats}
                 wrapGroupHeader={(cwd, header, projectId) => (
                   <ProjectSessionPopover
                     cwd={cwd}
                     projectId={projectId}
+                    excludedSessionIds={mobileSessionIDs}
                     trigger={header}
                     onSelect={selectHistory}
                     onNewChat={() => onNewProjectChat(cwd, undefined, projectId)}

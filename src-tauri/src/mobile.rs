@@ -16,15 +16,19 @@ pub use history::private_event as history_event;
 struct Projection {
     activity: Vec<String>,
     states: Vec<SessionRunState>,
+    title_previews: HashMap<String, Option<String>>,
 }
 static PROJECTION: LazyLock<Mutex<Projection>> = LazyLock::new(|| Mutex::new(Projection::default()));
 
 #[tauri::command]
-pub fn mobile_set_activity_sessions(app: AppHandle, session_ids: Vec<String>) -> Result<(), String> {
+pub fn mobile_set_activity_sessions(
+    app: AppHandle, session_ids: Vec<String>, title_previews: Option<HashMap<String, Option<String>>>,
+) -> Result<(), String> {
     let states = {
         let mut projection = PROJECTION.lock().unwrap();
         projection.activity = session_ids;
-        project_states(projection.states.clone(), &projection.activity)
+        projection.title_previews = title_previews.unwrap_or_default();
+        project_states(projection.states.clone(), &projection.activity, &projection.title_previews)
     };
     app.mobile().publish_run_states(&states).map_err(|error| error.message)
 }
@@ -32,7 +36,7 @@ pub fn mobile_set_activity_sessions(app: AppHandle, session_ids: Vec<String>) ->
 fn project_snapshot(states: Vec<SessionRunState>) -> Vec<Value> {
     let mut projection = PROJECTION.lock().unwrap();
     projection.states = states;
-    project_states(projection.states.clone(), &projection.activity)
+    project_states(projection.states.clone(), &projection.activity, &projection.title_previews)
 }
 
 /// Answers the phone bridge's questions from U's Runtime.
@@ -52,6 +56,10 @@ impl MobileHost for Host {
     fn supports_session_history_and_actions(&self) -> bool {
         true
     }
+    fn supports_mobile_chat_create(&self) -> bool {
+        true
+    }
+
     fn supports_action_status(&self) -> bool {
         true
     }
@@ -124,15 +132,25 @@ impl MobileHost for Host {
     }
 }
 
-fn project_states(states: Vec<SessionRunState>, activity: &[String]) -> Vec<Value> {
+fn project_states(
+    states: Vec<SessionRunState>, activity: &[String], title_previews: &HashMap<String, Option<String>>,
+) -> Vec<Value> {
     // The UI supplies display membership and order; every session fact still comes from Runtime.
     let mut by_id: HashMap<_, _> = states.into_iter().map(|state| (state.session_id.clone(), state)).collect();
     activity
         .iter()
         .filter_map(|id| by_id.remove(id))
         .map(|state| {
+            let preview = if state.reusable_draft || !state.title.is_empty() {
+                None
+            } else {
+                title_previews.get(&state.session_id)
+            };
             let mut state = serde_json::to_value(state).expect("serialize Runtime state");
             state["windowLabel"] = state["owner"].clone();
+            if let Some(text) = preview {
+                state["titlePreview"] = json!({ "text": text });
+            }
             state
         })
         .collect()
@@ -367,7 +385,7 @@ mod tests {
             "lastActivityAt": 42, "version": 7, "interruption": null
         });
         let state: SessionRunState = serde_json::from_value(source.clone()).unwrap();
-        let projected = project_states(vec![state], &["remote".into()]);
+        let projected = project_states(vec![state], &["remote".into()], &HashMap::new());
         assert_eq!(projected[0]["windowLabel"], "main");
         for (key, value) in source.as_object().unwrap() {
             assert_eq!(&projected[0][key], value, "Runtime field changed: {key}");
@@ -390,11 +408,16 @@ mod tests {
         unread.session_id = "unread".into();
         unread.reusable_draft = false;
         unread.state = alwith_api::RunState::Done;
-        let projected =
-            project_states(vec![retired, active, unread], &["unread".into(), "active".into(), "missing".into()]);
+        let projected = project_states(
+            vec![retired, active, unread],
+            &["unread".into(), "active".into(), "missing".into()],
+            &HashMap::from([("unread".into(), Some("First message".into())), ("active".into(), None)]),
+        );
         assert_eq!(projected.len(), 2);
         assert_eq!(projected[0]["sessionId"], "unread");
         assert_eq!(projected[1]["sessionId"], "active");
         assert_eq!(projected[0]["state"], "done");
+        assert_eq!(projected[0]["titlePreview"], json!({ "text": "First message" }));
+        assert!(projected[1].get("titlePreview").is_none());
     }
 }

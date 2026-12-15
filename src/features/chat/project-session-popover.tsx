@@ -32,6 +32,7 @@ type ProjectActions = {
   cwd: string | null
   projectId?: string | null
   currentSessionId?: string | null
+  excludedSessionIds?: ReadonlySet<string>
   onSelect: (sessionRow: SessionSummary) => void
   onNewChat: () => void
 }
@@ -105,6 +106,7 @@ function ProjectPopover({
   cwd,
   projectId,
   currentSessionId,
+  excludedSessionIds,
   directory,
   onSelect,
   onNewChat,
@@ -228,6 +230,7 @@ function ProjectPopover({
               cwd={cwd}
               projectId={projectId}
               currentSessionId={currentSessionId}
+              excludedSessionIds={excludedSessionIds}
               directory={directory}
               showHeading={trigger === undefined}
               expanded={expanded}
@@ -257,6 +260,7 @@ function ProjectContents({
   cwd,
   projectId,
   currentSessionId,
+  excludedSessionIds,
   directory,
   onSelect,
   onNewChat,
@@ -281,6 +285,7 @@ function ProjectContents({
     result?.status === "ready"
       ? result.sessionRows.filter(
           (sessionRow) =>
+            !excludedSessionIds?.has(sessionRow.sessionId) &&
             sessionRow.sessionId !== currentSessionId &&
             sessionRow.sessionId !== mainSessionId &&
             sessionRow.sessionId !== chatSessionId

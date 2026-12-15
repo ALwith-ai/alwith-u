@@ -320,6 +320,62 @@ it("keeps items above 256 KiB behind a reference even with a 2 MiB page", async 
   expect(ref.entityId).toBe("a")
 })
 
+it.each([false, true])("keeps public replies before a follow-up across history pages (legacy=%s)", async (legacy) => {
+  const prompt = (id: string) => ({ id, type: "userMessage", content: [{ type: "text", text: id }] })
+  const progress = (id: string) => ({ id, type: "agentMessage", phase: "commentary", text: id })
+  const items = [
+    prompt("question"),
+    progress("public reply"),
+    { ...progress("async notice"), delivery: "async" },
+    { ...progress("system notice"), notice: true },
+    { id: "thought", type: "reasoning", content: ["private reasoning"] },
+    prompt("follow-up"),
+    progress("later progress"),
+    { id: "answer", type: "agentMessage", phase: "final_answer", text: "done" }
+  ]
+  const pages = new HistoryPages(
+    {
+      async read(method, params) {
+        const older = params.turnId === "older" || params.cursor === "previous-turn"
+        const turn = older ? "older" : "t"
+        const history = older ? [prompt("older question"), progress("older progress")] : items
+        if (method === "thread/turns/list") {
+          return { data: [{ id: turn, items: history }], nextCursor: older ? null : "previous-turn" }
+        }
+        if (legacy) throw new NativeError(-32601, "unsupported")
+        const i = Number(params.cursor ?? 0)
+        return {
+          data: [{ turnId: turn, item: history.at(-1 - i) }],
+          nextCursor: i + 1 < history.length ? String(i + 1) : null
+        }
+      }
+    },
+    cache
+  )
+  let cursor: string | null = null
+  const updates = []
+  let pageCount = 0
+  do {
+    const page = await pages.read("s", cursor, 1024, signal)
+    updates.unshift(...page.lines.map((line) => JSON.parse(line).params.update))
+    cursor = page.nextCursor
+    pageCount++
+  } while (cursor)
+  expect(pageCount).toBeGreaterThan(2)
+  expect(updates.filter((u) => u.sessionUpdate !== "agent_thought").map((u) => u.content[0].text)).toEqual([
+    "older question",
+    "question",
+    "public reply",
+    "follow-up",
+    "done"
+  ])
+  expect(updates.find((u) => u.messageId === "public reply")).toMatchObject({
+    sessionUpdate: "agent_message",
+    _meta: { codex: { phase: "commentary", turnId: "t", historyItemId: "public reply" } }
+  })
+  expect(updates.filter((u) => u.sessionUpdate === "agent_thought").map((u) => u.content)).toEqual([[], [], [], [], []])
+})
+
 it("ships the complete image question and final answer without transferring image bytes or commentary", async () => {
   const items = [
     { id: "a", type: "agentMessage", phase: "final_answer", text: "answer" },

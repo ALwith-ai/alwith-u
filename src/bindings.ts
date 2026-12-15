@@ -31,6 +31,7 @@ export const commands = {
     __TAURI_INVOKE<null>("extension_inbox_failed", { taskId, message, operationId }, options),
   draftDirectory: (cwd: string | null, options?: InvokeOptions) =>
     __TAURI_INVOKE<string>("draft_directory", { cwd }, options),
+  mobileChatDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string>("mobile_chat_directory", undefined, options),
   createAlwith: (
     parent: string,
     name: string,
@@ -146,8 +147,11 @@ export const commands = {
   codexVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("codex_version", undefined, options),
   /** Inspect the exact bundled CLI selected by Runtime without starting a session. */
   codexStatus: (options?: InvokeOptions) => __TAURI_INVOKE<Value>("codex_status", undefined, options),
-  mobileSetActivitySessions: (sessionIds: string[], options?: InvokeOptions) =>
-    __TAURI_INVOKE<null>("mobile_set_activity_sessions", { sessionIds }, options),
+  mobileSetActivitySessions: (
+    sessionIds: string[],
+    titlePreviews: { [key in string]: string | null } | null,
+    options?: InvokeOptions
+  ) => __TAURI_INVOKE<null>("mobile_set_activity_sessions", { sessionIds, titlePreviews }, options),
   /** Configure only a newly created Gamepad agent; credentials never leave the native host. */
   gamepadAiPrepare: (agentId: string, options?: InvokeOptions) =>
     __TAURI_INVOKE<null>("gamepad_ai_prepare", { agentId }, options),

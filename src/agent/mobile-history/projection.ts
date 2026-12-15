@@ -50,7 +50,7 @@ function userBlock(value: unknown): ObjectValue {
   }
 }
 
-export function project(item: ObjectValue, turnId: string): ObjectValue[] {
+export function project(item: ObjectValue, turnId: string, hasLaterUserMessage = false): ObjectValue[] {
   const id = string(item.id)
   const meta = { codex: { historyItemId: id, turnId } }
   const message = (kind: string, messageId: string, content: ObjectValue[]) => ({
@@ -84,14 +84,14 @@ export function project(item: ObjectValue, turnId: string): ObjectValue[] {
         )
       ]
     case "agentMessage": {
-      // The history worker never sends intermediate commentary as answer text, even to older phones.
       const questions = array(item.questions ?? [])
       const phase = questions.length ? "final_answer" : item.phase
-      const commentary = phase === "commentary"
+      const hidden =
+        phase === "commentary" && (!hasLaterUserMessage || item.delivery === "async" || item.notice === true)
       const update = message(
-        commentary ? "agent_thought" : "agent_message",
+        hidden ? "agent_thought" : "agent_message",
         id,
-        commentary ? [] : [{ type: "text", text: text(item.text) }]
+        hidden ? [] : [{ type: "text", text: text(item.text) }]
       )
       return [
         {
@@ -100,7 +100,7 @@ export function project(item: ObjectValue, turnId: string): ObjectValue[] {
             codex: {
               ...meta.codex,
               ...(phase ? { phase } : {}),
-              ...(commentary ? { historyThought: true } : {}),
+              ...(hidden ? { historyThought: true } : {}),
               ...(item.delivery === "async" && questions.length ? { delivery: "async", questions } : {})
             }
           }

@@ -2,30 +2,42 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { create } from "zustand"
 
 const host = vi.hoisted(() => ({
-  publish: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  publish: vi
+    .fn<(sessionIds: string[], titlePreviews: Record<string, string | null>) => Promise<void>>()
+    .mockResolvedValue(undefined),
   listen: vi
     .fn<(event: string, callback: (message: { payload: unknown }) => void) => Promise<() => void>>()
     .mockResolvedValue(() => {}),
   promptResult: vi.fn().mockResolvedValue(null),
   sendPrompt: vi.fn()
 }))
-vi.mock("@alwith/module-mobile/commands", () => ({ commands: { bridgePromptResult: host.promptResult } }))
+vi.mock("@alwith/module-mobile/commands", () => ({
+  commands: { bridgePromptResult: host.promptResult, bridgeMobileSessionIds: async () => [] }
+}))
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
 vi.mock("@tauri-apps/api/event", () => ({ listen: host.listen }))
 vi.mock("@/bindings", () => ({ commands: { mobileSetActivitySessions: host.publish } }))
 vi.mock("@/lib/client", () => ({
-  client: { state: { actions: [], connection: "ready", sessions: {} }, store: { subscribe: vi.fn() } }
+  client: {
+    state: { actions: [], connection: "ready", sessions: {}, sessionList: [], runStates: {} },
+    store: { subscribe: vi.fn() }
+  }
 }))
 vi.mock("@/features/sessions/activity-order", () => ({
   useActivityOrder: create(() => ({ ids: ["older", "foreground", "newer"] }))
 }))
 vi.mock("@/lib/settings-store", () => ({ settingsStore: { get: () => false }, updateSettings: vi.fn() }))
 vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
-vi.mock("../actions", () => ({ sendMobilePrompt: host.sendPrompt, respondMobilePermission: vi.fn() }))
+vi.mock("../actions", async (original) => ({
+  ...(await original<typeof import("../actions")>()),
+  sendMobilePrompt: host.sendPrompt,
+  respondMobilePermission: vi.fn()
+}))
 import { useActivityOrder } from "@/features/sessions/activity-order"
 import { useChatWindowSurface, useMainWindowSurface } from "@/lib/chat-window-state"
 
 import { initializeMobile } from "../bridge"
+import { mobileTitlePreviews, useMobileSessionOrigins } from "../session-origins"
 
 beforeEach(() => {
   host.publish.mockClear()
@@ -39,17 +51,13 @@ test("registers session actions and keeps the phone's Activity order in sync", a
   expect(host.listen).toHaveBeenCalledWith("bridge:get-session-actions", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-status", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-response", expect.any(Function))
-  expect(host.publish).toHaveBeenLastCalledWith(["foreground", "older", "newer"])
+  expect(host.publish).toHaveBeenLastCalledWith(["foreground", "older", "newer"], {})
   useChatWindowSurface.setState({ sessionId: "newer", visible: true })
-  await vi.waitFor(() =>
-    expect(host.publish).toHaveBeenLastCalledWith(["foreground", "newer", "older"])
-  )
+  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith(["foreground", "newer", "older"], {}))
   useMainWindowSurface.setState({ visible: false })
-  await vi.waitFor(() =>
-    expect(host.publish).toHaveBeenLastCalledWith(["newer", "older", "foreground"])
-  )
+  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith(["newer", "older", "foreground"], {}))
   useActivityOrder.setState({ ids: ["older", "newer"] })
-  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith(["newer", "older"]))
+  await vi.waitFor(() => expect(host.publish).toHaveBeenLastCalledWith(["newer", "older"], {}))
   const count = host.publish.mock.calls.length
   useActivityOrder.setState({ ids: ["older", "newer"] })
   await Promise.resolve()
@@ -70,4 +78,53 @@ test("registers session actions and keeps the phone's Activity order in sync", a
     )
   )
   expect(host.sendPrompt).not.toHaveBeenCalled()
+
+  try {
+    useMobileSessionOrigins.setState({ ids: new Set(["newer", "older"]) })
+    host.sendPrompt.mockResolvedValueOnce("accepted-first")
+    deliver({ payload: { ...address, clientRequestId: "first", text: "  \n First message \n More details" } })
+    await vi.waitFor(() =>
+      expect(host.publish).toHaveBeenLastCalledWith(["newer", "older"], { newer: "First message" })
+    )
+    host.sendPrompt.mockResolvedValueOnce("accepted-image")
+    deliver({
+      payload: { ...address, sessionId: "older", clientRequestId: "image", text: "", files: [{ url: "fixture" }] }
+    })
+    await vi.waitFor(() =>
+      expect(host.publish).toHaveBeenLastCalledWith(["newer", "older"], { newer: "First message", older: null })
+    )
+    host.sendPrompt.mockResolvedValueOnce("accepted-follow-up")
+    deliver({ payload: { ...address, clientRequestId: "follow-up", text: "Follow-up" } })
+    await vi.waitFor(() =>
+      expect(host.promptResult).toHaveBeenCalledWith(
+        address.deviceId,
+        address.sessionId,
+        "follow-up",
+        "accepted",
+        "accepted-follow-up",
+        null
+      )
+    )
+    expect(useMobileSessionOrigins.getState().acceptedPreviews.get("newer")).toBe("First message")
+  } finally {
+    useMobileSessionOrigins.setState({ ids: new Set(), acceptedPreviews: new Map() })
+  }
+})
+
+test("restores text previews without treating untitled mobile history as an image", () => {
+  const rows = [
+    { sessionId: "mobile", title: "First line\nBody", cwd: "/", updatedAt: null, archived: false },
+    { sessionId: "untitled", title: null, cwd: "/", updatedAt: null, archived: false },
+    { sessionId: "blank", title: "  ", cwd: "/", updatedAt: null, archived: false },
+    { sessionId: "image", title: null, cwd: "/", updatedAt: null, archived: false },
+    { sessionId: "desktop", title: "Desktop chat", cwd: "/", updatedAt: null, archived: false }
+  ]
+  const ids = new Set(["mobile", "untitled", "blank", "image"])
+  expect(mobileTitlePreviews(rows, { ids, acceptedPreviews: new Map() })).toEqual(new Map([["mobile", "First line"]]))
+  expect(mobileTitlePreviews(rows, { ids, acceptedPreviews: new Map([["image", null]]) })).toEqual(
+    new Map([
+      ["image", null],
+      ["mobile", "First line"]
+    ])
+  )
 })
