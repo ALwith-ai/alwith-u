@@ -328,13 +328,15 @@ body,
   display: none;
 }
 
-/* Navigation lists keep rows the full column width, as in ALwith Desktop: the track overlays the rows. */
-.session-list-scroll {
-  --app-scrollbar-track-size: calc(var(--app-scrollbar-size) + 2 * var(--app-scrollbar-edge-gap));
-  padding-inline-end: 0;
+/* Extend the clipping boxes and track across both Atlas gutters without widening the rows. */
+.session-list-content {
+  --sidebar-scroll-outset: calc(2 * var(--atlas-gutter, 3px));
 }
-.session-list-scroll > [data-slot="scroll-area-scrollbar"] {
-  padding-inline: var(--app-scrollbar-edge-gap);
+.session-list-content,
+.session-list-content .alwith-drive-launcher,
+.session-list-scroll {
+  margin-inline-end: calc(-1 * var(--sidebar-scroll-outset));
+  padding-inline-end: var(--sidebar-scroll-outset);
 }
 
 /* Pane keeps its track outside the viewport, with stable content clearance even when hidden. */
