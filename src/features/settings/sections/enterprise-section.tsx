@@ -14,6 +14,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog"
 import { logEnterpriseError, traceEnterprise } from "@/features/auth/enterprise-diagnostics"
+import { type EnterpriseFailure, enterpriseFailure, parseEnterpriseError } from "@/features/auth/enterprise-failure"
 import {
   enterpriseLoginAvailable,
   type EnterpriseRenewal,
@@ -37,7 +38,7 @@ export function EnterpriseSection() {
   const account = user?.user_uuid
   const [status, setStatus] = useState<EnterpriseStatus | null>(null)
   const [renewal, setRenewal] = useState<EnterpriseRenewal | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<EnterpriseFailure | null>(null)
   const [busy, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
   const [confirm, setConfirm] = useState(false)
@@ -51,7 +52,7 @@ export function EnterpriseSection() {
     let lastFailure: string | null = null
     setBusy(false)
     setConfirm(false)
-    setError(false)
+    setError(null)
     setStatus(null)
     setRenewal(null)
     setPending(null)
@@ -65,18 +66,18 @@ export function EnterpriseSection() {
         const parsed = parseEnterpriseRenewal(native)
         setStatus(server)
         setRenewal(parsed)
-        setError(false)
+        setError(null)
         if (!parsed.error) lastFailure = null
         if (parsed.error) {
-          if (lastFailure !== parsed.error) logEnterpriseError("renewal-status", parsed.error)
-          lastFailure = parsed.error
+          if (lastFailure !== parsed.error.message) logEnterpriseError("renewal-status", parsed.error)
+          lastFailure = parsed.error.message
         }
         if (enterpriseLoginAvailable(server, parsed)) setPending(null)
       } catch (reason) {
         const failure = String(reason)
         if (lastFailure !== failure) logEnterpriseError("settings-status", reason)
         lastFailure = failure
-        if (active) setError(true)
+        if (active) setError(enterpriseFailure(reason))
       } finally {
         checking = false
       }
@@ -104,13 +105,14 @@ export function EnterpriseSection() {
       )
         return
       setPending(null)
-      if (payload.error) logEnterpriseError("login-completed", payload.error)
-      setError(Boolean(payload.error))
+      const failure = parseEnterpriseError(payload.error)
+      if (failure) logEnterpriseError("login-completed", failure)
+      setError(failure && enterpriseFailure(failure))
       setRevision((value) => value + 1)
     })
     void stop.catch((reason) => {
       logEnterpriseError("settings-events", reason)
-      if (active) setError(true)
+      if (active) setError(enterpriseFailure(reason))
     })
     return () => {
       active = false
@@ -122,7 +124,7 @@ export function EnterpriseSection() {
     const identity = usePlatformAuth.getState().user
     const current = () => usePlatformAuth.getState().user === identity
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
       if (action === "login") {
         await traceEnterprise("refresh-enterprise", requestEnterpriseProviderRefresh)
@@ -145,8 +147,7 @@ export function EnterpriseSection() {
         await traceEnterprise("open-browser", () => openExternal(authorizationUrl))
       } else if (action === "cancel") {
         if (!current()) return
-        if (pending !== null)
-          await commands.enterpriseCancel(pending.generation, pending.state)
+        if (pending !== null) await commands.enterpriseCancel(pending.generation, pending.state)
         setPending(null)
       } else {
         const fresh = await commands.enterpriseStatus()
@@ -159,23 +160,26 @@ export function EnterpriseSection() {
       }
     } catch (reason) {
       logEnterpriseError(`settings-${action}`, reason)
-      if (current()) setError(true)
+      if (current()) setError(enterpriseFailure(reason))
     } finally {
       if (current()) setBusy(false)
     }
   }
   const authorized = !error && status !== null && renewal !== null && enterpriseLoginAvailable(status, renewal)
-  const label = error
-    ? t("enterprise.unknown")
-    : authorized
-      ? (status.email ?? t("enterprise.authorized"))
-      : pending !== null
-        ? t("enterprise.pending")
-        : status === null
-          ? t("enterprise.checking")
-          : !status.enabled
-            ? t("enterprise.disabled")
-            : t("enterprise.signedOut")
+  // A lapsed sign-in is a known state with one answer, the sign-in button; the rest can be retried.
+  const failure = error ?? (renewal?.error ? enterpriseFailure(renewal.error) : null)
+  const label =
+    error && error !== "signIn"
+      ? t("enterprise.unknown")
+      : authorized
+        ? (status.email ?? t("enterprise.authorized"))
+        : pending !== null
+          ? t("enterprise.pending")
+          : status === null
+            ? t("enterprise.checking")
+            : !status.enabled
+              ? t("enterprise.disabled")
+              : t("enterprise.signedOut")
   return (
     <SettingGroup>
       <SettingRow title={t("enterprise.title")} desc={label}>
@@ -194,7 +198,7 @@ export function EnterpriseSection() {
               {t(authorized ? "enterprise.logout" : "enterprise.login")}
             </Button>
           )}
-          {error && (
+          {error && error !== "signIn" && (
             <Button variant="outline" disabled={busy} onClick={() => setRevision((value) => value + 1)}>
               {t("actions.retry")}
             </Button>
@@ -202,9 +206,9 @@ export function EnterpriseSection() {
         </div>
       </SettingRow>
       {authorized && <p className="mt-3 text-xs leading-5 text-muted-foreground">{t("enterprise.accountHint")}</p>}
-      {(error || renewal?.error) && (
+      {failure && (
         <p role="alert" className="text-sm text-destructive">
-          {t("enterprise.error")}
+          {t(`enterprise.failure.${failure}`)}
         </p>
       )}
       <Dialog open={confirm} onOpenChange={setConfirm}>

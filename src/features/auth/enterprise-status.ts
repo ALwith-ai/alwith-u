@@ -1,3 +1,5 @@
+import { type EnterpriseError, parseEnterpriseError } from "./enterprise-failure"
+
 export interface EnterpriseStatus {
   enabled: boolean
   authorization_status: string
@@ -6,7 +8,7 @@ export interface EnterpriseStatus {
 export interface EnterpriseRenewal {
   automatic_renewal: boolean
   requires_login: boolean
-  error: string | null
+  error: EnterpriseError | null
 }
 
 export function parseEnterpriseStatus(value: unknown): EnterpriseStatus {
@@ -35,11 +37,14 @@ export function parseEnterpriseRenewal(value: unknown): EnterpriseRenewal {
     !("requires_login" in value) ||
     !("error" in value) ||
     typeof value.automatic_renewal !== "boolean" ||
-    typeof value.requires_login !== "boolean" ||
-    (value.error !== null && typeof value.error !== "string")
+    typeof value.requires_login !== "boolean"
   )
     throw new Error("Invalid enterprise renewal response")
-  return { automatic_renewal: value.automatic_renewal, requires_login: value.requires_login, error: value.error }
+  return {
+    automatic_renewal: value.automatic_renewal,
+    requires_login: value.requires_login,
+    error: parseEnterpriseError(value.error)
+  }
 }
 
 export function enterpriseLoginAvailable(status: EnterpriseStatus, renewal: EnterpriseRenewal): boolean {

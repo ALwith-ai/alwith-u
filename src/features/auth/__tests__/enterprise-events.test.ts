@@ -35,8 +35,9 @@ test("legacy ALwith account renewal events cannot trigger a platform credential 
 })
 test("failed authorization refreshes models so revoked models disappear", async () => {
   const { host, handle } = fixture()
-  await handle({ ...event, generation: 2, error: "invalid_grant" })
-  expect(host.failed).toHaveBeenCalledWith("authorization")
+  const error = { code: "unauthorized", message: "enterprise_login_required" }
+  await handle({ ...event, generation: 2, error })
+  expect(host.failed).toHaveBeenCalledWith(error)
   expect(host.refreshModels).toHaveBeenCalledOnce()
 })
 test("gateway session revocation removes managed models immediately", async () => {
@@ -45,10 +46,10 @@ test("gateway session revocation removes managed models immediately", async () =
     ...event,
     type: "enterpriseAuthorizationChanged",
     generation: 2,
-    error: "enterprise_authorization_required"
+    error: { code: "unauthorized", message: "enterprise_authorization_required" }
   })
   expect(host.refreshModels).toHaveBeenCalledOnce()
-  expect(host.failed).toHaveBeenCalledWith("authorization")
+  expect(host.failed).toHaveBeenCalledWith({ code: "unauthorized", message: "enterprise_authorization_required" })
 })
 test("malformed events are rejected without requesting account state", async () => {
   const { host, handle } = fixture()

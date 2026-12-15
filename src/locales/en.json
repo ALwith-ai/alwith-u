@@ -1097,7 +1097,13 @@
     "disabled": "Enterprise gateway is disabled",
     "signedOut": "Not signed in to enterprise",
     "accountHint": "This is your Finture enterprise account. Signing out here does not sign you out of ALwith U.",
-    "error": "Could not read or update enterprise authorization. Please retry.",
+    "failure": {
+      "signIn": "Your enterprise sign-in has ended. Sign in again.",
+      "network": "Could not reach the enterprise gateway. Check your network and retry.",
+      "busy": "The enterprise gateway is busy. Retry in a moment.",
+      "storage": "Could not access secure storage on this device. Unlock your keychain and retry.",
+      "service": "Could not read or update enterprise authorization. Please retry."
+    },
     "logoutHint": "This stops conversations using enterprise models. Personal ALwith and custom models remain available."
   },
   "pageMenu": {

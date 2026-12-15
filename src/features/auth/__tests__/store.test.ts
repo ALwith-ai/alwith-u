@@ -166,24 +166,55 @@ test("code login sends the installed bundle with the verification code", async (
   host.identifier.mockResolvedValue("ai.alwith.u")
   const { authClient } = await import("../store")
   await authClient.loginWithCode("a@example.test", "123456")
-  expect(host.request).toHaveBeenCalledWith("/api/v1/auth/login", "POST", {
-    email: "a@example.test", code: "123456", login_type: "EMAIL", channel: "macos", bundle_id: "ai.alwith.u",
-    client_type: "DESKTOP", client_name: "Tauri-macos-aarch64", device_id: "existing-device"
-  }, false)
+  expect(host.request).toHaveBeenCalledWith(
+    "/api/v1/auth/login",
+    "POST",
+    {
+      email: "a@example.test",
+      code: "123456",
+      login_type: "EMAIL",
+      channel: "macos",
+      bundle_id: "ai.alwith.u",
+      client_type: "DESKTOP",
+      client_name: "Tauri-macos-aarch64",
+      device_id: "existing-device"
+    },
+    false
+  )
 })
 
 test("OAuth binds the native bundle to session creation and preserves the ticket exchange", async () => {
   const { authClient } = await import("../store")
   await authClient.createOAuthSession("GOOGLE", "challenge", 1420)
   await authClient.exchangeOAuthTicket("ticket", "verifier")
-  expect(host.request).toHaveBeenNthCalledWith(1, "/api/v1/auth/oauth/sessions", "POST", {
-    provider: "GOOGLE", platform: "MACOS", return_target: "APP_LOGIN", client_type: "DESKTOP",
-    client_name: "Tauri-macos-aarch64", device_id: "existing-device", client_code_challenge: "challenge",
-    loopback_port: 1420, channel: "macos", bundle_id: "ai.alwith.u.dev"
-  }, false)
-  expect(host.request).toHaveBeenNthCalledWith(2, "/api/v1/auth/oauth/tickets/exchange", "POST", {
-    ticket: "ticket", client_code_verifier: "verifier"
-  }, false)
+  expect(host.request).toHaveBeenNthCalledWith(
+    1,
+    "/api/v1/auth/oauth/sessions",
+    "POST",
+    {
+      provider: "GOOGLE",
+      platform: "MACOS",
+      return_target: "APP_LOGIN",
+      client_type: "DESKTOP",
+      client_name: "Tauri-macos-aarch64",
+      device_id: "existing-device",
+      client_code_challenge: "challenge",
+      loopback_port: 1420,
+      channel: "macos",
+      bundle_id: "ai.alwith.u.dev"
+    },
+    false
+  )
+  expect(host.request).toHaveBeenNthCalledWith(
+    2,
+    "/api/v1/auth/oauth/tickets/exchange",
+    "POST",
+    {
+      ticket: "ticket",
+      client_code_verifier: "verifier"
+    },
+    false
+  )
 })
 
 async function restore() {
@@ -223,7 +254,9 @@ test("ALwith retry succeeds without touching an expired enterprise authorization
 test("startup enterprise failure does not affect later ALwith refreshes", async () => {
   host.enterpriseRefresh.mockRejectedValue(new Error("enterprise_authorization_required"))
   const auth = await restore()
-  await vi.waitFor(() => expect(host.errors).toHaveBeenCalledWith("enterprise.error", { id: "enterprise-error" }))
+  await vi.waitFor(() =>
+    expect(host.errors).toHaveBeenCalledWith("enterprise.failure.service", { id: "enterprise-error" })
+  )
   const enterpriseCalls = host.enterpriseRefresh.mock.calls.length
   await expect(auth.requestAccountProviderRefresh()).resolves.toBeUndefined()
   expect(host.refresh).toHaveBeenCalledTimes(2)
@@ -236,7 +269,11 @@ test("startup ALwith failure does not prevent enterprise refresh", async () => {
   await vi.waitFor(() =>
     expect(host.errors).toHaveBeenCalledWith("ALwith catalog unavailable", { id: "account-providers-error" })
   )
-  expect(host.enterpriseRefresh).toHaveBeenCalledWith({ environment: "production", email: cached.login_email, userUuid: cached.user_uuid }, 8, { "deepseek-V4.1-flash": "Configured enterprise" })
+  expect(host.enterpriseRefresh).toHaveBeenCalledWith(
+    { environment: "production", email: cached.login_email, userUuid: cached.user_uuid },
+    8,
+    { "deepseek-V4.1-flash": "Configured enterprise" }
+  )
 })
 
 test("enterprise refresh does not depend on or refresh ALwith models", async () => {
@@ -246,7 +283,11 @@ test("enterprise refresh does not depend on or refresh ALwith models", async () 
   await expect(auth.requestEnterpriseProviderRefresh()).resolves.toBeUndefined()
   expect(host.bind).not.toHaveBeenCalled()
   expect(host.refresh).not.toHaveBeenCalled()
-  expect(host.enterpriseRefresh).toHaveBeenCalledWith({ environment: "production", email: cached.login_email, userUuid: cached.user_uuid }, 8, { "deepseek-V4.1-flash": "Configured enterprise" })
+  expect(host.enterpriseRefresh).toHaveBeenCalledWith(
+    { environment: "production", email: cached.login_email, userUuid: cached.user_uuid },
+    8,
+    { "deepseek-V4.1-flash": "Configured enterprise" }
+  )
 })
 
 test("ALwith refresh errors reach the caller and retry fetches again", async () => {
@@ -381,13 +422,18 @@ test("enterprise events cannot renew credentials from a stale generation", async
 test("restoring a session reports the native bundle without blocking gacha on that report", async () => {
   let finish!: () => void
   host.request.mockImplementation(async (path: string) => {
-    if (path === "/api/v1/me/client-usage") await new Promise<void>((resolve) => { finish = resolve })
+    if (path === "/api/v1/me/client-usage")
+      await new Promise<void>((resolve) => {
+        finish = resolve
+      })
     return profile
   })
   const auth = await restore()
-  await vi.waitFor(() => expect(host.request).toHaveBeenCalledWith("/api/v1/me/client-usage", "POST", {
-    bundle_id: "ai.alwith.u.dev"
-  }))
+  await vi.waitFor(() =>
+    expect(host.request).toHaveBeenCalledWith("/api/v1/me/client-usage", "POST", {
+      bundle_id: "ai.alwith.u.dev"
+    })
+  )
   const balance = auth.platformApiRequest("/api/v1/gacha/first-draw", "GET")
   await balance
   expect(host.request).toHaveBeenCalledWith("/api/v1/gacha/first-draw", "GET")
@@ -399,7 +445,9 @@ test("a successful login reports the installed bundle for the authenticated acco
   host.identifier.mockResolvedValue("ai.alwith.u")
   const auth = await import("../store")
   await auth.loginPlatform({ ...cached, access_token: "test-access", refresh_token: "test-refresh", status: "ACTIVE" })
-  await vi.waitFor(() => expect(host.request).toHaveBeenCalledWith("/api/v1/me/client-usage", "POST", {
-    bundle_id: "ai.alwith.u"
-  }))
+  await vi.waitFor(() =>
+    expect(host.request).toHaveBeenCalledWith("/api/v1/me/client-usage", "POST", {
+      bundle_id: "ai.alwith.u"
+    })
+  )
 })

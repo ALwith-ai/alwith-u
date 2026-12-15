@@ -4,7 +4,8 @@ interface EnterpriseEventHost {
   account(): string | null
   status(): Promise<unknown>
   refreshModels(): Promise<void>
-  failed(reason: "authorization" | "configuration" | "refresh"): void
+  /** A failure to present: the coded error of an event or a failed call, or `null` when the event has none. */
+  failed(reason: unknown): void
 }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -37,17 +38,17 @@ export function createEnterpriseEventHandler(host: EnterpriseEventHost) {
       if (host.account() !== account || !record(status) || status.generation !== value.generation) return
       if (value.type === "enterpriseConfigurationFailed") {
         logEnterpriseError(`event/${value.type} generation=${value.generation}`, value.error ?? value)
-        host.failed("configuration")
+        host.failed(value.error ?? null)
       } else {
         if (value.error || value.type === "enterpriseEventStreamInterrupted") {
           logEnterpriseError(`event/${String(value.type)} generation=${value.generation}`, value.error ?? value)
-          host.failed("authorization")
+          host.failed(value.error ?? null)
         }
         await host.refreshModels()
       }
     } catch (reason) {
       logEnterpriseError(`event-refresh/${String(value.type)} generation=${value.generation}`, reason)
-      if (host.account() === account) host.failed("refresh")
+      if (host.account() === account) host.failed(reason)
     }
   }
 }

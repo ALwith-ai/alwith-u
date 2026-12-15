@@ -7,7 +7,11 @@ test("server authorization requires local automatic renewal before models are us
   expect(enterpriseLoginAvailable(server, { automatic_renewal: true, requires_login: false, error: null })).toBe(true)
   expect(enterpriseLoginAvailable(server, { automatic_renewal: false, requires_login: false, error: null })).toBe(false)
   expect(
-    enterpriseLoginAvailable(server, { automatic_renewal: true, requires_login: true, error: "invalid_grant" })
+    enterpriseLoginAvailable(server, {
+      automatic_renewal: true,
+      requires_login: true,
+      error: { code: "unauthorized", message: "enterprise_login_required" }
+    })
   ).toBe(false)
   expect(
     enterpriseLoginAvailable(
@@ -19,6 +23,7 @@ test("server authorization requires local automatic renewal before models are us
 
 test("invalid native status is reported instead of looking like a signed-out account", () => {
   expect(() => parseEnterpriseRenewal({})).toThrow()
+  expect(() => parseEnterpriseRenewal({ automatic_renewal: false, requires_login: false, error: "expired" })).toThrow()
   expect(parseEnterpriseRenewal({ automatic_renewal: false, requires_login: false, error: null })).toEqual({
     automatic_renewal: false,
     requires_login: false,

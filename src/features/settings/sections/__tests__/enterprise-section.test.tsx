@@ -98,11 +98,32 @@ test("a failed native callback releases the pending login so it can be retried",
   await screen.findByRole("button", { name: "enterprise.cancel" })
   await act(async () => {
     host.onEvent?.({
-      payload: { type: "enterpriseLoginCompleted", accountId: "alice", generation: 7, error: "expired" }
+      payload: {
+        type: "enterpriseLoginCompleted",
+        accountId: "alice",
+        generation: 7,
+        error: { code: "cancelled", message: "enterprise_login_cancelled" }
+      }
     })
   })
   expect(screen.queryByRole("button", { name: "enterprise.cancel" })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "enterprise.login" })).toBeInTheDocument()
+  // Cancelling is the user's own choice and needs no message.
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+test("each failure is answered by its code", async () => {
+  host.status.mockRejectedValue({ code: "httpConnectionFailed", message: "enterprise_gateway_unreachable" })
+  const offline = render(<EnterpriseSection />)
+  expect(await screen.findByRole("alert")).toHaveTextContent("enterprise.failure.network")
+  expect(screen.getByRole("button", { name: "actions.retry" })).toBeInTheDocument()
+  offline.unmount()
+  // A lapsed sign-in is answered by the sign-in button alone.
+  host.status.mockRejectedValue({ code: "unauthorized", message: "enterprise_login_required" })
+  render(<EnterpriseSection />)
+  expect(await screen.findByRole("alert")).toHaveTextContent("enterprise.failure.signIn")
+  expect(screen.queryByRole("button", { name: "actions.retry" })).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "enterprise.login" })).toBeEnabled()
 })
 
 test("switching accounts during a pending sign-in unlocks the new account controls", async () => {

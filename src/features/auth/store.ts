@@ -1,4 +1,3 @@
-import { enterpriseModelLabels } from "@alwith/module-enterprise/models"
 import {
   assertActiveLogin,
   type AuthActions,
@@ -14,6 +13,7 @@ import {
 import { createTauriAuthRefresh } from "@alwith/module-auth/tauri"
 import { createAuthTransport } from "@alwith/module-auth/transport"
 import { createManagedProvidersPort } from "@alwith/module-chat/settings"
+import { enterpriseModelLabels } from "@alwith/module-enterprise/models"
 import { getIdentifier } from "@tauri-apps/api/app"
 import { emit, emitTo, listen } from "@tauri-apps/api/event"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
@@ -23,11 +23,10 @@ import { toast } from "sonner"
 import { create } from "zustand"
 
 import { appEnv } from "@/lib/app-env"
-import i18n from "@/lib/i18n"
 import { openStore } from "@/lib/store"
 
 import { logEnterpriseError, logEnterpriseResponse, traceEnterprise } from "./enterprise-diagnostics"
-import { createEnterpriseModels, ENTERPRISE_ERROR_TOAST } from "./enterprise-models"
+import { createEnterpriseModels, reportEnterpriseFailure } from "./enterprise-models"
 import { createAccountTransition, createManagedProviders } from "./managed-providers"
 import { createProviderRefreshClient, serveProviderRefresh } from "./provider-refresh-bridge"
 import { registrationContext, registrationSource } from "./registration-context"
@@ -130,7 +129,7 @@ function refreshSignedInProviders(): void {
           : String(error)
     toast.error(message, { id: "account-providers-error" })
   })
-  void loadEnterpriseProviders().catch(() => toast.error(i18n.t("enterprise.error"), { id: ENTERPRISE_ERROR_TOAST }))
+  void loadEnterpriseProviders().catch(reportEnterpriseFailure)
 }
 let requestProviderRefresh: (() => Promise<void>) | undefined
 export function requestAccountProviderRefresh(): Promise<void> {
@@ -143,11 +142,13 @@ export function requestEnterpriseProviderRefresh(): Promise<void> {
   return requestEnterpriseRefresh()
 }
 function reportClientUsage(user: string): void {
-  void getIdentifier().then(async (bundleId) => {
-    if (usePlatformAuth.getState().user?.user_uuid === user) {
-      await transport.request("/api/v1/me/client-usage", "POST", { bundle_id: bundleId })
-    }
-  }).catch((error: unknown) => console.warn("[auth] client usage report failed", error))
+  void getIdentifier()
+    .then(async (bundleId) => {
+      if (usePlatformAuth.getState().user?.user_uuid === user) {
+        await transport.request("/api/v1/me/client-usage", "POST", { bundle_id: bundleId })
+      }
+    })
+    .catch((error: unknown) => console.warn("[auth] client usage report failed", error))
 }
 export const platformApiRequest = transport.request
 async function getRegistrationContext(): Promise<RegistrationContext> {

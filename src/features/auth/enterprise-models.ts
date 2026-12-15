@@ -6,6 +6,7 @@ import { type Account, commands } from "@/bindings"
 import i18n from "@/lib/i18n"
 
 import { createEnterpriseEventHandler } from "./enterprise-events"
+import { enterpriseFailure } from "./enterprise-failure"
 import { createManagedProviders } from "./managed-providers"
 import { serveProviderRefresh } from "./provider-refresh-bridge"
 
@@ -17,6 +18,15 @@ interface EnterpriseModelsHost {
 }
 
 export const ENTERPRISE_ERROR_TOAST = "enterprise-error"
+
+/**
+ * Tell the user about a background enterprise failure in the words its code calls for. One id for
+ * every source, so a failure reported by both the refresh and the event handler shows once.
+ */
+export function reportEnterpriseFailure(reason: unknown): void {
+  const failure = enterpriseFailure(reason)
+  if (failure) toast.error(i18n.t(`enterprise.failure.${failure}`), { id: ENTERPRISE_ERROR_TOAST })
+}
 export function createEnterpriseModels(host: EnterpriseModelsHost) {
   const bindings = new Map<number, { account: Account; generation: number }>()
   const labelsByAccount = new Map<string, Record<string, string>>()
@@ -60,23 +70,18 @@ export function createEnterpriseModels(host: EnterpriseModelsHost) {
     if (!user) throw new Error("Sign in to refresh enterprise models")
     await providers.refresh(user)
   }
-  const failed = (): void => {
-    // One id for every source of this message: a single failed background refresh used to raise it
-    // twice (the sign-in refresh and the event handler), and every later failure stacked another toast.
-    toast.error(i18n.t("enterprise.error"), { id: ENTERPRISE_ERROR_TOAST })
-  }
   const handleEvent = createEnterpriseEventHandler({
     account: () => host.account(),
     status: () => commands.enterpriseStatus(),
     refreshModels: refresh,
-    failed
+    failed: reportEnterpriseFailure
   })
   return {
     confirm: providers.confirm.bind(providers),
     clear: providers.clear.bind(providers),
     refresh,
     refreshInBackground(): void {
-      void refresh().catch(failed)
+      void refresh().catch(reportEnterpriseFailure)
     },
     async init(): Promise<void> {
       await listen<unknown>("enterprise:event", ({ payload }) => {
