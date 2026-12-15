@@ -48,7 +48,7 @@
     "@alwith/module-computer": "^0.6.14",
     "@alwith/module-desktop-shell": "^0.6.20",
     "@alwith/module-device": "^0.6.11",
-    "@alwith/module-drive": "^0.6.18",
+    "@alwith/module-drive": "^0.6.19",
     "@alwith/module-editor": "^0.6.11",
     "@alwith/module-enterprise": "^0.6.10",
     "@alwith/module-extension": "^0.6.2",
