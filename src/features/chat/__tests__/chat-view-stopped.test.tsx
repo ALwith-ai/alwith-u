@@ -57,9 +57,9 @@ test("a stopped chat keeps its transcript and reconnects that session", async ()
 test("a read-only chat retries its own session and disables retry while restoring", async () => {
   const original = client.state
   const open = vi.spyOn(client, "open").mockResolvedValue()
-  const session = { ...createSession("locked", "/tmp/locked"), attached: false, readOnly: true }
+  const session = { ...createSession("locked", "/tmp/locked"), attached: false, readOnly: "activeWriter" as const }
   client.store.setState({ connection: "ready" })
-  const renderChat = (restoring: boolean, readOnly = true) => (
+  const renderChat = (restoring: boolean, readOnly: "activeWriter" | false = "activeWriter") => (
     <ThemeProvider>
       <ChatView session={{ ...session, restoring, readOnly }} onNewChat={() => {}} onDeleted={() => {}} />
     </ThemeProvider>
@@ -96,7 +96,7 @@ test("the locked footer uses Codex copy and keeps enabled actions beside the mes
   const cursor = vi.spyOn(client, "canForkAfterTurn").mockReturnValue(true)
   const select = vi.fn()
   const session = applyUpdate(
-    { ...createSession("locked-footer", "/tmp/locked"), readOnly: true },
+    { ...createSession("locked-footer", "/tmp/locked"), readOnly: "activeWriter" as const },
     {
       sessionUpdate: "user_message",
       messageId: "opening",
@@ -140,6 +140,53 @@ test("the locked footer uses Codex copy and keeps enabled actions beside the mes
   } finally {
     view.unmount()
     open.mockRestore()
+    fork.mockRestore()
+    cursor.mockRestore()
+    client.store.setState(original, true)
+    await initI18n("en")
+  }
+})
+
+test("a chat that stays on another model provider shows its history and offers only the branch", async () => {
+  const original = client.state
+  const fork = vi.spyOn(client, "fork").mockResolvedValue("child")
+  const cursor = vi.spyOn(client, "canForkAfterTurn").mockReturnValue(true)
+  const select = vi.fn()
+  const session = applyUpdate(
+    { ...createSession("old-provider", "/tmp/old"), readOnly: "modelProvider" as const },
+    {
+      sessionUpdate: "user_message",
+      messageId: "opening",
+      content: [{ type: "text", text: "History" }],
+      _meta: { codex: { turnId: "native-boundary" } }
+    }
+  )
+  client.store.setState({
+    connection: "ready",
+    agent: {
+      info: { name: "test", version: "1" },
+      protocolVersion: 2,
+      capabilities: { session: { fork: {} }, _meta: { codex: { forkAtTurn: true } } }
+    },
+    sessionList: [{ sessionId: "child", cwd: "/tmp/old", title: "Branch", archived: false, updatedAt: null }]
+  })
+  await initI18n("zh-CN")
+  const view = render(
+    <ThemeProvider>
+      <ChatView session={session} onSelectSession={select} onNewChat={() => {}} onDeleted={() => {}} />
+    </ThemeProvider>
+  )
+  try {
+    expect(view.getByText("History")).toBeInTheDocument()
+    expect(view.getByText("这个聊天不能在这里继续")).toBeInTheDocument()
+    expect(view.getByText("历史仍可查看。创建聊天分叉后可以继续。")).toBeInTheDocument()
+    expect(view.queryByRole("button", { name: "重试" })).not.toBeInTheDocument()
+    expect(view.queryByText("会话已终止")).not.toBeInTheDocument()
+    await act(() => Promise.try(() => fireEvent.click(view.getByRole("button", { name: "创建聊天分叉" }))))
+    expect(fork).toHaveBeenCalledExactlyOnceWith("old-provider", "/tmp/old", "native-boundary")
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "child" }))
+  } finally {
+    view.unmount()
     fork.mockRestore()
     cursor.mockRestore()
     client.store.setState(original, true)

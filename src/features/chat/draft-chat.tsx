@@ -414,7 +414,7 @@ export function DraftChat({
                   connection !== "ready" ||
                   !session.attached ||
                   session.restoring ||
-                  session.readOnly
+                  session.readOnly !== false
                 }
                 onModelChange={selectModel}
               />
