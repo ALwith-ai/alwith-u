@@ -1,8 +1,6 @@
 import { rememberThemePreference } from "@alwith/module-desktop-shell/theme"
 import { setTheme as setNativeTheme } from "@tauri-apps/api/app"
 import { isTauri } from "@tauri-apps/api/core"
-import { getCurrentWindow } from "@tauri-apps/api/window"
-import { platform } from "@tauri-apps/plugin-os"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -31,7 +29,7 @@ function systemTheme(): ResolvedTheme {
 
 /**
  * `forced` pins this window to one appearance whatever the user's theme is. The preference itself
- * is still read and saved unchanged, and the application-wide native theme is left alone; on macOS
+ * is still read and saved unchanged, and the application-wide native theme is left alone;
  * the window's native appearance is pinned by whoever forces it (the chat window's backdrop command).
  */
 export function ThemeProvider({ children, forced }: { children: React.ReactNode; forced?: ResolvedTheme }) {
@@ -60,7 +58,6 @@ export function ThemeProvider({ children, forced }: { children: React.ReactNode;
   )
 
   React.useEffect(() => {
-    const perWindowTheme = forced !== undefined && isTauri() && platform() !== "macos"
     const apply = () => {
       const resolved = forced ?? (theme === "system" ? systemTheme() : theme)
       const root = document.documentElement
@@ -69,26 +66,13 @@ export function ThemeProvider({ children, forced }: { children: React.ReactNode;
       root.style.colorScheme = resolved
       rememberThemePreference(theme)
       setResolvedTheme(resolved)
-      if (!isTauri()) return
-      const native =
-        forced === undefined
-          ? setNativeTheme(theme === "system" ? null : theme)
-          : // Windows themes each window separately; macOS pins the window natively.
-            perWindowTheme
-            ? getCurrentWindow().setTheme(forced)
-            : Promise.resolve()
-      void native.catch((error: unknown) => console.error("Failed to set native theme", error))
+      if (forced !== undefined || !isTauri()) return
+      void setNativeTheme(theme === "system" ? null : theme).catch((error: unknown) =>
+        console.error("Failed to set native theme", error)
+      )
     }
     apply()
-    // Release the per-window theme when the window stops being forced.
-    const release = (): void => {
-      if (perWindowTheme)
-        void getCurrentWindow()
-          .setTheme(null)
-          .catch((error: unknown) => console.error("Failed to release native theme", error))
-    }
-    if (forced !== undefined) return release
-    if (theme !== "system") return
+    if (forced !== undefined || theme !== "system") return
     const query = window.matchMedia(COLOR_SCHEME_QUERY)
     query.addEventListener("change", apply)
     return () => query.removeEventListener("change", apply)

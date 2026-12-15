@@ -71,6 +71,8 @@ pub async fn set_chat_window_backdrop(window: WebviewWindow, corner_radius: Opti
         return Err("The chat window corner radius must be finite and nonnegative".into());
     }
     let transparent = corner_radius.is_some();
+    #[cfg(target_os = "windows")]
+    window.set_theme(transparent.then_some(tauri::Theme::Dark)).map_err(|error| error.to_string())?;
     let effects =
         corner_radius.map(|radius| tauri::window::EffectsBuilder::new().effect(BACKDROP).radius(radius).build());
     window.set_effects(effects).map_err(|error| error.to_string())?;

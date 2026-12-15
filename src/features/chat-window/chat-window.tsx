@@ -88,7 +88,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
   const providers = useProviders()
   const { busy, operation } = useSurfaceOperation()
   const transparent = useStore(chatWindowTransparency, (state) => state.transparent)
-  useChatWindowBackdrop(transparent, desktopDefaults.surfaceRadius)
+  const ensureBackdrop = useChatWindowBackdrop(transparent, desktopDefaults.surfaceRadius)
 
   const capture = useCallback(async (): Promise<ChatTransfer> => {
     const { selectedId, cwd } = current.current
@@ -264,6 +264,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
         operation.run(async () => {
           switch (action.type) {
             case "present": {
+              await ensureBackdrop()
               if (action.sessionId !== undefined && action.sessionId !== current.current.selectedId) {
                 if (client.state.sessionWindows[action.sessionId] !== "chat")
                   throw new Error("The chat window conversation changed")
@@ -363,7 +364,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
       void settings.then((stop) => stop())
       client.disconnect()
     }
-  }, [capture, hide, newChat, operation, reconnect])
+  }, [capture, ensureBackdrop, hide, newChat, operation, reconnect])
 
   useEffect(() => {
     if (!ready || !contentMounted) return

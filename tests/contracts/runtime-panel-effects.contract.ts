@@ -5,6 +5,33 @@ import { beforeAll, describe, test } from "vitest"
 
 import { ipc, rpc, ui, waitFor } from "./lib/app"
 
+test.runIf(process.platform === "win32")("Acrylic pins only the chat window dark until cleared", async () => {
+  assert.match(String(await ui("location.pathname")), /native-shell-test\.html$/)
+  const theme = (label: string) => ipc("plugin:window|theme", { label })
+  const backdrop = (cornerRadius: number | null) =>
+    rpc("ipc", { window: "chat", command: "set_chat_window_backdrop", args: { cornerRadius } })
+  await ipc("plugin:webview|create_webview_window", {
+    options: { label: "chat", url: "native-shell-test.html", transparent: true, decorations: false, visible: false }
+  })
+  try {
+    await ipc("plugin:app|set_app_theme", { theme: "light" })
+    await waitFor(async () => (await theme("chat")) === "light", "Chat did not start light")
+    await backdrop(24)
+    await waitFor(async () => (await theme("chat")) === "dark", "Chat did not become dark")
+    assert.equal(await theme("main"), "light")
+    for (const next of ["dark", "light"]) {
+      await ipc("plugin:app|set_app_theme", { theme: next })
+      await waitFor(async () => (await theme("main")) === next, "Main window theme did not change")
+      assert.equal(await theme("chat"), "dark")
+    }
+    await backdrop(null)
+    await waitFor(async () => (await theme("chat")) === "light", "Chat did not resume the app theme")
+  } finally {
+    await ipc("plugin:app|set_app_theme", { theme: null })
+    await ipc("plugin:window|destroy", { label: "chat" })
+  }
+})
+
 describe.runIf(process.platform === "darwin")("runtime panel effects", () => {
   const chat = (command: string, args: unknown = {}) => rpc("ipc", { window: "chat", command, args })
   const chatUi = (script: string) => rpc("eval", { window: "chat", script })

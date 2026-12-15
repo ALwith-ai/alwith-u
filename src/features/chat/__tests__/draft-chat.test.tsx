@@ -9,8 +9,10 @@ import { act, fireEvent, render as renderView, waitFor, within } from "@testing-
 import { type ReactElement, StrictMode, useState } from "react"
 import { expect, test, vi } from "vitest"
 
+import { commands } from "@/bindings"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ChatWindow } from "@/features/chat-window/chat-window"
+import { chatWindowTransparency } from "@/features/chat-window/transparency-preference"
 import * as imageAvailability from "@/features/images/availability"
 import * as imagePreferences from "@/features/images/preferences"
 import * as terminals from "@/features/terminal/view-preferences"
@@ -493,6 +495,43 @@ test("a pending floating folder picker does not lock input or replace a newer ch
   } finally {
     choose?.("/tmp/stale-directory")
     await act(() => Promise.try(() => view.unmount()))
+    env.restore()
+  }
+})
+
+test("floating presentation waits for the latest native backdrop before showing", async () => {
+  const env = await windowEnvironment()
+  const initial = chatWindowTransparency.getState()
+  const glass = Promise.withResolvers<null>()
+  const clear = Promise.withResolvers<null>()
+  const backdrop = vi
+    .spyOn(commands, "setChatWindowBackdrop")
+    .mockReturnValueOnce(glass.promise)
+    .mockReturnValueOnce(clear.promise)
+  const view = render(<ChatWindow preferences={windowPreferences} />)
+  try {
+    await waitFor(() => expect(env.ready()).toBe(true))
+    await waitFor(() => expect(backdrop).toHaveBeenCalledWith(expect.any(Number)))
+    act(() => {
+      chatWindowTransparency.setState({ transparent: false })
+    })
+    expect(backdrop).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      const presenting = env.present()
+      glass.resolve(null)
+      await waitFor(() => expect(backdrop).toHaveBeenLastCalledWith(null))
+      expect(env.hidden).toBe(true)
+      clear.resolve(null)
+      await presenting
+    })
+    expect(env.hidden).toBe(false)
+    expect(backdrop).toHaveBeenCalledTimes(2)
+  } finally {
+    glass.resolve(null)
+    clear.resolve(null)
+    await act(() => Promise.try(() => view.unmount()))
+    backdrop.mockRestore()
+    chatWindowTransparency.setState(initial)
     env.restore()
   }
 })
