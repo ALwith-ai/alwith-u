@@ -6,6 +6,8 @@ import { invoke } from "@tauri-apps/api/core"
 import { trackComputerCall } from "./pending-calls"
 
 const nativeComputerTool = Symbol("nativeComputerTool")
+const dispatchGuidance =
+  "Read the full MCP response. Action status is in structuredContent.dispatch, not content. Observe separately when state_refresh_required is true."
 
 type Definition = Pick<
   Parameters<typeof defineApplicationTool>[0],
@@ -26,6 +28,10 @@ export async function createComputerApplicationTools(
     const tool = defineApplicationTool({
       ...definition,
       name: `computer_${name}`,
+      description:
+        name === "set_value" || name === "click"
+          ? `${definition.description} ${dispatchGuidance}`
+          : definition.description,
       parse(input: unknown) {
         if (typeof input !== "object" || input === null || Array.isArray(input)) {
           throw new Error("Expected computer tool arguments")

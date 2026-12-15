@@ -10,6 +10,33 @@ vi.mock("@alwith/module-computer/commands", async (importOriginal) => ({
 import { createComputerApplicationTools } from "../application-tools"
 import { pendingComputerCalls } from "../pending-calls"
 
+test("dispatch guidance preserves driver descriptions, input schemas and approval hints", async () => {
+  const definitions = ["get_app_state", "set_value", "click"].map((name) => ({
+    name,
+    description: `Native ${name}`,
+    inputSchema: { type: "object", properties: { app: { type: "string" } } },
+    annotations: {
+      readOnlyHint: name === "get_app_state",
+      idempotentHint: name === "get_app_state",
+      destructiveHint: false,
+      openWorldHint: false
+    }
+  }))
+  native.invoke.mockResolvedValueOnce(definitions)
+  const tools = await createComputerApplicationTools()
+  for (const { name, description, inputSchema, annotations } of definitions) {
+    const tool = tools.find((item) => item.name === `computer_${name}`)
+    expect(tool).toMatchObject({ inputSchema, annotations })
+    if (name === "get_app_state") {
+      expect(tool?.description).toBe(description)
+    } else {
+      expect(tool?.description).toContain(description)
+      expect(tool?.description).toContain("structuredContent.dispatch")
+      expect(tool?.description).toContain("state_refresh_required")
+    }
+  }
+})
+
 test("computer application tools preserve the native schema and route results to the requesting session", async () => {
   const schema = { type: "object", properties: { app: { type: "string" } }, required: ["app"] }
   const observation = { content: [{ type: "text", text: "Window elements" }], structuredContent: { window_id: 123 } }

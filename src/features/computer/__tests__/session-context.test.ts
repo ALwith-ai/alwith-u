@@ -40,6 +40,13 @@ test("new, resumed and forked conversations use computer application tools witho
     expect(context.appendSystemPrompt).toContain("verify_value: true when supported")
     expect(context.appendSystemPrompt).toContain("Observe separately when you need to confirm navigation or saving")
     expect(context.appendSystemPrompt).toContain("Refresh after navigation, layout changes, dialogs or a tool error")
+    expect(context.appendSystemPrompt).toContain("group predictable desktop actions in one exec")
+    expect(context.appendSystemPrompt).toContain("structuredContent.dispatch.verified")
+    expect(context.appendSystemPrompt).toContain("structuredContent.state_refresh_required")
+    expect(context.appendSystemPrompt).toContain("observe without repeating the click")
+    expect(context.appendSystemPrompt).toContain("Stop on errors, unexpected changes or uncertain dispatch")
+    expect(context.appendSystemPrompt).toContain("In the same exec, observe the outcome")
+    expect(context.appendSystemPrompt).toContain("reobserve in a bounded loop")
   }
 })
 
