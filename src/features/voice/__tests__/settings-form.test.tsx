@@ -167,7 +167,7 @@ test("credential actions are inline and links follow the selected provider", asy
     "https://console.volcengine.com/speech/new/setting/apikeys"
   )
   fireEvent.change(screen.getByLabelText("provider"), { target: { value: "vui" } })
-  expect(screen.getByRole("link", { name: "getKey" })).toHaveAttribute("href", "https://vuilabs.cn/api/api-keys")
+  expect(screen.getByRole("link", { name: "getKey" })).toHaveAttribute("href", "https://vuilabs.cn/developer/api-keys")
 })
 test("clearing the resource ID restores and saves the default", async () => {
   const f = fixture()

@@ -26,7 +26,7 @@
         "@alwith/module-store": "^0.6.1",
         "@alwith/module-tabs": "^0.6.1",
         "@alwith/module-terminal": "^0.6.5",
-        "@alwith/module-voice": "^0.6.4",
+        "@alwith/module-voice": "^0.6.5",
         "@alwith/runtime": "^0.6.2",
         "@base-ui/react": "^1.9.0",
         "@fontsource-variable/inter": "^5.3.2",
@@ -187,7 +187,7 @@
 
     "@alwith/module-terminal": ["@alwith/module-terminal@0.6.5", "", { "dependencies": { "@alwith/module-tabs": "^0.6.0", "@nyssance/shadcn": "^4.24.2", "@xterm/addon-fit": "^0.11.0", "@xterm/addon-search": "^0.16.0", "@xterm/addon-web-links": "^0.12.0", "@xterm/xterm": "^6.0.0", "lucide-react": "^1.91.0" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.4", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-13ezw4RmmOzSBsX7nsP93RG8obUkOtHZxrP74a5T+ypjS7Kz1r6/1bGjMGgWWO81Q+9wftusZH0dJgne0SUb5g=="],
 
-    "@alwith/module-voice": ["@alwith/module-voice@0.6.4", "", { "dependencies": { "effect": "^4.2.1" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["react", "react-dom"] }, "sha512-Sxsyh15TSnvgq53adTAEVpYAGSD87RAGQOsCU7LXszFVgVB81W8PYE+bilezQT/OTHET1NiDRxPxn5m3NQyEJA=="],
+    "@alwith/module-voice": ["@alwith/module-voice@0.6.5", "", { "dependencies": { "effect": "^4.2.1" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["react", "react-dom"] }, "sha512-RTzrF6WaboqAuMuH4TFgyg+b0CidranqSSkjLKBxF88nTA4pVeDy5zMec8aIuZoauaLdnK+0XDIFei0D1uVN5Q=="],
 
     "@alwith/runtime": ["@alwith/runtime@0.6.2", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.2", "@alwith/runtime-win32-x64": "0.6.2" } }, "sha512-auxf2IeJiAbuFiobJ66hBj13ZZ3lGj7XNMQ3SrqdoC4BAVTYSKd3dl2/SU7tU038rBMfiha64wZM2PgTx4Wu8g=="],
 
