@@ -17,7 +17,7 @@ interface EnterpriseModelsHost {
   labels(): Promise<Record<string, string> | null>
 }
 
-export const ENTERPRISE_ERROR_TOAST = "enterprise-error"
+const ENTERPRISE_ERROR_TOAST = "enterprise-error"
 
 /**
  * Tell the user about a background enterprise failure in the words its code calls for. One id for
