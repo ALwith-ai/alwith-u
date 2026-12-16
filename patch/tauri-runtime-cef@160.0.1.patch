@@ -25,13 +25,85 @@ index 8ff174d..a1c8146 100644
    pub(crate) window: Weak<dyn winit::window::Window>,
    pub(crate) bounds: Arc<Mutex<Rect>>,
 diff --git a/rust/src/platform/windows/window.rs b/rust/src/platform/windows/window.rs
-index 67ae81e..62f238a 100644
+index 67ae81e..0f54872 100644
 --- a/rust/src/platform/windows/window.rs
 +++ b/rust/src/platform/windows/window.rs
-@@ -26,6 +26,15 @@ use crate::{window::AppWindow, window_handle::SoftbufferWindowHandle};
+@@ -8,15 +8,18 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+ use tauri_runtime::{Icon, ProgressBarState, ProgressBarStatus};
+ use tauri_utils::config::Color;
+ use windows::Win32::{
+-  Foundation::{HWND, RECT},
++  Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
+   Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute},
+   System::Com::{CLSCTX_SERVER, CoCreateInstance},
+   UI::{
+-    Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled},
++    Input::KeyboardAndMouse::{EnableWindow, GetActiveWindow, IsWindowEnabled},
+     Shell::{
+-      ITaskbarList3, TBPF_ERROR, TBPF_INDETERMINATE, TBPF_NOPROGRESS, TBPF_NORMAL, TBPF_PAUSED,
+-      TaskbarList,
++      DefSubclassProc, ITaskbarList3, RemoveWindowSubclass, SetWindowSubclass, TBPF_ERROR,
++      TBPF_INDETERMINATE, TBPF_NOPROGRESS, TBPF_NORMAL, TBPF_PAUSED, TaskbarList,
++    },
++    WindowsAndMessaging::{
++      DestroyIcon, IsIconic, IsWindowVisible, SIZE_MINIMIZED, WM_ACTIVATE, WM_NCDESTROY,
++      WM_SHOWWINDOW, WM_SIZE,
+     },
+-    WindowsAndMessaging::DestroyIcon,
+   },
+ };
+@@ -26,6 +29,63 @@ use crate::{window::AppWindow, window_handle::SoftbufferWindowHandle};
  use super::icon::icon_to_hicon;
  
  impl AppWindow {
++  // A windowed CEF browser owns a child HWND. Its keyboard focus changes
++  // independently of activation of the top-level window on this UI thread.
++  pub(crate) fn host_focused(&self) -> bool {
++    let hwnd = self.hwnd();
++    unsafe {
++      GetActiveWindow() == hwnd && IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool()
++    }
++  }
++
++  pub(crate) fn observe_activation<F: Fn() + 'static>(
++    &self,
++    notify: F,
++  ) -> tauri_runtime::Result<()> {
++    unsafe extern "system" fn observe<F: Fn()>(
++      hwnd: HWND,
++      msg: u32,
++      wparam: WPARAM,
++      lparam: LPARAM,
++      id: usize,
++      data: usize,
++    ) -> LRESULT {
++      // The subclass owns the callback until the HWND is destroyed. Only
++      // enqueue events here: application code must not re-enter the window proc.
++      unsafe {
++        match msg {
++          WM_ACTIVATE | WM_SHOWWINDOW => (&*(data as *const F))(),
++          WM_SIZE if wparam.0 == SIZE_MINIMIZED as usize => (&*(data as *const F))(),
++          WM_NCDESTROY => {
++            let _ = RemoveWindowSubclass(hwnd, Some(observe::<F>), id);
++            drop(Box::from_raw(data as *mut F));
++          }
++          _ => {}
++        }
++        DefSubclassProc(hwnd, msg, wparam, lparam)
++      }
++    }
++
++    let callback = Box::into_raw(Box::new(notify));
++    // SAFETY: This runs once on the HWND's owning thread before attaching CEF.
++    if !unsafe { SetWindowSubclass(self.hwnd(), Some(observe::<F>), 1, callback as usize) }.as_bool() {
++      unsafe { drop(Box::from_raw(callback)) };
++      return Err(tauri_runtime::Error::CreateWindow(
++        "failed to observe Win32 host activation".into(),
++      ));
++    }
++    Ok(())
++  }
++
 +  pub(crate) fn has_transparent_surface(&self) -> bool {
 +    self.children.iter().any(|child| {
 +      child
@@ -44,7 +116,7 @@ index 67ae81e..62f238a 100644
    pub(crate) fn cef_host_handle(&self) -> cef::sys::cef_window_handle_t {
      cef::sys::HWND(self.hwnd().0 as *mut _)
    }
-@@ -110,7 +119,11 @@ impl AppWindow {
+@@ -110,7 +170,11 @@ impl AppWindow {
    /// the webview's window invalidates the area it covered, so painting on every
    /// redraw is what clears it.
    pub(crate) fn draw_background_surface(&mut self) {
@@ -57,7 +129,7 @@ index 67ae81e..62f238a 100644
        return;
      }
      let size = self.window.surface_size();
-@@ -123,11 +136,14 @@ impl AppWindow {
+@@ -123,11 +187,14 @@ impl AppWindow {
        let Some(handle) = SoftbufferWindowHandle::new(self.window.as_ref()) else {
          return;
        };
@@ -77,7 +149,7 @@ index 67ae81e..62f238a 100644
        };
        self.background_surface = Some(surface);
      }
-@@ -144,11 +160,23 @@ impl AppWindow {
+@@ -144,11 +211,23 @@ impl AppWindow {
        None => 0x00ff_ffff,
      };
  
@@ -107,7 +179,7 @@ index 67ae81e..62f238a 100644
    }
  
 diff --git a/rust/src/runtime.rs b/rust/src/runtime.rs
-index 0fae0cc..038371e 100644
+index 0fae0cc..e371503 100644
 --- a/rust/src/runtime.rs
 +++ b/rust/src/runtime.rs
 @@ -509,6 +509,8 @@ pub struct Cef {
@@ -144,7 +216,44 @@ index 0fae0cc..038371e 100644
    window_event_handler: Option<Arc<NativeWindowEventHandler>>,
  }
  
-@@ -2414,6 +2427,14 @@ impl<T: UserEvent> ApplicationHandler for WinitCefApp<T> {
+@@ -1388,6 +1401,8 @@ impl<T: UserEvent> Drop for MainThreadDispatchGuard<T> {
+ fn dispatches_run_event<T: UserEvent>(message: &Message<T>) -> bool {
+   match message {
+     Message::UserEvent(_) | Message::Opened(_) => true,
++    #[cfg(windows)]
++    Message::RefreshHostFocus(_) => true,
+     #[cfg(target_os = "macos")]
+     Message::Reopen { .. } => true,
+     _ => false,
+@@ -1619,6 +1634,8 @@ pub(crate) enum Message<T: UserEvent> {
+   /// A task that runs a page script; see `run_script_on_main_thread_with_app`.
+   Script(TaskWithApp<T>),
+   BrowserClosed(WindowId, u32),
++  #[cfg(windows)]
++  RefreshHostFocus(WindowId),
+   CheckInitialNavigation {
+     webview_id: u32,
+     initial_url: String,
+@@ -2076,6 +2093,18 @@ impl<T: UserEvent> WinitCefApp<T> {
+           self.exit_if_done(event_loop);
+         }
+       }
++      #[cfg(windows)]
++      Message::RefreshHostFocus(id) => {
++        // Windows can notify activation more than once during restore. Read
++        // the settled state on the UI thread, just like Window::is_focused.
++        if let Some(host) = self.state.windows.get_mut(&id) {
++          let focused = host.host_focused();
++          if host.reported_focus != focused {
++            host.reported_focus = focused;
++            self.emit_window_event(id, WindowEvent::Focused(focused));
++          }
++        }
++      }
+       Message::Opened(urls) => self.run_callback(RunEvent::Opened { urls }),
+       #[cfg(target_os = "macos")]
+       Message::Reopen {
+@@ -2414,6 +2443,14 @@ impl<T: UserEvent> ApplicationHandler for WinitCefApp<T> {
        return;
      };
  
@@ -159,7 +268,16 @@ index 0fae0cc..038371e 100644
      match event {
        WinitWindowEvent::CloseRequested => self.request_window_close(window_id, event_loop),
  
-@@ -3226,6 +3247,8 @@ impl<T: UserEvent> CefRuntime<T> {
+@@ -2453,6 +2490,8 @@ impl<T: UserEvent> ApplicationHandler for WinitCefApp<T> {
+           WindowEvent::Moved(PhysicalPosition::new(pos.x, pos.y)),
+         );
+       }
++      // On Windows the host reports activation even when CEF holds keyboard focus.
++      #[cfg(not(windows))]
+       WinitWindowEvent::Focused(focused) => {
+         self.emit_window_event(window_id, WindowEvent::Focused(focused));
+       }
+@@ -3226,6 +3265,8 @@ impl<T: UserEvent> CefRuntime<T> {
        sandbox: sandbox_policy,
        downgrade: downgrade_policy,
        settings_callback,
@@ -168,7 +286,7 @@ index 0fae0cc..038371e 100644
        window_event_handler,
        // Already applied, above, before the first CEF call.
        api_version: _,
-@@ -3493,6 +3516,8 @@ impl<T: UserEvent> CefRuntime<T> {
+@@ -3493,6 +3534,8 @@ impl<T: UserEvent> CefRuntime<T> {
        crate::platform::macos::MainThreadWake::new(move || slot.deliver_wake(&proxy))
      };
      let context = RuntimeContext {
@@ -177,7 +295,7 @@ index 0fae0cc..038371e 100644
        window_event_handler,
        sender,
        #[cfg(not(target_os = "macos"))]
-@@ -3626,6 +3651,10 @@ impl<T: UserEvent> CefRuntime<T> {
+@@ -3626,6 +3669,10 @@ impl<T: UserEvent> CefRuntime<T> {
      if let Some(callback) = settings_callback {
        callback(&mut settings);
      }
@@ -813,3 +931,37 @@ index 527ceec..e995a9a 100644
  
      let Some(mut child) = self
        .state
+diff --git a/rust/src/window.rs b/rust/src/window.rs
+index f5018fc..9358fd1 100644
+--- a/rust/src/window.rs
++++ b/rust/src/window.rs
+@@ -474,2 +474,4 @@ pub(crate) struct AppWindow {
+   pub(crate) background_surface: Option<SoftbufferSurface>,
++  #[cfg(windows)]
++  pub(crate) reported_focus: bool,
+   pub(crate) window: Arc<dyn WinitWindow>,
+@@ -823,2 +825,4 @@ impl<T: UserEvent> WinitCefApp<T> {
+       background_surface: None,
++      #[cfg(windows)]
++      reported_focus: false,
+       window: Arc::from(window),
+@@ -864,2 +868,13 @@ impl<T: UserEvent> WinitCefApp<T> {
+     #[cfg(windows)]
++    {
++      let context = self.context.clone();
++      appwindow.observe_activation(move || {
++        if let Err(error) = context.send_message(Message::RefreshHostFocus(window_id)) {
++          log::debug!("cannot queue host activation during shutdown: {error}");
++        }
++      })?;
++      // Creation may have activated the host before its observer was installed.
++      self.context.send_message(Message::RefreshHostFocus(window_id))?;
++    }
++    #[cfg(windows)]
+     appwindow.draw_background_surface();
+@@ -1021,2 +1036,5 @@ impl<T: UserEvent> WinitCefApp<T> {
+       WindowMessage::IsMaximized(tx) => _ = tx.send(Ok(window.is_maximized())),
++      #[cfg(windows)]
++      WindowMessage::IsFocused(tx) => _ = tx.send(Ok(appwindow.host_focused())),
++      #[cfg(not(windows))]
+       WindowMessage::IsFocused(tx) => _ = tx.send(Ok(window.has_focus())),

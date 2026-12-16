@@ -10,6 +10,16 @@
 (async () => {
   const api = window.__TAURI_INTERNALS__;
   const root = document.documentElement;
+  root.dataset.focusEvents = '';
+  for (const name of ['focus', 'blur']) {
+    await api.invoke('plugin:event|listen', {
+      event: 'tauri://' + name, target: { kind: 'Window', label: 'main' },
+      handler: api.transformCallback(() => {
+        root.dataset.focusEvents += name === 'focus' ? '1' : '0';
+      })
+    });
+  }
+  root.dataset.focusObserver = 'ready';
   await api.invoke('plugin:event|listen', {
     event: 'tauri://resize', target: { kind: 'Window', label: 'main' },
     handler: api.transformCallback(async () => {
