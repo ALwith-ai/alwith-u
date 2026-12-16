@@ -2,17 +2,24 @@ import type { PreviewHost } from "@alwith/module-editor/previews"
 import { containsPath, dirname, type FileSystem } from "@alwith/module-fs/core"
 import { convertFileSrc } from "@tauri-apps/api/core"
 
+import { previewDocumentPath } from "./preview-resources"
+
 type Invoke = (command: string, args: Record<string, unknown>) => Promise<unknown>
 
 /** Native capabilities share the workspace's authorization and existing filesystem watcher. */
 export function createHtmlPreviewHost(
   root: string,
   fs: FileSystem,
-  invoke: Invoke
+  invoke: Invoke,
+  openedDirectory?: string
 ): NonNullable<PreviewHost["htmlPreview"]> {
   return {
     async open(path, source) {
-      const result = await invoke("html_preview_open", { root, path, source })
+      const result = await invoke("html_preview_open", {
+        root,
+        path: previewDocumentPath(root, path, openedDirectory),
+        source
+      })
       if (
         result === null ||
         typeof result !== "object" ||
@@ -34,7 +41,7 @@ export function createHtmlPreviewHost(
     },
     subscribe(path, onChange) {
       return Promise.try(() => {
-        const directory = dirname(path)
+        const directory = dirname(previewDocumentPath(root, path, openedDirectory))
         return fs.subscribe((change) => {
           const paths =
             change.type === "change" ? change.paths : "to" in change ? [change.path, change.to] : [change.path]

@@ -145,7 +145,7 @@ interface Workspace {
   treeOpener: ReturnType<typeof createTreeOpener>
   iconTheme: IconTheme
 }
-type PreviewFiles = Pick<Workspace, "root" | "fs">
+type PreviewFiles = Pick<Workspace, "root" | "fs"> & { openedDirectory?: string }
 const emptyEditorSnapshot = (): null => null
 const noEditorSubscription = (): (() => void) => () => {}
 function report(error: unknown): void {
@@ -186,6 +186,7 @@ export function FileWorkspace({
     const existing = outsideFiles.current.get(directory)
     if (existing) return existing
     const opened = fsCommands.workspaceOpen(directory).then((root) => ({
+      openedDirectory: directory,
       root,
       fs: createFileSystem({ adapter: createTauriAdapter({ root, watch: false }), reportError: report })
     }))
@@ -349,18 +350,18 @@ export function FileWorkspace({
         {
           htmlPreview: {
             open: async (path, source) => {
-              const { root, fs } = await previewFiles(workspace, path)
-              return createHtmlPreviewHost(root, fs, invoke).open(path, source)
+              const { root, fs, openedDirectory } = await previewFiles(workspace, path)
+              return createHtmlPreviewHost(root, fs, invoke, openedDirectory).open(path, source)
             },
             subscribe: async (path, onChange, onError) => {
-              const { root, fs } = await previewFiles(workspace, path)
-              return createHtmlPreviewHost(root, fs, invoke).subscribe(path, onChange, onError)
+              const { root, fs, openedDirectory } = await previewFiles(workspace, path)
+              return createHtmlPreviewHost(root, fs, invoke, openedDirectory).subscribe(path, onChange, onError)
             }
           },
           openLink: openExternal,
           resolveResource: async (path, reference) => {
-            const { root, fs } = await previewFiles(workspace, path)
-            return resolvePreviewResource(fs, root, path, reference)
+            const { root, fs, openedDirectory } = await previewFiles(workspace, path)
+            return resolvePreviewResource(fs, root, path, reference, openedDirectory)
           },
           openExternal,
           allowRemoteResources: true,

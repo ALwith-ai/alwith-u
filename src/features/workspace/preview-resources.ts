@@ -1,5 +1,5 @@
 import type { PreviewResource } from "@alwith/module-editor/previews"
-import { containsPath, dirname, type FileSystem, normalizePath } from "@alwith/module-fs"
+import { containsPath, dirname, type FileSystem, normalizePath, rebasePath } from "@alwith/module-fs"
 
 const mimeTypes: Record<string, string> = {
   css: "text/css",
@@ -25,16 +25,27 @@ const mimeTypes: Record<string, string> = {
   webm: "video/webm",
   ogg: "audio/ogg"
 }
+/** Use the native spelling of a separately opened document directory, including Windows extended paths. */
+export function previewDocumentPath(root: string, path: string, openedDirectory?: string): string {
+  return openedDirectory && dirname(path) === openedDirectory ? rebasePath(path, openedDirectory, root) : path
+}
+
 /** Native FS remains the authority for canonical and symlink boundaries. */
 export async function resolvePreviewResource(
   fs: FileSystem,
   root: string,
   documentPath: string,
-  reference: string
+  reference: string,
+  openedDirectory?: string
 ): Promise<PreviewResource> {
-  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(reference)) throw new Error("Preview resource must be a local project file")
-  const decoded = decodeURIComponent(reference.split(/[?#]/, 1)[0])
-  const path = normalizePath(decoded.startsWith("/") ? `${root}/${decoded}` : `${dirname(documentPath)}/${decoded}`)
+  documentPath = previewDocumentPath(root, documentPath, openedDirectory)
+  const decoded = decodeURIComponent(reference.split(/[?#]/, 1)[0]).replaceAll("\\", "/")
+  const drivePath = /^[a-z]:\//i.test(decoded)
+  if (decoded.startsWith("//") || (!drivePath && /^[a-z][a-z\d+.-]*:/i.test(decoded)))
+    throw new Error("Preview resource must be a local project file")
+  const absolute = drivePath || decoded.startsWith("/")
+  let path = normalizePath(absolute ? decoded : `${dirname(documentPath)}/${decoded}`)
+  if (absolute && openedDirectory) path = rebasePath(path, openedDirectory, root)
   if (!containsPath(root, documentPath) || !containsPath(root, path))
     throw new Error("Preview resource is outside the project")
   const bytes = await fs.readFile(path)
