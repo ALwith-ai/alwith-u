@@ -343,7 +343,7 @@ export function FileWorkspace({
         supports: (document: import("@alwith/module-editor").EditorDocument) =>
           /\.(png|jpe?g|webp|gif|bmp|avif|svg|ico)$/i.test(document.path),
         render: (document: import("@alwith/module-editor").EditorDocument) => (
-          <ImagePreview document={document} labels={imageLabels} onError={report} />
+          <ImagePreview document={document} labels={imageLabels} />
         )
       },
       ...localPreviewProviders(
@@ -369,6 +369,7 @@ export function FileWorkspace({
           imageLabels,
           labels: {
             loading: t("workspace.previewsLoading"),
+            loadFailed: t("workspace.loadFailed"),
             openExternal: t("workspace.openExternal"),
             legacyWord: t("workspace.legacyWord"),
             mediaUnsupported: t("workspace.mediaUnsupported"),
@@ -524,7 +525,6 @@ export function FileWorkspace({
         if (saved?.showIgnored) yield* workspaceTask(() => tree.setShowIgnored(true))
         const unavailable = new Set<string>()
         const pendingHistory = new Set<string>()
-        const restoreErrors: string[] = []
         for (const tab of saved?.tabs ?? []) {
           signal.throwIfAborted()
           const document = yield* workspaceTask(async () => {
@@ -557,7 +557,6 @@ export function FileWorkspace({
                 }
                 pendingHistory.add(tab.path)
                 logBackgroundError(`workspace.restore ${tab.path}`, error)
-                restoreErrors.push(`${tab.path}: ${errorMessage(error)}`)
                 return null
               })
             )
@@ -566,7 +565,6 @@ export function FileWorkspace({
           if (document && tab.pinned) editor.pin(document.id)
         }
         signal.throwIfAborted()
-        if (restoreErrors.length > 0) toast.error(restoreErrors.join("\n"))
         const restored = saved ? availableHistory(saved, new Set([...unavailable, ...pendingHistory])) : null
         const active = editor.getSnapshot().documents.find((doc) => doc.path === restored?.activePath)
         if (active) yield* workspaceTask(() => editor.open(active.path))

@@ -3,6 +3,7 @@ import { Blob as NodeBlob } from "node:buffer"
 import {
   createEditorController,
   type EditorDocument,
+  ImagePreview,
   type PreviewContext,
   type PreviewProvider
 } from "@alwith/module-editor"
@@ -15,7 +16,7 @@ import {
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { Editor, editorViewCtx } from "@milkdown/core"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { routeHistory } from "../editor-shortcuts"
@@ -261,6 +262,8 @@ test("media plays from the file's address, and a new address replaces the elemen
   await waitFor(() => expect(rendered.container.querySelector("audio")).toHaveAttribute("src", next))
   expect(rendered.container.querySelector("audio")).not.toBe(previous)
   expect(previous).not.toHaveAttribute("src")
+  fireEvent.error(rendered.container.querySelector("audio")!)
+  expect(screen.getByRole("alert")).toBeVisible()
   rendered.unmount()
   expect(context.onError).not.toHaveBeenCalled()
 })
@@ -288,7 +291,7 @@ test("failed HTML resource batches wait for delayed siblings and release every a
     await delayed.promise
   })
   await screen.findByRole("alert")
-  expect(context.onError).toHaveBeenCalledTimes(1)
+  expect(context.onError).not.toHaveBeenCalled()
   expect(create).toHaveBeenCalledTimes(1)
   rendered.unmount()
   expect(revoke).toHaveBeenCalledWith("blob:preview-1")
@@ -398,4 +401,42 @@ test("Markdown native undo and redo use Milkdown history and publish changes wit
     if (descriptor) Object.defineProperty(document, "execCommand", descriptor)
     else Reflect.deleteProperty(document, "execCommand")
   }
+})
+
+test("image decode errors remain in the preview even with an error callback", async () => {
+  const context = contextFixture()
+  const view = render(<ImagePreview document={documentFixture("/tmp/bad.png")} onError={context.onError} />)
+  await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull())
+  fireEvent.error(view.container.querySelector("img")!)
+  expect(screen.getByText("Unable to display this image")).toBeVisible()
+  expect(context.onError).not.toHaveBeenCalled()
+})
+
+test("workbook open errors stay inline", async () => {
+  const context = contextFixture()
+  const host = hostFixture({
+    labels: { loadFailed: "文件加载失败" },
+    openSpreadsheet: async () => {
+      throw new Error("Cannot open workbook")
+    }
+  })
+  render(providerFor(host, "excel").render(documentFixture("/tmp/bad.xlsx"), context))
+  const alert = await screen.findByRole("alert", {}, { timeout: 4000 })
+  expect(alert.querySelector("summary")).toHaveTextContent("文件加载失败")
+  expect(alert.querySelector("details")).not.toHaveAttribute("open")
+  expect(alert).toHaveTextContent("Cannot open workbook")
+  expect(context.onError).not.toHaveBeenCalled()
+})
+
+test("an explicit external open still reports action failures", async () => {
+  const context = contextFixture()
+  const failure = new Error("Open failed")
+  const host = hostFixture({
+    openExternal: async () => {
+      throw failure
+    }
+  })
+  render(providerFor(host, "word").render(documentFixture("/tmp/old.doc"), context))
+  fireEvent.click(await screen.findByRole("button", { name: "Open externally" }, { timeout: 4000 }))
+  await waitFor(() => expect(context.onError).toHaveBeenCalledExactlyOnceWith(failure))
 })

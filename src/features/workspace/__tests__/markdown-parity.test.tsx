@@ -208,9 +208,25 @@ test("large preview sanitizes HTML, renders formulas and leaves persisted text u
   expect(view.container.querySelector(".katex")).not.toBeNull()
   expect(view.container.querySelector('img[src^="https:"]')).toBeNull()
   expect(props.context.onChange).not.toHaveBeenCalled()
-  expect(props.context.onError).toHaveBeenCalledWith(
-    expect.objectContaining({ message: expect.stringContaining("blocked") as string }) as Error
+  expect(screen.getByAltText("Unable to display this image")).toBeVisible()
+  expect(props.context.onError).not.toHaveBeenCalled()
+})
+
+test.each([false, true])("Markdown image failures stay inline (large file: %s)", async (large) => {
+  const props = fixture(
+    "![missing](missing.png)\n\n![broken](data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E)\n\nEnd" +
+      (large ? "\n\n<!--" + "x".repeat(1048576) + "-->" : "")
   )
+  props.host.imageLabels = { failed: "无法显示此图片" }
+  props.host.resolveResource = vi.fn().mockRejectedValue(new Error("Preview resource is outside the project"))
+  render(<Workbench props={props} />)
+  expect(await screen.findByAltText("无法显示此图片 (missing)")).toBeVisible()
+  fireEvent.error(screen.getByAltText("broken"))
+  expect(screen.getByAltText("无法显示此图片 (broken)")).toBeVisible()
+  expect(screen.getByText("End")).toBeVisible()
+  expect(screen.queryByText("Preview resource is outside the project")).toBeNull()
+  expect(props.context.onError).not.toHaveBeenCalled()
+  expect(props.context.onChange).not.toHaveBeenCalled()
 })
 
 test("legacy Plate snapshots are stripped from preview while actual Markdown stays authoritative", async () => {

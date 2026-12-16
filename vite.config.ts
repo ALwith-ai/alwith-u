@@ -56,6 +56,7 @@ export const config = (mode = "development"): UserConfig => ({
       "@base-ui/react/context-menu",
       "@base-ui/react/menu",
       "diff2html",
+      "jszip",
       "diff2html/lib/types",
       "use-sync-external-store/shim",
       "use-sync-external-store/shim/with-selector",

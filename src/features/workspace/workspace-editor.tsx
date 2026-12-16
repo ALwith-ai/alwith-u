@@ -161,24 +161,27 @@ function FileSummary({
   onError: (error: unknown) => void
 }) {
   const { i18n, t } = useTranslation()
+  const [failure, setFailure] = useState<{ path: string; message: string } | null>(null)
   const [file, setFile] = useState<{ path: string; size: number } | null>(null)
   useEffect(() => {
     let active = true
+    setFailure(null)
     void statFile(path).then(
       (stat) => {
         if (active && stat?.kind === "file") setFile({ path, size: stat.size })
       },
       (error: unknown) => {
-        if (active) onError(error)
+        if (active) setFailure({ path, message: error instanceof Error ? error.message : String(error) })
       }
     )
     return () => {
       active = false
     }
-  }, [path, statFile, onError])
+  }, [path, statFile])
   return (
     <div className="alwith-editor-empty gap-2" role="status">
       <p>{message}</p>
+      {failure?.path === path && <p role="alert">{failure.message}</p>}
       <p className="max-w-full break-all text-muted-foreground">{path}</p>
       {file?.path === path && (
         <p className="text-muted-foreground">
@@ -187,7 +190,7 @@ function FileSummary({
       )}
       <div className="flex gap-2">
         {onLoad && (
-          <Button variant="outline" onClick={() => void onLoad().catch(onError)}>
+          <Button variant="outline" onClick={() => void onLoad().catch(console.error)}>
             {t("workspace.openAnyway")}
           </Button>
         )}
