@@ -35,6 +35,17 @@ function paste(text: string, input = screen.getByRole("textbox")) {
   return event
 }
 
+test("pasting a short prompt drops surrounding blank lines and preserves paragraph spacing", () => {
+  render(<Composer session={session()} />)
+  const input = screen.getByRole("textbox")
+  paste("\r\n清理下\r\n \r\n\r\n\r\n", input)
+  expect(input).toHaveValue("清理下")
+  paste("\n\n", input)
+  expect(input).toHaveValue("清理下")
+  paste("  first\r\n\r\n\tsecond\n\n", input)
+  expect(input).toHaveValue("清理下  first\n\n\tsecond")
+})
+
 const windowsFiles = [
   [String.raw`C:\Users\Test\Downloads\function list.xlsx`, "file:///C:/Users/Test/Downloads/function%20list.xlsx"],
   [String.raw`\\server\share\报告 #1%.xlsx`, "file://server/share/%E6%8A%A5%E5%91%8A%20%231%25.xlsx"],
