@@ -74,6 +74,13 @@ impl From<RuntimeMonitor> for Monitor {
 }
 
 impl Monitor {
+  #[cfg(target_os = "macos")]
+  fn contains_physical(&self, point: PhysicalPosition<i32>) -> bool {
+    let x = i64::from(point.x) - i64::from(self.position.x);
+    let y = i64::from(point.y) - i64::from(self.position.y);
+    (0..i64::from(self.size.width)).contains(&x) && (0..i64::from(self.size.height)).contains(&y)
+  }
+
   /// Returns a human-readable name of the monitor.
   /// Returns None if the monitor doesn't exist anymore.
   pub fn name(&self) -> Option<&String> {
@@ -1984,10 +1991,24 @@ impl<R: Runtime> Window<R> {
 
   /// Sets this window's position.
   pub fn set_position<Pos: Into<Position>>(&self, position: Pos) -> crate::Result<()> {
+    let position = position.into();
+    // Mixed-scale macOS displays can overlap in physical coordinates. Preserve
+    // the current display when it contains the point, before either backend
+    // picks the first matching monitor. Logical desktop points are unambiguous.
+    #[cfg(target_os = "macos")]
+    let position = match position {
+      Position::Physical(point) => match self.current_monitor()? {
+        Some(monitor) if monitor.contains_physical(point) => {
+          Position::Logical(point.to_logical::<f64>(monitor.scale_factor()))
+        }
+        _ => position,
+      },
+      Position::Logical(_) => position,
+    };
     self
       .window
       .dispatcher
-      .set_position(position.into())
+      .set_position(position)
       .map_err(Into::into)
   }
 

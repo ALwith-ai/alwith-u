@@ -1,3 +1,13 @@
+# macOS mixed-scale window moves
+
+Two displays can cover the same physical desktop point when their backing
+scales differ. For a physical move within the current display, resolve the
+point using that display's scale before dispatch to Wry or CEF. Otherwise
+the first matching display can take the window partway through a move.
+Explicit logical positions and moves outside the current display keep their
+existing destination semantics. Remove this patch when both runtimes use
+the current display to break ties.
+
 # Primary webview identity patch
 
 Base: the published `tauri` 3.0.0-alpha.7 crate, SHA-256

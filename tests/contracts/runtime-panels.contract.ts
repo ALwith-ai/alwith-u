@@ -79,9 +79,11 @@ describe("runtime panels", () => {
       rpc("ipc", { window, command: "vibemon_window", args: { action, payload } })
     type Point = { x: number; y: number }
     type Size = { width: number; height: number }
-    const { workArea } = (await ipc("plugin:window|current_monitor", { label: "main" })) as {
-      workArea: { position: Point; size: Size }
-    }
+    type Display = { position: Point; size: Size; scaleFactor: number; workArea: { position: Point; size: Size } }
+    const display = async (label: string) => (await ipc("plugin:window|current_monitor", { label })) as Display | null
+    const target = await display("main")
+    assert.ok(target)
+    const { workArea } = target
     const { x: left, y: top } = workArea.position
     const right = left + workArea.size.width
     const bottom = top + workArea.size.height
@@ -123,27 +125,47 @@ describe("runtime panels", () => {
         }, `${window} did not settle on a size`)
         return last
       }
-      await waitFor(async () => {
-        const name = (monitor: unknown) => (monitor as { name?: string } | null)?.name
+      const onTarget = async (label: string) => {
+        const monitor = await display(label)
         return (
-          name(await ipc("plugin:window|current_monitor", { label: pet })) ===
-          name(await ipc("plugin:window|current_monitor", { label: "main" }))
+          monitor?.position.x === target.position.x &&
+          monitor.position.y === target.position.y &&
+          monitor.scaleFactor === target.scaleFactor
         )
-      }, "The pet did not reach the display of the main window")
+      }
+      await waitFor(
+        async () => (await onTarget(pet)) && (await onTarget(bubble)),
+        "Overlays did not reach the main display"
+      )
       const petSize = await measured(pet)
       const bubbleSize = await measured(bubble)
       for (const { upper, leading } of corners) {
-        await action(pet, "move", {
+        const destination = {
           x: leading ? left : right - petSize.width,
           y: upper ? top : bottom - petSize.height
-        })
+        }
+        await action(pet, "move", destination)
+        // One physical point can belong to both a Retina and a 1x display.
+        // A position round trip alone cannot detect a move to the wrong screen.
         await waitFor(async () => {
           const parent = await action<Point>(pet, "position")
-          const child = await action<Point>(bubble, "position")
-          const expectedX = leading ? left : right - bubbleSize.width
-          const expectedY = upper ? parent.y + petSize.height : parent.y - bubbleSize.height
-          return Math.abs(child.x - expectedX) <= 2 && Math.abs(child.y - expectedY) <= 2
-        }, `Bubble did not follow ${capabilities.backend} pet to ${upper ? "top" : "bottom"} ${leading ? "left" : "right"}`)
+          return (
+            Math.abs(parent.x - destination.x) <= 2 &&
+            Math.abs(parent.y - destination.y) <= 2 &&
+            (await onTarget(pet)) &&
+            (await onTarget(bubble))
+          )
+        }, `Overlays left the target display moving to ${destination.x},${destination.y}`)
+        await waitFor(
+          async () => {
+            const parent = await action<Point>(pet, "position")
+            const child = await action<Point>(bubble, "position")
+            const expectedX = leading ? left : right - bubbleSize.width
+            const expectedY = upper ? parent.y + petSize.height : parent.y - bubbleSize.height
+            return Math.abs(child.x - expectedX) <= 2 && Math.abs(child.y - expectedY) <= 2
+          },
+          `Bubble did not follow ${capabilities.backend} pet to ${upper ? "top" : "bottom"} ${leading ? "left" : "right"}`
+        )
       }
     } finally {
       await action("main", "destroy-vibemon")
