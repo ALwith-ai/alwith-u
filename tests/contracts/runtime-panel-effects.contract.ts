@@ -1,7 +1,7 @@
 /** Native effect observers must survive panel conversion in either runtime. */
 import assert from "node:assert/strict"
 
-import { beforeAll, describe, test } from "vitest"
+import { beforeAll, describe, test, vi } from "vitest"
 
 import { ipc, rpc, ui, waitFor } from "./lib/app"
 
@@ -14,6 +14,17 @@ test.runIf(process.platform === "win32")("Acrylic pins only the chat window dark
     options: { label: "chat", url: "native-shell-test.html", transparent: true, decorations: false, visible: false }
   })
   try {
+    // The native window can report a theme before Hasgard can invoke commands in its page.
+    await vi.waitFor(
+      async () => {
+        const ready: unknown = await rpc("eval", {
+          window: "chat",
+          script: "location.pathname.endsWith('/native-shell-test.html') && document.readyState === 'complete'"
+        })
+        assert.equal(ready, true, "Chat fixture did not finish loading")
+      },
+      { timeout: 10000 }
+    )
     await ipc("plugin:app|set_app_theme", { theme: "light" })
     await waitFor(async () => (await theme("chat")) === "light", "Chat did not start light")
     await backdrop(24)

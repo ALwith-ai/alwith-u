@@ -8358,8 +8358,6 @@ dependencies = [
 [[package]]
 name = "winit-win32"
 version = "0.31.0-beta.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c8924ba3b0511fd806238a77b92f01e634f35639f0a60d2077eb3cf588996da"
 dependencies = [
  "bitflags",
  "cursor-icon",

@@ -116,7 +116,7 @@ raw-window-handle = "0.6"
 # Exclude third-party adaptation snapshots from our workspace to avoid formatting them; the root package joins automatically.
 [workspace]
 resolver = "3"
-exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/tauri-plugin-single-instance"]
+exclude = ["patches/tauri", "patches/tauri-runtime-wry", "patches/tauri-nspanel", "patches/wry", "patches/winit-win32", "patches/tauri-plugin-single-instance"]
 
 [patch.crates-io]
 # A window that embeds further webviews keeps its WebviewWindow; see patches/tauri/PATCH.md.
@@ -131,6 +131,8 @@ tauri-runtime-wry = { path = "patches/tauri-runtime-wry" }
 alwith-api = { path = "../node_modules/@alwith/api/rust" }
 # Temporary WebKit race fix; removal is tracked in patches/wry/PATCH.md.
 wry = { path = "patches/wry" }
+# Keep runtime window themes across WM_SETTINGCHANGE. See patches/winit-win32/PATCH.md.
+winit-win32 = { path = "patches/winit-win32" }
 tauri-plugin-single-instance = { path = "patches/tauri-plugin-single-instance" }
 
 [profile.dev]
