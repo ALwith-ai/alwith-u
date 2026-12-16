@@ -1,4 +1,5 @@
 import { commands as fsCommands } from "@alwith/module-fs/commands"
+import { error as logError } from "@tauri-apps/plugin-log"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
@@ -15,12 +16,12 @@ vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()) }
 
 afterEach(() => vi.restoreAllMocks())
 
-function setup() {
-  vi.spyOn(platform, "isMac").mockReturnValue(true)
+function setup(cwd = "/repo") {
+  vi.spyOn(platform, "isMac").mockReturnValue(cwd === "/repo")
   const open = vi.spyOn(opener, "openPath").mockResolvedValue()
   const openFile = vi.fn().mockResolvedValue(undefined)
   const wrapper = ({ children }: PropsWithChildren) => (
-    <ChatDirectoryContext value="/repo">
+    <ChatDirectoryContext value={cwd}>
       <WorkspaceContext
         value={{
           visible: false,
@@ -37,6 +38,38 @@ function setup() {
   )
   return { ...renderHook(useOpenChatLink, { wrapper }), open, openFile }
 }
+
+test.each([
+  ["C:\\YUP Drive\\项目", "C:/YUP Drive/项目"],
+  ["\\\\?\\C:\\YUP Drive\\项目", "//?/C:/YUP Drive/项目"],
+  ["\\\\server\\share\\项目", "//server/share/项目"],
+  ["C:\\100%20\\#1", "C:/100%20/#1"]
+])("relative JSONL links stay local under %s", (cwd, base) => {
+  const { result, openFile } = setup(cwd)
+  const url = vi.spyOn(opener, "openUrl").mockResolvedValue()
+  act(() => result.current("debug/trace%201.jsonl#L2"))
+  expect(url).not.toHaveBeenCalled()
+  expect(openFile).toHaveBeenCalledExactlyOnceWith(base + "/debug/trace 1.jsonl", cwd, {
+    lineNumber: 2,
+    column: 1
+  })
+})
+
+test.each(["C:/", "/C:/", "file:///C:/", "/C%3A/"])("Windows chat resolves %s to the same file", (prefix) => {
+  const cwd = "C:\\YUP Drive\\项目"
+  const { result, openFile } = setup(cwd)
+  act(() => result.current(prefix + "YUP%20Drive/项目/debug-traces/trace.jsonl#L3"))
+  expect(openFile).toHaveBeenCalledExactlyOnceWith("C:/YUP Drive/项目/debug-traces/trace.jsonl", cwd, {
+    lineNumber: 3,
+    column: 1
+  })
+})
+
+test("a literal drive-like directory on macOS retains its leading slash", () => {
+  const { result, openFile } = setup()
+  act(() => result.current("/C:/trace.jsonl"))
+  expect(openFile).toHaveBeenCalledExactlyOnceWith("/C:/trace.jsonl", "/repo", undefined)
+})
 
 test.each([
   "/repo/build/ALwith U Dev.app",
@@ -146,6 +179,33 @@ test("the floating chat reports a system open failure", async () => {
   const { result } = renderHook(useOpenChatLink)
   act(() => result.current("/repo/missing.txt"))
   await waitFor(() => expect(error).toHaveBeenCalledExactlyOnceWith("File does not exist"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining('source=link stage=system link="absolute"'))
+})
+
+test("Windows link errors retain the route, filename and OS code without the home name or query", async () => {
+  const { result, openFile } = setup("C:\\Users\\Test Person\\YUP Drive")
+  openFile.mockRejectedValue({
+    code: "permissionDenied",
+    message: "拒绝访问 (os error 5)"
+  })
+  const error = vi.spyOn(toast, "error").mockImplementation(() => "error")
+  act(() => result.current("file:///C:/Users/Test%20Person/YUP%20Drive/项目/trace.jsonl?key=private"))
+  await waitFor(() => expect(error).toHaveBeenCalledExactlyOnceWith("拒绝访问 (os error 5)"))
+  const message = vi.mocked(logError).mock.calls.at(-1)?.[0]
+  expect(message).toContain('[workspace-file-open] source=link stage=workspace link="file-uri"')
+  expect(message).toContain("项目/trace.jsonl")
+  expect(message).toContain("permissionDenied")
+  expect(message).toContain("os error 5")
+  expect(message).not.toMatch(/Person|private/)
+})
+
+test("a malformed local URI is recorded even before a workspace is selected", async () => {
+  const { result, openFile } = setup()
+  const error = vi.spyOn(toast, "error").mockImplementation(() => "error")
+  act(() => result.current("file://[invalid/path"))
+  await waitFor(() => expect(error).toHaveBeenCalledTimes(1))
+  expect(openFile).not.toHaveBeenCalled()
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining("source=link stage=file-uri"))
 })
 
 test("an outside Markdown link reports the native error message", async () => {

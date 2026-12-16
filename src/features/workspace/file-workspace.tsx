@@ -50,6 +50,7 @@ import { DriveTreeActions } from "@/features/drive/tree-actions"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
 import { errorMessage, logBackgroundError, reportActionError } from "@/lib/background-errors"
 import { client } from "@/lib/client"
+import { logFileOpenFailure } from "@/lib/file-open-log"
 import { openExternal, openExternalEntry, openHtmlInBrowser, openLocalPath, revealInFileManager } from "@/lib/open"
 import { isMac } from "@/lib/platform"
 import "@alwith/module-file-tree/styles.css"
@@ -666,59 +667,92 @@ export function FileWorkspace({
       const generation = ++requestGeneration.current
       const owner = currentCwd.current
       const current = () => generation === requestGeneration.current && owner === currentCwd.current
-      const inside = root !== null && containsPath(root, path)
-      const project = inside ? await ensure(root) : workspace
-      const source = await previewFiles(project, path)
-      const stat = await source.fs.stat(path)
-      if (!current()) return
-      if (stat === null) throw new Error(`Path does not exist: ${path}`)
-      if (stat.kind === "directory") {
-        if (!inside || project === null) return openLocalPath(path)
-        await project.tree.reveal(path)
+      let stage = "resolve"
+      let inside: boolean | undefined
+      let destinationPath = path
+      try {
+        inside = root !== null && containsPath(root, path)
+        stage = "project"
+        const project = inside ? await ensure(root) : workspace
+        stage = "directory"
+        const source = await previewFiles(project, path)
+        stage = "stat"
+        const stat = await source.fs.stat(path)
         if (!current()) return
-        const node = project.tree.getSnapshot().rows.find((node) => node.path === path)
-        if (node && !node.expanded) await project.tree.toggle(path)
+        if (stat === null) throw new Error(`Path does not exist: ${path}`)
+        if (stat.kind === "directory") {
+          stage = "system-directory"
+          if (!inside || project === null) return await openLocalPath(path)
+          stage = "reveal-directory"
+          await project.tree.reveal(path)
+          if (!current()) return
+          const node = project.tree.getSnapshot().rows.find((node) => node.path === path)
+          if (node && !node.expanded) await project.tree.toggle(path)
+          if (!current()) return
+          project.tree.select(path)
+          setWorkspace(project)
+          setTreeVisible(true)
+          setPane("files")
+          setVisible(true)
+          navigateCanvas?.("preview")
+          return
+        }
+        stage = "board"
+        if (inside && openBoardRef.current(path)) {
+          navigateCanvas?.("preview")
+          return
+        }
+        let redirected: string | undefined
+        stage = "prepare"
+        const destination = await prepareWorkspaceFile(
+          path,
+          {
+            readFile: async (value) => (await previewFiles(project, value)).fs.readFile(value),
+            openTarget: async (target) => {
+              redirected = target
+            }
+          },
+          { keepLargeFiles: true, openWeb: openChatWeb ?? openExternal }
+        )
+        const file = destination ?? redirected
+        if (file === undefined || !current()) return
+        destinationPath = file
+        stage = "project"
+        const target = project ?? (await ensure(root))
         if (!current()) return
-        project.tree.select(path)
-        setWorkspace(project)
-        setTreeVisible(true)
+        stage = "open"
+        await target.tabs.openFile(file, true)
+        if (!current()) return
+        stage = "preview"
+        setWorkspace(target)
+        setNavigation(position ? { path: file, position } : null)
         setPane("files")
         setVisible(true)
         navigateCanvas?.("preview")
-        return
-      }
-      if (inside && openBoardRef.current(path)) {
-        navigateCanvas?.("preview")
-        return
-      }
-      let redirected: string | undefined
-      const destination = await prepareWorkspaceFile(
-        path,
-        {
-          readFile: async (value) => (await previewFiles(project, value)).fs.readFile(value),
-          openTarget: async (target) => {
-            redirected = target
+        // Reading a file does not require permission to list every ancestor.
+        if (inside && containsPath(target.root, file)) {
+          try {
+            await target.tree.reveal(file)
+          } catch (error) {
+            logFileOpenFailure("chat", "reveal", error, {
+              path: file,
+              root: target.root,
+              inside
+            })
+            return
           }
-        },
-        { keepLargeFiles: true, openWeb: openChatWeb ?? openExternal }
-      )
-      const file = destination ?? redirected
-      if (file === undefined || !current()) return
-      const target = project ?? (await ensure(root))
-      if (!current()) return
-      await target.tabs.openFile(file, true)
-      if (!current()) return
-      if (inside && containsPath(target.root, file)) {
-        await target.tree.reveal(file)
-        if (!current()) return
-        target.tree.select(file)
-        setTreeVisible(true)
+          if (!current()) return
+          target.tree.select(file)
+          setTreeVisible(true)
+        }
+      } catch (error) {
+        logFileOpenFailure("chat", stage, error, {
+          path: destinationPath,
+          root,
+          inside
+        })
+        throw error
       }
-      setWorkspace(target)
-      setNavigation(position ? { path: file, position } : null)
-      setPane("files")
-      setVisible(true)
-      navigateCanvas?.("preview")
     },
     [ensure, workspace, previewFiles, openChatWeb, navigateCanvas]
   )

@@ -471,6 +471,7 @@ test("explicitly opening a stale tree entry reports its path and logs the origin
   fireEvent.click(row)
   await waitFor(() => expect(errors).toHaveBeenCalledWith("Open /a/one.txt: File is unavailable"))
   expect(logError).toHaveBeenCalledWith(expect.stringContaining("Open /a/one.txt: File is unavailable"))
+  expect(logError).toHaveBeenCalledWith(expect.stringContaining('source=tree stage=open path="/a/one.txt"'))
   expect(logError).toHaveBeenCalledWith(expect.stringContaining("Caused by:"))
 })
 
@@ -757,6 +758,56 @@ test("the simulator stays open when a chat sends with the embedded browser enabl
     client.store.setState(previous, true)
     clearMocks()
   }
+})
+
+test("a readable chat file opens even when its parent directory cannot be listed", async () => {
+  const path = "/a/debug-traces/trace.jsonl"
+  adapter = createMemoryAdapter({ [path]: '{"test":true}' })
+  const list = adapter.readDirectory.bind(adapter)
+  vi.spyOn(adapter, "readDirectory").mockImplementation(async (directory, settings) => {
+    if (directory === "/a/debug-traces") throw new Error("Access denied (os error 5)")
+    return list(directory, settings)
+  })
+  const failed = vi.fn()
+  function Open() {
+    const workspace = required(useWorkspace())
+    return <button onClick={() => void workspace.openChatFile?.(path, "/a").catch(failed)}>Open trace</button>
+  }
+  render(
+    <Surface cwd="/a">
+      <Open />
+    </Surface>
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Open trace" }))
+  await waitFor(() => expect(logError).toHaveBeenCalledWith(expect.stringContaining("source=chat stage=reveal")))
+  expect(failed).not.toHaveBeenCalled()
+  expect(await screen.findByDisplayValue('{"test":true}')).toBeVisible()
+})
+
+test("a denied chat file records the failing stage and preserves the native error", async () => {
+  const denied = new Error("Access denied (os error 5)")
+  const stat = adapter.stat.bind(adapter)
+  vi.spyOn(adapter, "stat").mockImplementation(async (path) => {
+    if (path === "/a/trace.jsonl") throw denied
+    return stat(path)
+  })
+  const failed = vi.fn()
+  function Open() {
+    const workspace = required(useWorkspace())
+    return (
+      <button onClick={() => void workspace.openChatFile?.("/a/trace.jsonl", "/a").catch(failed)}>Open trace</button>
+    )
+  }
+  render(
+    <Surface cwd="/a">
+      <Open />
+    </Surface>
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Open trace" }))
+  await waitFor(() => expect(failed).toHaveBeenCalledWith(denied))
+  expect(logError).toHaveBeenCalledWith(
+    expect.stringContaining('source=chat stage=stat path="/a/trace.jsonl" root="/a" inside=true')
+  )
 })
 
 test("a chat link opens an outside tab while preserving the project tree selection", async () => {
