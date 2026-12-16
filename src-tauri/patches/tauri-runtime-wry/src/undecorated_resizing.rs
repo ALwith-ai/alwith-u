@@ -375,16 +375,12 @@ mod windows {
           };
 
           if res != HitTestResult::NoWhere {
-            let points = POINTS {
-              x: cx as i16,
-              y: cy as i16,
-            };
-
+            // The child already received packed screen coordinates, including negative origins.
             let _ = PostMessageW(
               Some(parent),
               WM_NCLBUTTONDOWN,
               WPARAM(res.to_win32() as _),
-              LPARAM(&points as *const _ as _),
+              lparam,
             );
           }
 
@@ -513,6 +509,8 @@ mod windows {
   #[cfg(test)]
   mod tests {
     use super::*;
+
+    include!("__tests__/resize_forwarding.rs");
 
     struct ResizeWindow(HWND);
 

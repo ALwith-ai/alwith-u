@@ -5,6 +5,8 @@
 //! The Tauri window types and functions.
 
 pub(crate) mod plugin;
+#[cfg(windows)]
+mod windows_drag;
 
 use tauri_runtime::{
   dpi::{PhysicalPosition, PhysicalRect, PhysicalSize},
@@ -2422,6 +2424,9 @@ tauri::Builder::default()
 
   /// Starts dragging the window.
   pub fn start_dragging(&self) -> crate::Result<()> {
+    #[cfg(windows)]
+    return windows_drag::start(self, None);
+    #[cfg(not(windows))]
     self.window.dispatcher.start_dragging().map_err(Into::into)
   }
 
@@ -2430,6 +2435,9 @@ tauri::Builder::default()
     &self,
     direction: tauri_runtime::ResizeDirection,
   ) -> crate::Result<()> {
+    #[cfg(windows)]
+    return windows_drag::start(self, Some(direction));
+    #[cfg(not(windows))]
     self
       .window
       .dispatcher

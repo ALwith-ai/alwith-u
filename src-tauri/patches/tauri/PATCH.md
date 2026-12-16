@@ -8,6 +8,19 @@ Explicit logical positions and moves outside the current display keep their
 existing destination semantics. Remove this patch when both runtimes use
 the current display to break ties.
 
+# Windows move and resize handoff
+
+On Windows `Window::start_dragging` and `Window::start_resize_dragging` share a
+stateless handoff on the HWND owner thread. Both winit-win32 0.31.0-beta.5 and
+tao 0.38.0 latch a per-window flag before posting `WM_NCLBUTTONDOWN`. If the
+button has already been released, Windows can send `SC_MOVE` without ever
+entering a move loop, so there is no `WM_EXITSIZEMOVE` to clear that flag.
+Check the physical primary button on the UI thread, leave unrelated capture
+alone and post signed screen coordinates by value. A successful post is not
+evidence that the window moved. No later request depends on its completion.
+Drop this override when both backends handle aborted moves and resizes and
+pack the message coordinates correctly.
+
 # Primary webview identity patch
 
 Base: the published `tauri` 3.0.0-alpha.7 crate, SHA-256
@@ -38,3 +51,13 @@ the `atomic` module the close-request change needs was added back by hand.
 
 Verified: `cargo check --features dev-backends` and `cargo test --features dev-backends`
 (318 passed, 1 ignored) from `src-tauri`. The application was not launched.
+
+## Windows drag contract tests
+
+Run from the repository root on Windows x64. The dedicated target avoids the
+unpublished fixtures required by Tauri's full unit suite.
+
+```sh
+cargo test --manifest-path src-tauri/patches/tauri/Cargo.toml --test windows_drag
+cargo test --manifest-path src-tauri/patches/tauri-runtime-wry/Cargo.toml --lib resize_forwards_signed_screen_coordinates
+```

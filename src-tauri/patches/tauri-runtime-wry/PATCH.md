@@ -1,3 +1,9 @@
+# Windows resize coordinates
+
+Forward the resize child's original `WM_NCLBUTTONDOWN` screen coordinates to
+the parent by value. Remove this change once upstream preserves the packed
+coordinates in `resize_forwards_signed_screen_coordinates`.
+
 # Mixed-DPI desktop position compatibility
 
 Base: crates.io `tauri-runtime-wry` 3.0.0-alpha.7, SHA-256
