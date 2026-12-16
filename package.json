@@ -171,6 +171,9 @@
     "@oven/bun-darwin-aarch64": "^1.4.5",
     "@oven/bun-windows-x64-baseline": "^1.4.5"
   },
+  "patchedDependencies": {
+    "@nyssance/tauri-runtime-cef@160.0.1": "patch/tauri-runtime-cef@160.0.1.patch"
+  },
   "overrides": {
     "effect": "^4.0.6",
     "jsdom": "31.0.1"
