@@ -405,13 +405,12 @@ test("an applied DeepSeek catalog joins the flat list without reordering native 
   expect(controls.setConfig).not.toHaveBeenCalled()
 })
 
-test("unsupported fast mode stays visible and disabled", async () => {
+test("models without speed options hide both speed controls", async () => {
   const view = render(<ChatModelMenu sessionId="catalog" options={catalogOptions("q2")} disabled={false} />)
   await act(() => Promise.try(() => fireEvent.click(view.getByTestId("model-trigger"))))
-  expect(view.getByRole("menuitemcheckbox", { name: "Fast mode" })).toHaveAttribute("aria-disabled", "true")
-  fireEvent.click(view.getByRole("menuitemcheckbox", { name: "Fast mode" }))
+  expect(view.queryByRole("menuitemcheckbox", { name: "Fast mode" })).not.toBeInTheDocument()
+  expect(view.queryByRole("menuitem", { name: "Speed" })).not.toBeInTheDocument()
   expect(controls.setConfig).not.toHaveBeenCalled()
-  expect(view.getByRole("menuitemcheckbox", { name: "Fast mode" })).not.toBeChecked()
   expect(view.getByRole("menuitemradio", { name: "3.8 Flash" })).toBeVisible()
   expect(view.queryByText("Effort", { exact: true })).not.toBeInTheDocument()
 })
