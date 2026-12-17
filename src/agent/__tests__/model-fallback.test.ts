@@ -159,7 +159,7 @@ test("only another client's active writer produces a read-only conversation", as
   try {
     await f.client.connect()
     await f.client.open("locked", "/tmp/project")
-    expect(f.client.session("locked")).toMatchObject({ attached: false, readOnly: "activeWriter", error: null })
+    expect(f.client.session("locked")).toMatchObject({ attached: false, readOnly: true, error: null })
     expect(f.requests.mock.calls.some((call) => call[1] === "_codex/models_list")).toBe(false)
     expect(f.client.state.modelRecovery.locked).toBeUndefined()
   } finally {
@@ -175,7 +175,7 @@ test("a lock discovered after automatic model selection stays read-only", async 
   try {
     await f.client.connect()
     await f.client.open("locked", "/tmp/project")
-    expect(f.client.session("locked")).toMatchObject({ attached: false, readOnly: "activeWriter", error: null })
+    expect(f.client.session("locked")).toMatchObject({ attached: false, readOnly: true, error: null })
     expect(f.requests.mock.calls.filter((call) => call[1] === "session/resume")).toHaveLength(2)
   } finally {
     f.client.disconnect()

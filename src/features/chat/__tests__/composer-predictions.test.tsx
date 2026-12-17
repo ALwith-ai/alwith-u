@@ -134,7 +134,7 @@ test("running turns, drafts, replayed history, read-only sessions and a cleared 
   })
   expect(view.result.current.text).toBeNull()
   view.rerender({
-    session: { ...predicted(completed("readonly", "t4")), readOnly: "activeWriter" },
+    session: { ...predicted(completed("readonly", "t4")), readOnly: true },
     available: false,
     draft: false
   })

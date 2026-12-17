@@ -221,7 +221,7 @@ export function makeSession(kind: ChatCase, id: string = kind): Session {
       content: [{ type: "text", text: "已整理本周的交付进度，可以继续检查项目文件。" }],
       _meta: { codex: { turnId: `turn:${id}-user`, phase: "final_answer" } }
     })
-    return { ...session, lastStopReason: "end_turn", readOnly: kind === "messageForkReadOnly" && "activeWriter" }
+    return { ...session, lastStopReason: "end_turn", readOnly: kind === "messageForkReadOnly" }
   }
   if (kind === "completedActivities") {
     const activities: { kind: acp.ToolKind; name: string; title: string; rawInput?: Record<string, string> }[] = [
@@ -573,14 +573,14 @@ export function makeSession(kind: ChatCase, id: string = kind): Session {
   }
   if (kind.startsWith("files")) {
     session = assistantMessage(session, "已更新交付资料。")
-    return { ...session, lastStopReason: "end_turn", readOnly: kind === "filesReadOnly" && "activeWriter" }
+    return { ...session, lastStopReason: "end_turn", readOnly: kind === "filesReadOnly" }
   }
   session = assistantMessage(
     session,
     "已整理好本周的交付资料。\n\n## 检查结果\n\n| 模块 | 状态 | 说明 |\n| --- | --- | --- |\n| 聊天与项目 | 已完成 | 包含新建、切换和归档 |\n| 文件工作区 | 已完成 | 支持编辑、预览与多标签 |\n| 插件与设置 | 已完成 | 包含正常、空列表和异常情况 |\n\n你可以打开 [交付清单](docs/交付清单.md) 查看明细。\n\n```tsx\nexport function Dashboard() {\n  return <main>产品工作台</main>\n}\n```\n\n下一步建议先复核文件预览，再确认最终交付范围。"
   )
   session = { ...session, lastStopReason: "end_turn" }
-  if (kind === "readOnly") return { ...session, readOnly: "activeWriter" }
+  if (kind === "readOnly") return { ...session, readOnly: true }
   if (kind === "stopped") return { ...session, attached: false }
   if (kind === "long" || kind === "history") {
     for (let index = 1; index <= (kind === "long" ? 32 : 8); index++) {
