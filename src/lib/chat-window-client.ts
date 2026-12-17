@@ -53,6 +53,7 @@ const METHODS = [
   "previewHistoryTurn",
   "loadHistoryTurn",
   "prompt",
+  "rewind",
   "executeShell",
   "retrySession",
   "cancel",
@@ -514,6 +515,9 @@ export class RemoteChatClient extends CodexClient {
   }
   override prompt(...args: Parameters<CodexClient["prompt"]>): Promise<string> {
     return this.request("prompt", args)
+  }
+  override rewind(...args: Parameters<CodexClient["rewind"]>): Promise<void> {
+    return this.request("rewind", args)
   }
   override executeShell(...args: Parameters<CodexClient["executeShell"]>): ReturnType<CodexClient["executeShell"]> {
     return this.request("executeShell", args)

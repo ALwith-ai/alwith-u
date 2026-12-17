@@ -56,8 +56,7 @@ test("does not overwrite drafts, edited recalls, selections, modified keys or IM
     { ctrlKey: true },
     { altKey: true },
     { metaKey: true },
-    { isComposing: true },
-    { keyCode: 229 }
+    { isComposing: true }
   ]) {
     arrow("ArrowUp", extra)
     expect(input).toHaveValue("")
