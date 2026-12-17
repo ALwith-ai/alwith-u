@@ -16,15 +16,22 @@ vi.mock("@tauri-apps/plugin-log", () => ({ error: vi.fn(() => Promise.resolve())
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 const account = { apiHost: "example.test", userId: "test-user", revision: 0 }
+const loadPools = vi.fn()
 const assets = {
   getMyVibemons: vi.fn(),
   getPointAccount: vi.fn(),
   getGachaFirstDraw: vi.fn(),
   markVibemonFirstVisit: vi.fn(),
-  getActiveGachaPools: vi.fn(),
+  getActiveGachaPoolDetails: loadPools,
+  // The pinned client still reads summaries and individual details separately.
+  getActiveGachaPools: loadPools,
   getGachaPoolDetail: vi.fn(),
+  invalidateActiveGachaPoolDetails: vi.fn(),
   drawGachaPool: vi.fn(),
   resolveImages: vi.fn()
+}
+function poolReadCount() {
+  return loadPools.mock.calls.length + assets.getGachaPoolDetail.mock.calls.length
 }
 const externalError = vi.fn()
 let stop: (() => void) | undefined
@@ -44,19 +51,24 @@ beforeEach(async () => {
   assets.getMyVibemons.mockResolvedValue([])
   assets.getPointAccount.mockResolvedValue({ available_points: 100 })
   assets.getGachaFirstDraw.mockResolvedValue({ first_draw: false })
-  assets.getActiveGachaPools.mockResolvedValue([
-    { uuid: "pool", sort_order: 0, start_time: null, end_time: null, is_default: 1, single_cost: 1, multi_cost: 10 }
+  assets.getActiveGachaPoolDetails.mockResolvedValue([
+    {
+      sort_order: 0,
+      is_default: 1,
+      uuid: "pool",
+      name: "Test pool",
+      multi_count: 10,
+      single_cost: 1,
+      multi_cost: 10,
+      start_time: null,
+      end_time: null,
+      status: 1,
+      items: [{ reward_type: "VIBEMON", vibemon_uuid: "pet", status: 1, rarity_code: "SSR" }]
+    }
   ])
-  assets.getGachaPoolDetail.mockResolvedValue({
-    uuid: "pool",
-    name: "Test pool",
-    multi_count: 10,
-    single_cost: 1,
-    multi_cost: 10,
-    start_time: null,
-    end_time: null,
-    status: 1,
-    items: [{ reward_type: "VIBEMON", vibemon_uuid: "pet", status: 1, rarity_code: "SSR" }]
+  assets.getGachaPoolDetail.mockImplementation(async (id: string) => {
+    const pools = await loadPools.mock.results.at(-1)!.value
+    return pools.find((pool: { uuid: string }) => pool.uuid === id)
   })
   assets.resolveImages.mockResolvedValue({})
   stop = configureVibemon({
@@ -87,12 +99,12 @@ afterEach(() => {
 
 test("home enters without waiting for any business requests and reopens from decoded assets", async () => {
   assets.getMyVibemons.mockImplementation(() => new Promise(() => {}))
-  assets.getActiveGachaPools.mockImplementation(() => new Promise(() => {}))
+  assets.getActiveGachaPoolDetails.mockImplementation(() => new Promise(() => {}))
   assets.getPointAccount.mockImplementation(() => new Promise(() => {}))
   const view = render(<VibemonCenter />)
   await view.findByRole("button", { name: "Wish" })
   expect(assets.getMyVibemons).not.toHaveBeenCalled()
-  expect(assets.getActiveGachaPools).not.toHaveBeenCalled()
+  expect(assets.getActiveGachaPoolDetails).not.toHaveBeenCalled()
   expect(assets.getPointAccount).not.toHaveBeenCalled()
   view.unmount()
   const reopened = render(<VibemonCenter />)
@@ -100,13 +112,13 @@ test("home enters without waiting for any business requests and reopens from dec
   expect(reopened.queryByRole("progressbar")).not.toBeInTheDocument()
 })
 
-test.each(["owned", "pool-list", "pool-detail"])(
+test.each(["owned", "pool-request", "malformed-pool"])(
   "%s failure is isolated to its page and home remains available",
   async (failure) => {
     const error = new Error("Request canceled")
     if (failure === "owned") assets.getMyVibemons.mockRejectedValueOnce(error)
-    if (failure === "pool-list") assets.getActiveGachaPools.mockRejectedValueOnce(error)
-    if (failure === "pool-detail") assets.getGachaPoolDetail.mockRejectedValueOnce(error)
+    if (failure === "pool-request") assets.getActiveGachaPoolDetails.mockRejectedValueOnce(error)
+    if (failure === "malformed-pool") assets.getActiveGachaPoolDetails.mockResolvedValueOnce([{ uuid: "broken" }])
     const view = render(
       <ErrorBoundary fallback={<p>Whole app crashed</p>}>
         <button>Chat</button>
@@ -183,13 +195,12 @@ test.each(["resource", "decode"])("successful draws recover from %s failure with
     })
   const pointsBefore = assets.getPointAccount.mock.calls.length
   const ownedBefore = assets.getMyVibemons.mock.calls.length
-  const poolsBefore = assets.getGachaPoolDetail.mock.calls.length
+  const poolsBefore = poolReadCount()
   fireEvent.click(pull)
   expect(await view.findByRole("alert")).toHaveTextContent("Draw succeeded")
   expect(assets.getPointAccount.mock.calls.length).toBeGreaterThan(pointsBefore)
   expect(assets.getMyVibemons.mock.calls.length).toBeGreaterThan(ownedBefore)
-  expect(assets.getGachaPoolDetail.mock.calls.length).toBeGreaterThan(poolsBefore)
-  expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(1)
+  expect(poolReadCount()).toBeGreaterThan(poolsBefore)
   expect(view.getByRole("button", { name: "Pull once" })).toBeDisabled()
   failResult = false
   fireEvent.click(view.getByRole("button", { name: "Reload result" }))
@@ -200,8 +211,8 @@ test.each(["resource", "decode"])("successful draws recover from %s failure with
 
 test("the last pool expiring shows an empty state and can refresh an empty server catalog", async () => {
   const end = new Date(Date.now() + 60_000).toISOString()
-  assets.getActiveGachaPools.mockResolvedValue([
-    { uuid: "pool", sort_order: 0, start_time: null, end_time: end, is_default: 1, single_cost: 1, multi_cost: 10 }
+  assets.getActiveGachaPoolDetails.mockResolvedValue([
+    { ...(await assets.getActiveGachaPoolDetails.getMockImplementation()!())[0], end_time: end }
   ])
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
@@ -210,11 +221,11 @@ test("the last pool expiring shows an empty state and can refresh an empty serve
   expect(await view.findByRole("status", {}, { timeout: 2500 })).toHaveTextContent("No card pools")
   expect(view.queryByRole("button", { name: "Pull once" })).not.toBeInTheDocument()
   expect(view.getByRole("button", { name: "Back" })).toBeEnabled()
-  await waitFor(() => expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(2))
-  const calls = assets.getActiveGachaPools.mock.calls.length
-  assets.getActiveGachaPools.mockResolvedValue([])
+  await waitFor(() => expect(assets.getActiveGachaPoolDetails).toHaveBeenCalledTimes(2))
+  const calls = assets.getActiveGachaPoolDetails.mock.calls.length
+  assets.getActiveGachaPoolDetails.mockResolvedValue([])
   fireEvent.click(view.getByRole("button", { name: "Refresh card pools" }))
-  await waitFor(() => expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(calls + 1))
+  await waitFor(() => expect(assets.getActiveGachaPoolDetails).toHaveBeenCalledTimes(calls + 1))
   expect(view.getByRole("status")).toHaveTextContent("No card pools")
   expect(view.queryByRole("alert")).not.toBeInTheDocument()
 })
@@ -223,7 +234,11 @@ test("failed catalog refresh preserves a successful draw and its result recovery
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
   const pull = await view.findByRole("button", { name: "Pull once" })
-  assets.getGachaPoolDetail.mockRejectedValueOnce(new Error("Catalog offline"))
+  if (assets.getGachaPoolDetail.mock.calls.length) {
+    assets.getGachaPoolDetail.mockRejectedValueOnce(new Error("Catalog offline"))
+  } else {
+    assets.getActiveGachaPoolDetails.mockRejectedValueOnce(new Error("Catalog offline"))
+  }
   assets.drawGachaPool.mockResolvedValue({ results: [] })
   fireEvent.click(pull)
   expect(await view.findByRole("alert")).toHaveTextContent("Draw succeeded")
@@ -268,7 +283,7 @@ test("an unresolved first-visit check never blocks cached home materials", async
   assets.markVibemonFirstVisit = vi.fn(() => new Promise(() => {}))
   const view = render(<VibemonCenter />)
   expect(await view.findByRole("button", { name: "Wish" })).toBeInTheDocument()
-  expect(assets.getActiveGachaPools).not.toHaveBeenCalled()
+  expect(assets.getActiveGachaPoolDetails).not.toHaveBeenCalled()
 })
 
 test("persisted pools remain visible while background reconciliation is pending", async () => {
@@ -293,7 +308,7 @@ test("persisted pools remain visible while background reconciliation is pending"
       }
     ]
   })
-  assets.getActiveGachaPools.mockImplementation(() => new Promise(() => {}))
+  assets.getActiveGachaPoolDetails.mockImplementation(() => new Promise(() => {}))
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
   expect(await view.findByRole("tab", { name: "Saved pool" })).toBeInTheDocument()
@@ -321,23 +336,17 @@ test("a late first-visit response cannot interrupt a page the user already opene
 })
 
 test("cached pool browsing stays visible while draws wait for background reconciliation", async () => {
-  const initialSummaries = await assets.getActiveGachaPools.getMockImplementation()!()
-  const initialDetail = await assets.getGachaPoolDetail.getMockImplementation()!()
-  assets.getActiveGachaPools.mockResolvedValue([
+  const initialSummaries = await assets.getActiveGachaPoolDetails.getMockImplementation()!()
+  assets.getActiveGachaPoolDetails.mockResolvedValue([
     ...initialSummaries,
-    { ...initialSummaries[0], uuid: "second-pool", sort_order: 1, is_default: 0 }
+    { ...initialSummaries[0], uuid: "second-pool", name: "Second pool", sort_order: 1, is_default: 0 }
   ])
-  assets.getGachaPoolDetail.mockImplementation(async (id: string) => ({
-    ...initialDetail,
-    uuid: id,
-    name: id === "second-pool" ? "Second pool" : "Test pool"
-  }))
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
   await waitFor(() => expect(view.getByRole("button", { name: "Pull once" })).toBeEnabled())
-  const summaries = await assets.getActiveGachaPools.mock.results[0].value
+  const summaries = await assets.getActiveGachaPoolDetails.mock.results[0].value
   let finish!: (value: unknown) => void
-  assets.getActiveGachaPools.mockImplementationOnce(
+  assets.getActiveGachaPoolDetails.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         finish = resolve
@@ -345,7 +354,7 @@ test("cached pool browsing stays visible while draws wait for background reconci
   )
   fireEvent.click(view.getByRole("button", { name: "Back" }))
   fireEvent.click(view.getByRole("button", { name: "Wish" }))
-  await waitFor(() => expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(assets.getActiveGachaPoolDetails).toHaveBeenCalledTimes(2))
   expect(view.getByRole("tab", { name: "Test pool" })).toBeEnabled()
   const secondPool = view.getByRole("tab", { name: "Second pool" })
   expect(secondPool).toBeEnabled()
@@ -362,11 +371,11 @@ test("cached pool browsing stays visible while draws wait for background reconci
     await Promise.resolve()
   })
   await waitFor(() => expect(pull).toBeEnabled())
+  const readsBeforeDraw = poolReadCount()
   assets.drawGachaPool.mockResolvedValue({ results: [] })
   fireEvent.click(pull)
   expect(await view.findByRole("alert")).toHaveTextContent("Draw succeeded")
-  await waitFor(() => expect(assets.getGachaPoolDetail).toHaveBeenCalledTimes(5))
-  expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(2)
+  await waitFor(() => expect(poolReadCount()).toBe(readsBeforeDraw + 1))
 })
 
 test("focus during an in-flight draw does not start a competing full pool refresh", async () => {
@@ -383,19 +392,19 @@ test("focus during an in-flight draw does not start a competing full pool refres
   fireEvent.click(view.getByRole("button", { name: "Pull once" }))
   await waitFor(() => expect(assets.drawGachaPool).toHaveBeenCalledTimes(1))
   expect(view.getByRole("tab", { name: "Test pool" })).toBeDisabled()
+  const readsBeforeFocus = poolReadCount()
   fireEvent.focus(window)
-  expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(1)
+  expect(poolReadCount()).toBe(readsBeforeFocus)
   await act(async () => {
     finish({ results: [] })
     await Promise.resolve()
   })
   expect(await view.findByRole("alert")).toHaveTextContent("Draw succeeded")
-  await waitFor(() => expect(assets.getGachaPoolDetail).toHaveBeenCalledTimes(2))
-  expect(assets.getActiveGachaPools).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(poolReadCount()).toBe(readsBeforeFocus + 1))
 })
 
 test("uncached pools keep the pool frame with a content spinner and can return home", async () => {
-  assets.getActiveGachaPools.mockImplementation(() => new Promise(() => {}))
+  assets.getActiveGachaPoolDetails.mockImplementation(() => new Promise(() => {}))
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
   const loading = await view.findByTestId("vibemon-pool-loading")

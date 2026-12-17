@@ -88,6 +88,7 @@ test("home bypasses unrequested pool resources and Wish preserves server orderin
     set: vi.fn(() => Promise.resolve())
   }
   const request = vi.fn((path: string) => {
+    if (path === "/api/v1/gacha/pools/details") return Promise.resolve([...details.values()])
     if (path === "/api/v1/gacha/pools") return Promise.resolve(summaries)
     if (path.startsWith("/api/v1/gacha/pools/")) return Promise.resolve(details.get(path.split("/").at(-1)!))
     if (path.startsWith("/api/v1/vibemons/mine")) return Promise.resolve([])
@@ -165,6 +166,14 @@ test("home bypasses unrequested pool resources and Wish preserves server orderin
   expect(request.mock.calls.some(([path]) => path.includes("/pools"))).toBe(false)
   fireEvent.click(screen.getByRole("button", { name: "Wish" }))
   await screen.findByRole("tab", { name: "v2" })
+  expect(request.mock.calls.filter(([path]) => path.includes("/pools")).map(([path]) => path)).toEqual(
+    "getActiveGachaPoolDetails" in assets
+      ? ["/api/v1/gacha/pools/details"]
+      : [
+          "/api/v1/gacha/pools",
+          ...summaries.toSorted((a, b) => a.sort_order - b.sort_order).map((pool) => "/api/v1/gacha/pools/" + pool.uuid)
+        ]
+  )
   expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
   expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"))).toEqual(["v2", "v1", "v4", "v3"])
   expect(screen.getByRole("tab", { name: "v2" })).toHaveAttribute("aria-selected", "true")
