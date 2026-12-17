@@ -51,10 +51,6 @@ pub fn create() -> tauri_runtime_cef::Cef {
         // application's; this is an application, not a browser, and offers neither.
         .disable_features(["OmniboxEverywhere"]);
 
-    // The main window also requests transparency, but owns embedded browser guests.
-    #[cfg(windows)]
-    let runtime = runtime.transparent_windows(&["vibemon", "bubble-menu-vibemon", "chat"]);
-
     // Ad-hoc development builds must not alternate cookie keys depending on
     // whether they use Vite or embedded assets. Production keeps the OS keychain.
     #[cfg(all(debug_assertions, target_os = "macos"))]

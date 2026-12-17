@@ -49,3 +49,31 @@ fn bubble_resize_requires_paired_finite_dimensions() {
     resize.height = Some(0.);
     assert!(validate(&resize).is_err());
 }
+
+#[cfg(windows)]
+#[test]
+fn bubble_backdrop_follows_the_card_curve_and_tail_without_filling_the_window() {
+    use super::BackdropPathCommand::*;
+    use ::windows::Win32::Graphics::Direct2D::{D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1CreateFactory};
+    use windows_numerics::Vector2;
+
+    let factory = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None) }.unwrap();
+    let path = super::windows::backdrop::geometry(
+        &factory,
+        &[
+            Move { x: 10., y: 30. },
+            Curve { control1_x: 10., control1_y: 19., control2_x: 19., control2_y: 10., x: 30., y: 10. },
+            Line { x: 110., y: 10. },
+            Line { x: 110., y: 80. },
+            Line { x: 66., y: 80. },
+            Line { x: 60., y: 86. },
+            Line { x: 54., y: 80. },
+            Line { x: 10., y: 80. },
+            Close,
+        ],
+    )
+    .unwrap();
+    let contains = |x, y| unsafe { path.FillContainsPoint(Vector2::new(x, y), None, 0.1).unwrap().as_bool() };
+    assert!(contains(60., 40.) && contains(17., 17.) && contains(60., 84.));
+    assert!(!contains(11., 11.) && !contains(65., 84.) && !contains(115., 40.));
+}

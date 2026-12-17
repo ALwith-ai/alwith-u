@@ -438,7 +438,6 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation",
  "objc2-quartz-core",
- "raw-window-handle",
  "regex",
  "reqwest",
  "rusqlite",
@@ -476,7 +475,9 @@ dependencies = [
  "tempfile",
  "tokio",
  "uuid",
- "window-vibrancy",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-numerics 0.3.1",
  "windows-sys 0.101.0",
  "zip",
 ]
@@ -8358,8 +8359,6 @@ dependencies = [
 [[package]]
 name = "winit-win32"
 version = "0.31.0-beta.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c8924ba3b0511fd806238a77b92f01e634f35639f0a60d2077eb3cf588996da"
 dependencies = [
  "bitflags",
  "cursor-icon",
