@@ -7,6 +7,8 @@ use tauri::WebviewWindow;
 mod ime_candidates;
 pub mod plugin;
 mod resize;
+#[cfg(target_os = "windows")]
+mod windows;
 pub use plugin::init;
 
 pub fn is_overlay(label: &str) -> bool {

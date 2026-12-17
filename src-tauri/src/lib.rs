@@ -236,8 +236,10 @@ pub fn run() {
         }))
         .plugin(alwith_desktop_shell::init_with_options(
             None,
-            alwith_desktop_shell::ShellOptions::new()
-                .host_native_window(cfg!(target_os = "macos") && desktop_runtime::is_cef()),
+            alwith_desktop_shell::ShellOptions::new().host_native_window(
+                cfg!(all(target_os = "windows", feature = "dev-backends"))
+                    || (cfg!(target_os = "macos") && desktop_runtime::is_cef()),
+            ),
         ))
         .plugin(alwith_device::init(alwith_device::DeviceConfig {
             resources: native::development_resources(),
@@ -368,6 +370,10 @@ pub fn run() {
             app.get_webview_window("main").expect("main window exists at setup").set_effects(
                 tauri::window::EffectsBuilder::new().effect(tauri::window::Effect::UnderWindowBackground).build(),
             )?;
+            #[cfg(all(target_os = "windows", feature = "dev-backends"))]
+            app.get_webview_window("main")
+                .expect("main window exists at setup")
+                .set_effects(tauri::window::EffectsBuilder::new().effect(tauri::window::Effect::Acrylic).build())?;
             match app.path().app_log_dir() {
                 Ok(directory) => panic_report::install(directory.join("panic.log")),
                 Err(error) => log::warn!("Cannot resolve panic report directory: {error}"),

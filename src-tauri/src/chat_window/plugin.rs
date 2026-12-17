@@ -77,6 +77,8 @@ pub async fn set_chat_window_backdrop(window: WebviewWindow, corner_radius: Opti
         corner_radius.map(|radius| tauri::window::EffectsBuilder::new().effect(BACKDROP).radius(radius).build());
     window.set_effects(effects).map_err(|error| error.to_string())?;
     window.set_shadow(!transparent).map_err(|error| error.to_string())?;
+    #[cfg(target_os = "windows")]
+    super::windows::round_corners(window.hwnd().map_err(|error| error.to_string())?)?;
     // The CEF runtime keeps a window theme through application-wide theme changes. Under Wry the
     // window theme is application-wide on macOS, so the window pins its own native appearance.
     #[cfg(target_os = "macos")]

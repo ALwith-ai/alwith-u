@@ -1,7 +1,9 @@
 import type { SessionSummary } from "@alwith/module-chat/client"
 import { exportDraft, importDraft } from "@alwith/module-chat/conversation"
 import { desktopDefaults } from "@nyssance/atlas/layout"
+import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
+import { platform } from "@tauri-apps/plugin-os"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -88,6 +90,7 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
   const providers = useProviders()
   const { busy, operation } = useSurfaceOperation()
   const transparent = useStore(chatWindowTransparency, (state) => state.transparent)
+  const nativeFrame = isTauri() && platform() === "windows"
   const ensureBackdrop = useChatWindowBackdrop(transparent, desktopDefaults.surfaceRadius)
 
   const capture = useCallback(async (): Promise<ChatTransfer> => {
@@ -418,11 +421,12 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
     <main
       data-chat-window-transparent={transparent ? "" : undefined}
       className={cn(
-        "relative flex h-dvh flex-col overflow-hidden border text-foreground",
+        "relative flex h-dvh flex-col overflow-hidden text-foreground",
+        !nativeFrame && "border",
         !transparent && "bg-background"
       )}
-      // The same radius as the main window's panes; the native backdrop follows it.
-      style={{ borderRadius: desktopDefaults.surfaceRadius }}
+      // Windows clips both the webview and Acrylic to a single system outline.
+      style={nativeFrame ? undefined : { borderRadius: desktopDefaults.surfaceRadius }}
     >
       <WindowResizeEdges />
       <header className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-3" data-tauri-drag-region>
