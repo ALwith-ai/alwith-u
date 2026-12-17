@@ -2,6 +2,8 @@ import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
+import { runReleaseStep } from "./release-shell"
+
 const root = resolve(import.meta.dirname, "../../..")
 
 type Step = {
@@ -219,15 +221,19 @@ gh() {
   esac
 }
 `
-  const run = (scenario: string) =>
-    Bun.spawnSync(["bash", "-e", "-o", "pipefail", "-c", mock + publish.run], {
-      env: { ...process.env, GITHUB_REPOSITORY: "test/repo", RELEASE_TAG: "v26.11.24", SCENARIO: scenario }
-    }).exitCode
-  expect(run("published")).toBe(0)
-  expect(run("edit-error")).toBe(42)
-  expect(run("view-error")).toBe(43)
-  expect(run("draft")).not.toBe(0)
-  expect(run("wrong-tag")).not.toBe(0)
+  const check = (scenario: string, expected: number): void => {
+    const result = runReleaseStep(mock + publish.run, {
+      GITHUB_REPOSITORY: "test/repo",
+      RELEASE_TAG: "v26.11.24",
+      SCENARIO: scenario
+    })
+    expect(result.code, result.error).toBe(expected)
+  }
+  check("published", 0)
+  check("edit-error", 42)
+  check("view-error", 43)
+  check("draft", 1)
+  check("wrong-tag", 1)
 })
 
 test("mobile release dependencies are installable on every desktop build runner", () => {
