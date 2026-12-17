@@ -185,6 +185,14 @@ Prefer Hasgard for desktop debugging and UI verification: inspect the running ap
 
 Develop, debug and validate with local candidate packages in isolated environments. Publish only after the complete implementation meets the final delivery standard and quality and compatibility checks pass. Never publish merely to unblock debugging or release repeatedly during development. Keep local candidate paths out of production manifests and lockfiles.
 
+## "Release" means the dependency packages, never an application
+
+- When I say release or publish without naming a target, it means the dependency packages: the CEF SDK, the bindings, the runtime, the shared modules and other libraries that applications consume.
+- It never means a final application. Do not bump the version of, tag, or start the release workflow of ALwith U, ALwith TV, WorkBonny, Yijoy or any other application unless I name that application and say to release it.
+- Do not propose releasing an application as the next step, and do not read agreement with such a proposal out of a short answer.
+- Moving an application onto newly released dependency versions is ordinary work: commit and push it, and stop there.
+- Origin: user instruction (2026-12-17; a bare "release" after a discussion of dependency versions was taken as an order to tag ALwith U, and the release run had to be cancelled and the tag deleted).
+
 ## Act on corrections
 
 - When the user points out an omission or a mismatch with an agreed requirement, fix it in the current task. Do not stop at apologizing, explaining, or promising a later change.
