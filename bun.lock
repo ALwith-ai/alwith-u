@@ -14,7 +14,7 @@
         "@alwith/module-desktop-shell": "^0.6.20",
         "@alwith/module-device": "^0.6.11",
         "@alwith/module-drive": "^0.6.19",
-        "@alwith/module-editor": "^0.6.12",
+        "@alwith/module-editor": "^0.6.15",
         "@alwith/module-enterprise": "^0.6.10",
         "@alwith/module-extension": "^0.6.2",
         "@alwith/module-file-tree": "^0.6.5",
@@ -34,7 +34,6 @@
         "@milkdown/ctx": "^7.25.0",
         "@milkdown/plugin-collab": "^7.25.0",
         "@milkdown/plugin-history": "^7.25.0",
-        "@milkdown/plugin-math": "^7.5.9",
         "@milkdown/preset-commonmark": "^7.25.0",
         "@milkdown/preset-gfm": "^7.25.0",
         "@milkdown/prose": "^7.25.0",
@@ -80,6 +79,7 @@
         "react-dom": "^19.3.1",
         "react-i18next": "^18.0.3",
         "react-player": "^3.4.0",
+        "remark-math": "^6.0.0",
         "semver": "^7.8.6",
         "shadcn": "^4.24.1",
         "shiki": "^4.6.1",
@@ -166,7 +166,7 @@
 
     "@alwith/module-drive": ["@alwith/module-drive@0.6.19", "", { "peerDependencies": { "@alwith/module-editor": "^0.6.4", "@milkdown/core": "^7.22.2", "@milkdown/ctx": "^7.22.2", "@milkdown/plugin-collab": "^7.22.2", "@milkdown/prose": "^7.22.2", "@milkdown/utils": "^7.22.2", "@tauri-apps/api": "^3.0.0-alpha.3", "lucide-react": "^1.61.0", "react": "^19.3.1", "react-dom": "^19.3.1", "y-prosemirror": "^1.3.7", "y-protocols": "^1.0.7", "y-websocket": "^3.1.0", "yjs": "^13.6.33" }, "optionalPeers": ["@alwith/module-editor", "@milkdown/core", "@milkdown/ctx", "@milkdown/plugin-collab", "@milkdown/prose", "@milkdown/utils", "lucide-react", "y-prosemirror", "y-protocols", "y-websocket", "yjs"] }, "sha512-9JxdQDal6djsWZVD2dPr6bfTjV0OI7abrJwXZdrIoMdIN9RAhG39vRyBPGVb1ctMq3y5Sd25cxg3Gm4xkwXH+A=="],
 
-    "@alwith/module-editor": ["@alwith/module-editor@0.6.12", "", { "dependencies": { "@alwith/module-fs": "^0.6.7", "@alwith/module-tabs": "^0.6.0", "@base-ui/react": "^1.9.0" }, "peerDependencies": { "@alwith/module-chat": "^0.6.0", "@milkdown/core": "^7.22.2", "@milkdown/plugin-history": "^7.22.2", "@milkdown/plugin-math": "^7.5.9", "@milkdown/preset-commonmark": "^7.22.2", "@milkdown/preset-gfm": "^7.22.2", "@milkdown/prose": "^7.22.2", "@milkdown/utils": "^7.22.2", "@nyssance/shadcn": "^4.24.2", "@tauri-apps/api": "^3.0.0-alpha.3", "audiomotion-analyzer": "^4.5.4", "docx-preview": "^0.4.1", "dompurify": "^3.4.17", "katex": "^0.19.1", "lucide-react": "^1.61.0", "monaco-editor": "^0.58.0", "pdfjs-dist": "^6.4.299", "react": "^19.3.1", "react-dom": "^19.3.1", "react-player": "^3.4.0", "shiki": "^4.5.0", "utif": "^3.1.0", "x-data-spreadsheet": "^1.1.9", "xlsx": "^0.20.3" }, "optionalPeers": ["@alwith/module-chat", "@milkdown/core", "@milkdown/plugin-history", "@milkdown/plugin-math", "@milkdown/preset-commonmark", "@milkdown/preset-gfm", "@milkdown/prose", "@milkdown/utils", "audiomotion-analyzer", "docx-preview", "dompurify", "katex", "monaco-editor", "pdfjs-dist", "react-player", "shiki", "utif", "x-data-spreadsheet", "xlsx"] }, "sha512-TVda8nUb81OAKu1E/Ats0XoQJfPtlyOPPJTnB+6zOSIlt+Fg1ECw0kYOl9JwbbG5ihCksPWeqmuzGfH+g3xFPw=="],
+    "@alwith/module-editor": ["@alwith/module-editor@0.6.15", "", { "dependencies": { "@alwith/module-fs": "^0.6.7", "@alwith/module-tabs": "^0.6.0", "@base-ui/react": "^1.9.0" }, "peerDependencies": { "@alwith/module-chat": "^0.6.0", "@milkdown/core": "^7.22.2", "@milkdown/plugin-history": "^7.22.2", "@milkdown/preset-commonmark": "^7.22.2", "@milkdown/preset-gfm": "^7.22.2", "@milkdown/prose": "^7.22.2", "@milkdown/utils": "^7.22.2", "@nyssance/shadcn": "^4.24.2", "@tauri-apps/api": "^3.0.0-alpha.3", "audiomotion-analyzer": "^4.5.4", "docx-preview": "^0.4.1", "dompurify": "^3.4.17", "katex": "^0.19.1", "lucide-react": "^1.61.0", "monaco-editor": "^0.58.0", "pdfjs-dist": "^6.4.299", "react": "^19.3.1", "react-dom": "^19.3.1", "react-player": "^3.4.0", "remark-math": "^6.0.0", "shiki": "^4.5.0", "utif": "^3.1.0", "x-data-spreadsheet": "^1.1.9", "xlsx": "^0.20.3" }, "optionalPeers": ["@alwith/module-chat", "@milkdown/core", "@milkdown/plugin-history", "@milkdown/preset-commonmark", "@milkdown/preset-gfm", "@milkdown/prose", "@milkdown/utils", "audiomotion-analyzer", "docx-preview", "dompurify", "katex", "monaco-editor", "pdfjs-dist", "react-player", "remark-math", "shiki", "utif", "x-data-spreadsheet", "xlsx"] }, "sha512-ZDTZP+akNeeHJ9USiHpiLJGitgIyGFjTsnUo2wbP5IdXBbUDq13UGoG/vdcc6c7FVU5LQXuhldcnm3HGa3+FzQ=="],
 
     "@alwith/module-enterprise": ["@alwith/module-enterprise@0.6.10", "", {}, "sha512-N6vku3Fhc3dUcAV+VDkJ2bTxzpjlmmRv7qoeX4QqcljirOxW4R6mXSVSU7l+RyEqiAaImFYwcQP2cnhpAuBpyQ=="],
 
@@ -459,8 +459,6 @@
     "@milkdown/plugin-collab": ["@milkdown/plugin-collab@7.25.0", "https://registry.npmmirror.com/@milkdown/plugin-collab/-/plugin-collab-7.25.0.tgz", { "dependencies": { "@milkdown/core": "7.25.0", "@milkdown/ctx": "7.25.0", "@milkdown/exception": "7.25.0", "@milkdown/prose": "7.25.0" }, "peerDependencies": { "y-prosemirror": "*", "y-protocols": "*", "yjs": "*" } }, "sha512-hJtWU/D7fkXFdYCvOjE/xNI1setzR2ooK27J+i3uMj2S2KNbvecWY1q3f8ahnlMC27MCuasdOS6HrrxbB5grIw=="],
 
     "@milkdown/plugin-history": ["@milkdown/plugin-history@7.25.0", "https://registry.npmmirror.com/@milkdown/plugin-history/-/plugin-history-7.25.0.tgz", { "dependencies": { "@milkdown/core": "7.25.0", "@milkdown/ctx": "7.25.0", "@milkdown/prose": "7.25.0", "@milkdown/utils": "7.25.0" } }, "sha512-FuDWX3todwG6JxUdaCq66J8g2SlkKTrZPg5PyJK+wkTeth8ElWOlYeEwA+kxyJRuUGpCI2UIdxtnyzW4X/5uvw=="],
-
-    "@milkdown/plugin-math": ["@milkdown/plugin-math@7.5.9", "https://registry.npmmirror.com/@milkdown/plugin-math/-/plugin-math-7.5.9.tgz", { "dependencies": { "@milkdown/exception": "7.5.9", "@milkdown/utils": "7.5.9", "@types/katex": "^0.16.0", "katex": "^0.16.0", "remark-math": "^6.0.0", "tslib": "^2.5.0" }, "peerDependencies": { "@milkdown/core": "^7.2.0", "@milkdown/ctx": "^7.2.0", "@milkdown/prose": "^7.2.0" } }, "sha512-LzFZKNc7zm3uOTs9mEN/12/X+UdGoyQRp5Gt9GE7lPJ96jOZaGJD0vMtX0mTauTOmUxDQoQS0I7NW1g9UhC6qQ=="],
 
     "@milkdown/preset-commonmark": ["@milkdown/preset-commonmark@7.25.0", "https://registry.npmmirror.com/@milkdown/preset-commonmark/-/preset-commonmark-7.25.0.tgz", { "dependencies": { "@milkdown/core": "7.25.0", "@milkdown/ctx": "7.25.0", "@milkdown/exception": "7.25.0", "@milkdown/prose": "7.25.0", "@milkdown/transformer": "7.25.0", "@milkdown/utils": "7.25.0", "mdast-util-from-markdown": "^2.0.0", "mdast-util-to-markdown": "^2.2.0", "mdast-util-to-markdown-cjk-friendly": "^1.0.2", "micromark-extension-cjk-friendly": "^2.0.2", "remark-inline-links": "^7.0.0", "unist-util-visit": "^5.0.0", "unist-util-visit-parents": "^6.0.1" } }, "sha512-FaU52g5cL1QIJmTC8qvZcPp24s/5ss2iLs+jz/bEZep6AAvr5UflZdj9ssFmtehzV6fA4X5Pi/aHUPRu5tbh5A=="],
 
@@ -2188,12 +2186,6 @@
 
     "@dotenvx/dotenvx/undici": ["undici@7.30.5", "https://registry.npmmirror.com/undici/-/undici-7.30.5.tgz", {}, "sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA=="],
 
-    "@milkdown/plugin-math/@milkdown/exception": ["@milkdown/exception@7.5.9", "https://registry.npmmirror.com/@milkdown/exception/-/exception-7.5.9.tgz", { "dependencies": { "tslib": "^2.5.0" } }, "sha512-9g+WpiRjgLsVlHt7DotlUmKK9oT6Lsr5TgxE0NdDvtr81CC43mgNtoekI6rg/PatEBBXifDK1GJJ4LKnRSseVQ=="],
-
-    "@milkdown/plugin-math/@milkdown/utils": ["@milkdown/utils@7.5.9", "https://registry.npmmirror.com/@milkdown/utils/-/utils-7.5.9.tgz", { "dependencies": { "@milkdown/exception": "7.5.9", "nanoid": "^5.0.0", "tslib": "^2.5.0" }, "peerDependencies": { "@milkdown/core": "^7.2.0", "@milkdown/ctx": "^7.2.0", "@milkdown/prose": "^7.2.0", "@milkdown/transformer": "^7.2.0" } }, "sha512-udxaIdKm6pOiNACIKR7+NQ7Vj+QivhA5jcRqksEuQOfDFQBFcGaAhGEEiU1cKwE7fmP2ayigfD0IZ01rjLS2fA=="],
-
-    "@milkdown/plugin-math/katex": ["katex@0.16.47", "https://registry.npmmirror.com/katex/-/katex-0.16.47.tgz", { "dependencies": { "commander": "^8.3.0" }, "bin": { "katex": "cli.js" } }, "sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg=="],
-
     "@reduxjs/toolkit/immer": ["immer@11.2.15", "https://registry.npmmirror.com/immer/-/immer-11.2.15.tgz", {}, "sha512-KbRz5Jw/RH4d3OYZrRLqoSLS6E7/8HP2MN31oxO9ZnLaWgEEHIyR7cByB+JbfTCrir4m3CYsP079x5FVYMN7ug=="],
 
     "@rolldown/binding-wasm32-wasi/@oxc-project/types": ["@oxc-project/types@0.163.0", "https://registry.npmmirror.com/@oxc-project/types/-/types-0.163.0.tgz", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
@@ -2359,10 +2351,6 @@
     "@dotenvx/dotenvx/execa/strip-final-newline": ["strip-final-newline@2.0.0", "https://registry.npmmirror.com/strip-final-newline/-/strip-final-newline-2.0.0.tgz", {}, "sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA=="],
 
     "@dotenvx/dotenvx/open/define-lazy-prop": ["define-lazy-prop@2.0.0", "https://registry.npmmirror.com/define-lazy-prop/-/define-lazy-prop-2.0.0.tgz", {}, "sha512-Ds09qNh8yw3khSjiJjiUInaGX9xlqZDY7JVryGxdxV7NPeuqQfplOpQ66yJFZut3jLa5zOwkXw1g9EI2uKh4Og=="],
-
-    "@milkdown/plugin-math/@milkdown/utils/nanoid": ["nanoid@5.1.16", "https://registry.npmmirror.com/nanoid/-/nanoid-5.1.16.tgz", { "bin": { "nanoid": "bin/nanoid.js" } }, "sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ=="],
-
-    "@milkdown/plugin-math/katex/commander": ["commander@8.3.0", "https://registry.npmmirror.com/commander/-/commander-8.3.0.tgz", {}, "sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww=="],
 
     "@shadcn/registry/@babel/parser/@babel/types": ["@babel/types@7.29.20", "https://registry.npmmirror.com/@babel/types/-/types-7.29.20.tgz", { "dependencies": { "@babel/helper-string-parser": "^7.29.20", "@babel/helper-validator-identifier": "^7.29.20" } }, "sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg=="],
 

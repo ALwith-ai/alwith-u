@@ -61,7 +61,7 @@ export const config = (mode = "development"): UserConfig => ({
       "use-sync-external-store/shim",
       "use-sync-external-store/shim/with-selector",
       "@milkdown/core",
-      "@milkdown/plugin-math",
+      "remark-math",
       "@milkdown/plugin-history",
       "@milkdown/prose/state",
       "@milkdown/preset-commonmark",
