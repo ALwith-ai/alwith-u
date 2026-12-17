@@ -1193,6 +1193,9 @@ mod tests {
     }
     #[test]
     fn find_is_left_to_a_page_that_handles_it_and_other_chords_are_not() {
+        // The claim follows the platform that runs it, so the chord takes its modifier.
+        let macos = cfg!(target_os = "macos");
+        let chord = |key_code, shift| KeyChord { key_code, command: macos, control: !macos, shift, alt: false };
         assert_eq!(shortcut_claim(chord(0x46, false)), ShortcutClaim::ClaimIfUnhandled);
         assert_eq!(shortcut_claim(chord(0x47, true)), ShortcutClaim::ClaimIfUnhandled);
         assert_eq!(shortcut_claim(chord(0x44, false)), ShortcutClaim::ClaimIfUnhandled);
