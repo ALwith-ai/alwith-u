@@ -189,7 +189,7 @@ function PaletteContent({
     <Command
       shouldFilter={false}
       onKeyDownCapture={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229 || !more) return
+        if (event.nativeEvent.isComposing || !more) return
         const next = event.key === "ArrowDown" || (event.ctrlKey && (event.key === "n" || event.key === "j"))
         if (!next) return
         const selected = event.currentTarget
