@@ -12,8 +12,7 @@ pub(super) fn exists(base: &Path, roots: &[PathBuf], path: &Path) -> Result<bool
         .ok_or("This path does not belong to an indexed Drive project")?;
     let canonical = match path.canonicalize() {
         Ok(path) => path,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(error.to_string()),
+        Err(error) => return crate::path_presence::missing_or_error(path, error),
     };
     let canonical_root = root.canonicalize().map_err(|error| error.to_string())?;
     let canonical_base = base.canonicalize().map_err(|error| error.to_string())?;
@@ -45,9 +44,11 @@ mod tests {
         let roots = [root.clone()];
         assert!(exists(base.path(), &roots, &file).unwrap());
         assert!(!exists(base.path(), &roots, &root.join("missing.md")).unwrap());
+        assert!(!exists(base.path(), &roots, &root.join("missing/child")).unwrap());
         assert!(exists(base.path(), &roots, &base.path().join("outside")).is_err());
         assert!(exists(base.path(), &roots, &root.join("../outside")).is_err());
         assert!(exists(base.path(), &roots, &file.join("child")).is_err());
+        assert!(exists(base.path(), &roots, &file.join("child/grandchild")).is_err());
     }
 
     #[cfg(unix)]

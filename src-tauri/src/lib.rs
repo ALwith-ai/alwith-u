@@ -52,6 +52,7 @@ mod native;
 #[cfg(target_os = "macos")]
 mod panel;
 mod panic_report;
+mod path_presence;
 mod runtime;
 mod secret_store;
 mod settings;

@@ -115,8 +115,7 @@ fn resource_path(window: &WebviewWindow, path: &str) -> Result<PathBuf, String> 
 fn resource_exists(path: &std::path::Path) -> Result<bool, String> {
     match std::fs::metadata(path) {
         Ok(metadata) => Ok(metadata.is_file()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error.to_string()),
+        Err(error) => crate::path_presence::missing_or_error(path, error),
     }
 }
 
@@ -170,7 +169,9 @@ mod resource_tests {
         std::fs::write(&file, [1, 2, 3]).unwrap();
         assert!(resource_exists(&file).unwrap());
         assert!(!resource_exists(directory.path()).unwrap());
+        assert!(!resource_exists(&directory.path().join("missing/child")).unwrap());
         assert!(resource_exists(&file.join("child")).is_err());
+        assert!(resource_exists(&file.join("child/grandchild")).is_err());
     }
 }
 
