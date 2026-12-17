@@ -18,21 +18,24 @@ import ptBR from "@/locales/pt-BR.json"
 import ru from "@/locales/ru.json"
 import zhCN from "@/locales/zh-CN.json"
 
-/** Supported application languages, shared with ALwith Desktop. */
+/**
+ * Supported application languages, shared with ALwith Desktop: each with its code (a BCP 47
+ * language tag) and its name, written in the language itself.
+ */
 export const LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "zh-CN", label: "简体中文" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
-  { code: "it", label: "Italiano" },
-  { code: "es", label: "Español" },
-  { code: "ja", label: "日本語" },
-  { code: "ko", label: "한국어" },
-  { code: "ru", label: "Русский" },
-  { code: "ar", label: "العربية" },
-  { code: "pt-BR", label: "Português (Brasil)" },
-  { code: "hi", label: "हिन्दी" },
-  { code: "id", label: "Bahasa Indonesia" }
+  { code: "en", name: "English" },
+  { code: "zh-CN", name: "简体中文" },
+  { code: "fr", name: "Français" },
+  { code: "de", name: "Deutsch" },
+  { code: "it", name: "Italiano" },
+  { code: "es", name: "Español" },
+  { code: "ja", name: "日本語" },
+  { code: "ko", name: "한국어" },
+  { code: "ru", name: "Русский" },
+  { code: "ar", name: "العربية" },
+  { code: "pt-BR", name: "Português (Brasil)" },
+  { code: "hi", name: "हिन्दी" },
+  { code: "id", name: "Bahasa Indonesia" }
 ] as const
 
 export type LanguageCode = (typeof LANGUAGES)[number]["code"]

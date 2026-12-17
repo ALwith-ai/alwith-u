@@ -64,7 +64,7 @@ export function SidebarAccountMenu({
         <AccountMenuSeparator />
         <AccountMenuGroup>
           <AccountLanguageMenu
-            languages={LANGUAGES}
+            languages={LANGUAGES.map(({ code, name }) => ({ code, label: name }))}
             value={i18n.language}
             onChange={async (language) => {
               await i18n.changeLanguage(language)

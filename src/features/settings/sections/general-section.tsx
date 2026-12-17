@@ -98,7 +98,7 @@ export function GeneralSection() {
       </SettingRow>
       <SettingRow title={t("settings.language")} aligned>
         <Select
-          items={LANGUAGES.map((language) => ({ value: language.code, label: language.label }))}
+          items={LANGUAGES.map((language) => ({ value: language.code, label: language.name }))}
           value={i18n.language}
           onValueChange={(value) => {
             if (!value || !isLanguageCode(value)) return
@@ -113,7 +113,7 @@ export function GeneralSection() {
             <SelectGroup>
               {LANGUAGES.map((language) => (
                 <SelectItem key={language.code} value={language.code}>
-                  {language.label}
+                  {language.name}
                 </SelectItem>
               ))}
             </SelectGroup>
