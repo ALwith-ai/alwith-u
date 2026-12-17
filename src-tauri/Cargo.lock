@@ -438,7 +438,6 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation",
  "objc2-quartz-core",
- "raw-window-handle",
  "regex",
  "reqwest",
  "rusqlite",
@@ -476,7 +475,9 @@ dependencies = [
  "tempfile",
  "tokio",
  "uuid",
- "window-vibrancy",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-numerics 0.3.1",
  "windows-sys 0.101.0",
  "zip",
 ]
@@ -1159,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "cef"
-version = "160.0.1+160.0.1"
+version = "160.0.2+160.0.2"
 dependencies = [
  "anyhow",
  "cargo_metadata",
@@ -1177,7 +1178,7 @@ dependencies = [
 
 [[package]]
 name = "cef-dll-sys"
-version = "160.0.1+160.0.1"
+version = "160.0.2+160.0.2"
 dependencies = [
  "anyhow",
  "cc",
@@ -6549,7 +6550,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-runtime-cef"
-version = "3.0.0-alpha.8+ny.160.0.1"
+version = "3.0.0-alpha.8+ny.160.0.2"
 dependencies = [
  "base64 0.22.1",
  "cef",

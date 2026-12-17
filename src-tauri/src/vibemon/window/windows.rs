@@ -1,13 +1,4 @@
 use super::WindowAction;
-struct NativeHandle(windows_sys::Win32::Foundation::HWND);
-impl raw_window_handle::HasWindowHandle for NativeHandle {
-    fn window_handle(&self) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
-        let hwnd = std::num::NonZeroIsize::new(self.0 as isize).ok_or(raw_window_handle::HandleError::Unavailable)?;
-        let raw = raw_window_handle::RawWindowHandle::Win32(raw_window_handle::Win32WindowHandle::new(hwnd));
-        // SAFETY: the host retains the live HWND for the entire native operation.
-        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw) })
-    }
-}
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow},
@@ -20,6 +11,9 @@ use windows_sys::Win32::{
         },
     },
 };
+
+#[path = "windows_backdrop.rs"]
+pub(super) mod backdrop;
 
 unsafe fn bubble(window: HWND, parent: HWND, dimensions: Option<(f64, f64)>) -> Result<(), String> {
     let mut vibemon: RECT = unsafe { std::mem::zeroed() };
@@ -57,15 +51,7 @@ pub(super) fn apply(action: WindowAction) -> Result<(), String> {
             "focus" => {
                 SetForegroundWindow(window);
             }
-            "blur" => {
-                let handle = NativeHandle(window);
-                if action.radius != Some(0) && action.path.is_some() {
-                    window_vibrancy::apply_acrylic(&handle, None)
-                } else {
-                    window_vibrancy::clear_acrylic(&handle)
-                }
-                .map_err(|error| error.to_string())?;
-            }
+            "blur" => backdrop::apply(window, action.radius, action.path).map_err(|error| error.to_string())?,
             "prepare" => {
                 let mut style = GetWindowLongPtrW(window, GWL_EXSTYLE) | WS_EX_TOOLWINDOW as isize;
                 if action.role == "vibemon" {

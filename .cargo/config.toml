@@ -6,7 +6,7 @@ rustflags = ["-C", "force-unwind-tables=yes"]
 MACOSX_DEPLOYMENT_TARGET = { value = "26.0", force = true }
 ALWITH_NATIVE_DIRECTORY = { value = "src-tauri/resources/native", relative = true }
 # Keep codec variants separate even when they share the same CEF ABI version.
-CEF_DOWNLOAD_URL = { value = "https://github.com/nyssance/ny-cef/releases/download/v160.0.1", force = true }
+CEF_DOWNLOAD_URL = { value = "https://github.com/nyssance/ny-cef/releases/download/v160.0.2", force = true }
 CEF_PATH = { value = "target/cef-h264-aac", relative = true, force = true }
 
 [net]
