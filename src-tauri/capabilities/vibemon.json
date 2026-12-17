@@ -23,7 +23,7 @@
           "url": "https://api.alwith.ai/service/**"
         },
         {
-          "url": "https://api-dev.alwith.ai/service/**"
+          "url": "https://api-tc-dev.alwith.ai/api/**"
         }
       ]
     }

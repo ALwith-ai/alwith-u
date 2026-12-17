@@ -60,8 +60,8 @@ export function getRuntime(): ExtensionRuntime {
       }, reportExtensionError),
       [sdk.httpCapability.id]: createTauriHttp({
         allowUrl: (url) =>
-          ["https://api.alwith.ai", "https://api-dev.alwith.ai"].includes(url.origin) &&
-          url.pathname.startsWith("/service/")
+          (url.origin === "https://api.alwith.ai" && url.pathname.startsWith("/service/")) ||
+          (url.origin === "https://api-tc-dev.alwith.ai" && url.pathname.startsWith("/api/"))
       }),
       [sdk.notificationsCapability.id]: createTauriNotifications({ language: () => i18n.language }),
       [sdk.externalLinksCapability.id]: createTauriExternalLinks({ allowUrl: () => true }),
