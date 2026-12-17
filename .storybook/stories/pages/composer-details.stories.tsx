@@ -1,11 +1,11 @@
 import { createSession, type Session } from "@alwith/module-chat/client"
-import { drafts } from "@alwith/module-chat/conversation"
+import { DraftProjectPicker, drafts } from "@alwith/module-chat/conversation"
 import { type ComponentProps, type ReactNode, useState } from "react"
 import { expect, fn, waitFor } from "storybook/test"
 
 import { ChatHostProvider } from "../../../src/features/chat/chat-host"
 import { ChatComposer } from "../../../src/features/chat/composer"
-import { DraftProjectPicker } from "@alwith/module-chat/conversation"
+import { client } from "../../../src/lib/client"
 import type { SettingsRequest } from "../../../src/lib/settings-store"
 import { handleNativeRequest, mockHost } from "../../fixtures/native"
 import preview from "../../preview"
@@ -63,6 +63,9 @@ export const pageMeta = {
   },
   beforeEach: () => {
     drafts.delete(session.id)
+    // The project picker reads the default directory once the client is connected.
+    const connection = client.state.connection
+    client.store.setState({ connection: "ready" })
     let revision = Date.now()
     let values: Record<string, unknown> = { "voice.enabled": true }
     mockHost((command, payload) => {
@@ -77,6 +80,7 @@ export const pageMeta = {
     })
     return () => {
       drafts.delete(session.id)
+      client.store.setState({ connection })
       mockHost()
     }
   }
