@@ -34,7 +34,8 @@ test("discovers layout boards across the complete checked-in catalog", () => {
   const boards = [...new Bun.Glob(".storybook/stories/page-boards/*.stories.tsx").scanSync(".")]
   const layouts = boards.filter(isLayoutStoryBoard)
   expect(layouts.length).toBeGreaterThan(0)
-  expect(layouts).toContain(".storybook/stories/page-boards/shared-tabs-layout-1.stories.tsx")
-  expect(layouts).not.toContain(".storybook/stories/page-boards/open-main-session.stories.tsx")
-  expect(layouts).not.toContain(".storybook/stories/page-boards/open-main-sidebar.stories.tsx")
+  const directory = join(".storybook", "stories", "page-boards")
+  expect(layouts).toContain(join(directory, "shared-tabs-layout-1.stories.tsx"))
+  expect(layouts).not.toContain(join(directory, "open-main-session.stories.tsx"))
+  expect(layouts).not.toContain(join(directory, "open-main-sidebar.stories.tsx"))
 })
