@@ -7,13 +7,14 @@ import {
 import type { FileTabsController } from "@alwith/module-editor/tabs/core"
 import { FileVisualIcon, getFileVisual, useFileIconTheme } from "@alwith/module-file-tree"
 import type { FileStat } from "@alwith/module-fs"
-import { FileText } from "lucide-react"
+import { ExternalLink, FileQuestionMark, FileText, FolderOpen } from "lucide-react"
 import { cloneElement, type ReactNode, useEffect, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/alwith-ui/button"
 import { ShortcutKey } from "@/components/alwith-ui/shortcut-hint"
 import { openGuideWindow } from "@/features/guide/guide-window"
+import { basename } from "@/lib/path"
 import { openSettingsWindow } from "@/lib/window-manager"
 
 import { FileTabs } from "./file-tabs"
@@ -95,7 +96,7 @@ export function WorkspaceEditor({
                 path={document.path}
                 statFile={statFile}
                 message={t(document.status === "tooLarge" ? "workspace.previewTooLarge" : "workspace.unsupported")}
-                openLabel={t("workspace.openExternal")}
+                onReveal={props.onReveal && (() => props.onReveal?.(document))}
                 onLoad={document.status === "tooLarge" ? () => props.controller.openAnyway(document.id) : undefined}
                 onOpen={() => props.onOpenExternal?.(document)}
                 onError={props.onError}
@@ -147,7 +148,7 @@ function FileSummary({
   path,
   statFile,
   message,
-  openLabel,
+  onReveal,
   onLoad,
   onOpen,
   onError
@@ -155,13 +156,16 @@ function FileSummary({
   path: string
   statFile: (path: string) => Promise<FileStat | null>
   message?: string
-  openLabel: string
+  onReveal?: () => void | Promise<void>
   onLoad?: () => Promise<void>
   onOpen: () => void | Promise<void>
   onError: (error: unknown) => void
 }) {
   const { i18n, t } = useTranslation()
-  const [failure, setFailure] = useState<{ path: string; message: string } | null>(null)
+  const [failure, setFailure] = useState<{
+    path: string
+    message: string
+  } | null>(null)
   const [file, setFile] = useState<{ path: string; size: number } | null>(null)
   useEffect(() => {
     let active = true
@@ -171,7 +175,11 @@ function FileSummary({
         if (active && stat?.kind === "file") setFile({ path, size: stat.size })
       },
       (error: unknown) => {
-        if (active) setFailure({ path, message: error instanceof Error ? error.message : String(error) })
+        if (active)
+          setFailure({
+            path,
+            message: error instanceof Error ? error.message : String(error)
+          })
       }
     )
     return () => {
@@ -179,24 +187,42 @@ function FileSummary({
     }
   }, [path, statFile])
   return (
-    <div className="alwith-editor-empty gap-2" role="status">
-      <p>{message}</p>
-      {failure?.path === path && <p role="alert">{failure.message}</p>}
-      <p className="max-w-full break-all text-muted-foreground">{path}</p>
-      {file?.path === path && (
-        <p className="text-muted-foreground">
-          {new Intl.NumberFormat(i18n.resolvedLanguage, { style: "unit", unit: "byte" }).format(file.size)}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {onLoad && (
-          <Button variant="outline" onClick={() => void onLoad().catch(console.error)}>
-            {t("workspace.openAnyway")}
-          </Button>
+    <div className="flex h-full min-h-0 flex-1 overflow-auto p-6" role="status">
+      <div className="m-auto flex max-w-sm min-w-0 flex-col items-center text-center">
+        <FileQuestionMark className="mb-4 size-10 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+        <p className="max-w-full text-base font-semibold wrap-anywhere">{basename(path)}</p>
+        <p className="mt-1 max-w-full text-xs wrap-anywhere text-muted-foreground">{path}</p>
+        {file?.path === path && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {new Intl.NumberFormat(i18n.resolvedLanguage, {
+              style: "unit",
+              unit: "byte"
+            }).format(file.size)}
+          </p>
         )}
-        <Button variant="outline" onClick={() => void Promise.try(onOpen).catch(onError)}>
-          {openLabel}
-        </Button>
+        {failure?.path === path && (
+          <p role="alert" className="text-sm wrap-anywhere text-destructive">
+            {failure.message}
+          </p>
+        )}
+        <p className="mt-4 text-sm text-muted-foreground">{message}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button onClick={() => void Promise.try(onOpen).catch(onError)}>
+            <ExternalLink aria-hidden />
+            {t("workspace.openExternal")}
+          </Button>
+          {onReveal && (
+            <Button variant="outline" onClick={() => void Promise.try(onReveal).catch(onError)}>
+              <FolderOpen aria-hidden />
+              {t("workspace.reveal")}
+            </Button>
+          )}
+          {onLoad && (
+            <Button variant="outline" onClick={() => void onLoad().catch(onError)}>
+              {t("workspace.openAnyway")}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -995,6 +995,21 @@ test.each(["en", "zh-CN"])("workspace entry describes its action in %s", async (
   expect(screen.getByRole("button", { name: label })).toHaveAttribute("title", label)
 })
 
+test("the unsupported file summary reveals the selected file without launching it", async () => {
+  const path = "/a/sample.bin"
+  adapter = createMemoryAdapter({ [path]: new Uint8Array([0, 255, 0, 255]) })
+  const reveal = vi.spyOn(opener, "revealItemsInDir").mockResolvedValue()
+  const open = vi.spyOn(opener, "openPath").mockResolvedValue()
+  render(<Surface cwd="/a" />)
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  fireEvent.doubleClick(await screen.findByRole("treeitem", { name: "sample.bin" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Open in folder" }))
+  expect(reveal).toHaveBeenCalledExactlyOnceWith(path)
+  expect(open).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "Open externally" }))
+  expect(open).toHaveBeenCalledExactlyOnceWith(path)
+})
+
 test.each(["tree", "tab"])("copies the %s file path without browser clipboard access", async (surface) => {
   clipboardText = ""
   const browserWrite = vi.fn((): Promise<void> => {
