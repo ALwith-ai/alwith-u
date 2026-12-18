@@ -4500,9 +4500,6 @@ fn create_window<T: UserEvent, F: Fn(RawWindow) + Send + 'static>(
 
   if let Some(webview) = webview {
     webviews.push(create_webview(
-      #[cfg(feature = "unstable")]
-      WebviewKind::WindowChild,
-      #[cfg(not(feature = "unstable"))]
       WebviewKind::WindowContent,
       &window,
       Arc::new(Mutex::new(window_id)),
@@ -5201,7 +5198,14 @@ You may have it installed on another user account, but it is not available for t
     }
   }
 
-  let webview = match kind {
+  // Multiwebview hosts mount even the initial content as a native child.
+  // Its drag events still belong to the window, unlike later child webviews.
+  let native_kind = if cfg!(feature = "unstable") {
+    WebviewKind::WindowChild
+  } else {
+    kind
+  };
+  let webview = match native_kind {
     #[cfg(not(any(
       target_os = "windows",
       target_os = "macos",
@@ -5244,7 +5248,7 @@ You may have it installed on another user account, but it is not available for t
   }
   .map_err(|e| Error::CreateWebview(Box::new(e)))?;
 
-  if kind == WebviewKind::WindowContent {
+  if native_kind == WebviewKind::WindowContent {
     #[cfg(any(
       target_os = "linux",
       target_os = "dragonfly",

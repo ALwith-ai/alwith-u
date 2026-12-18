@@ -125,6 +125,18 @@ pub fn run() {
         main.focus = false;
     }
 
+    #[cfg(all(windows, feature = "runtime-cef"))]
+    if desktop_runtime::is_cef() {
+        // Build the main window with its CEF drag handler before the rest of setup.
+        context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .find(|w| w.label == "main")
+            .expect("main window is configured")
+            .create = false;
+    }
     let isolated_shell = cfg!(all(feature = "hasgard-testing", debug_assertions))
         && std::env::var_os("ALWITH_U_CEF_SHELL_TEST").is_some();
     let voice_credentials = settings::VoiceCredentials::default();
@@ -346,6 +358,17 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(all(windows, feature = "runtime-cef"))]
+            if desktop_runtime::is_cef() {
+                use tauri_runtime_cef::{RuntimeStyle, WebviewWindowBuilderCefExt};
+
+                let main =
+                    app.config().app.windows.iter().find(|w| w.label == "main").expect("main window is configured");
+                // Only Alloy calls CefDragHandler::OnDragEnter with the native file paths.
+                tauri::WebviewWindowBuilder::from_config(app.handle(), main)?
+                    .browser_runtime_style(RuntimeStyle::Alloy)
+                    .build()?;
+            }
             bindings().mount_events(app)?;
             diagnostics::install(app.handle())?;
             docs_install::install(app.handle())?;
