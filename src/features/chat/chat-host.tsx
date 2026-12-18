@@ -13,6 +13,7 @@ import { skillIconSrc } from "@/features/plugins/skill-icon"
 import { reportActionError } from "@/lib/background-errors"
 import { chooseFolder } from "@/lib/choose-folder"
 import { client, markRead } from "@/lib/client"
+import { providersPort } from "@/lib/providers"
 import { turnRetryNotice } from "@/lib/turn-retry"
 import { windowFocus } from "@/lib/window-focus"
 import { openSettingsWindow } from "@/lib/window-manager"
@@ -53,6 +54,7 @@ export function useChatHost(
   return useMemo(
     () => ({
       ...activity,
+      providers: providersPort,
       theme: resolvedTheme,
       capacityRetryMode: "manual" as const,
       turnRetryNotice,
