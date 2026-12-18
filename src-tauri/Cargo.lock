@@ -402,7 +402,7 @@ dependencies = [
 
 [[package]]
 name = "alwith-u"
-version = "26.12.16"
+version = "26.12.17"
 dependencies = [
  "alwith-api",
  "alwith-auth",
