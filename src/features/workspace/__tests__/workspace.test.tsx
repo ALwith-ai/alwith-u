@@ -1,6 +1,6 @@
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
-import { CodexClient } from "@alwith/module-chat/client"
+import { addPrompt, CodexClient, createSession } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort, projectContext } from "@alwith/module-chat/testing"
 import {
   type DesktopCanvas,
@@ -21,7 +21,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ErrorBoundary } from "@/components/error-boundary"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { Composer } from "@/features/chat/__tests__/timeline-host"
+import { Composer, renderTimeline } from "@/features/chat/__tests__/timeline-host"
 import { ChatHeader } from "@/features/chat/chat-header"
 import type { FolderChatTarget } from "@/features/chat/folder-chat"
 import { drive } from "@/features/drive/controller"
@@ -1556,6 +1556,27 @@ test("Desktop root context menu omits rename, copy and delete", async () => {
   fireEvent.contextMenu(await screen.findByRole("treeitem", { name: "a" }))
   await screen.findByRole("menu")
   for (const name of ["Rename", "Copy", "Delete"]) expect(screen.queryByRole("menuitem", { name })).toBeNull()
+})
+
+test("double-clicking a Windows Drive file sends a link that renders in the chat timeline", async () => {
+  const root = "//?/C:/YUP Drive/项目"
+  const name = "report #1.txt"
+  adapter = createMemoryAdapter({ [`${root}/${name}`]: "first" })
+  const session = { ...createSession("drive-reference", root), attached: true }
+  const submit = vi.fn(async (prompt: Parameters<typeof addPrompt>[1]): Promise<void> => {
+    renderTimeline(addPrompt(session, prompt, "drive-message"))
+  })
+  const view = render(
+    <Surface cwd={root}>
+      <Composer session={session} onSubmit={submit} />
+    </Surface>
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  fireEvent.doubleClick(await screen.findByRole("treeitem", { name }))
+  fireEvent.click(within(view.container).getByRole("button", { name: "Send" }))
+  const uri = "file:///C:/YUP%20Drive/%E9%A1%B9%E7%9B%AE/report%20%231.txt"
+  await waitFor(() => expect(submit).toHaveBeenCalledExactlyOnceWith([{ type: "resource_link", name, uri }]))
+  expect(await screen.findByTitle(uri)).toHaveTextContent(name)
 })
 
 test("double-click both keeps a preview and references it in the registered conversation", async () => {

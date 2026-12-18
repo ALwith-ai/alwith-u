@@ -95,6 +95,7 @@ test("workspace references preserve the current draft, deduplicate files, and un
   act(() => {
     target?.add("/tmp/example.ts")
     target?.add("/tmp/example.ts")
+    target?.add("//?/C:/YUP Drive/report #1.xlsx")
   })
   expect(screen.getByRole("textbox")).toHaveValue("Review this file")
   expect(screen.getAllByText("example.ts")).toHaveLength(1)
@@ -102,6 +103,11 @@ test("workspace references preserve the current draft, deduplicate files, and un
   await waitFor(() =>
     expect(submit).toHaveBeenCalledWith([
       expect.objectContaining({ type: "resource_link", name: "example.ts" }),
+      expect.objectContaining({
+        type: "resource_link",
+        name: "report #1.xlsx",
+        uri: "file:///C:/YUP%20Drive/report%20%231.xlsx"
+      }),
       { type: "text", text: "Review this file" }
     ])
   )

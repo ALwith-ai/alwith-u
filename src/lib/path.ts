@@ -3,8 +3,8 @@ function normalizeSlashes(value: string): string {
 }
 
 /** File-tree paths use forward slashes, but Win32 extended paths require native separators. */
-export function codexWorkingDirectory(cwd: string): string {
-  return /^[/\\]{2}\?[/\\][A-Za-z]:[/\\]/.test(cwd) ? cwd.replaceAll("/", "\\") : cwd
+export function codexFilePath(path: string): string {
+  return /^[/\\]{2}\?[/\\][A-Za-z]:[/\\]/.test(path) ? path.replaceAll("/", "\\") : path
 }
 
 /**

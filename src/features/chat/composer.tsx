@@ -25,6 +25,7 @@ import { VoiceButton } from "@/features/voice/voice-button"
 import { useWorkspace } from "@/features/workspace/context"
 import { logBackgroundError } from "@/lib/background-errors"
 import { client, useApp } from "@/lib/client"
+import { codexFilePath } from "@/lib/path"
 import { providersPort } from "@/lib/providers"
 
 import { ImageModelSelect } from "./composer/image-model-select"
@@ -161,7 +162,7 @@ function WorkspaceFileReferences() {
         sessionId,
         add: (path) => {
           if (!attachmentsReady) throw new Error(t("chat.input.dropUnavailable"))
-          addMention(path)
+          addMention(codexFilePath(path))
           textareaRef.current?.focus()
         }
       }),

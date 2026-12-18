@@ -18,7 +18,7 @@ import { pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 import { logBackgroundError } from "./background-errors"
 import { hasForkTurn } from "./fork-turn"
 import { initialFileResults } from "./initial-file-results"
-import { codexWorkingDirectory } from "./path"
+import { codexFilePath } from "./path"
 import { type SessionActionOrigin, traceSessionAction } from "./session-action-trace"
 import { projectTurnRetry } from "./turn-retry"
 
@@ -59,13 +59,13 @@ export class DesktopCodexClient extends CodexClient {
   }
 
   override newSession(...[cwd, model, owner]: Parameters<CodexClient["newSession"]>): Promise<string> {
-    return super.newSession(cwd === undefined ? undefined : codexWorkingDirectory(cwd), model, owner)
+    return super.newSession(cwd === undefined ? undefined : codexFilePath(cwd), model, owner)
   }
 
   override createProjectChat(
     ...[projectId, cwd, options]: Parameters<CodexClient["createProjectChat"]>
   ): Promise<string> {
-    return super.createProjectChat(projectId, codexWorkingDirectory(cwd), options)
+    return super.createProjectChat(projectId, codexFilePath(cwd), options)
   }
 
   override prepareDraft(
@@ -73,7 +73,7 @@ export class DesktopCodexClient extends CodexClient {
   ): Promise<string> {
     return super.prepareDraft(
       owner,
-      cwd === undefined ? undefined : codexWorkingDirectory(cwd),
+      cwd === undefined ? undefined : codexFilePath(cwd),
       model,
       nativeDefault,
       inputMode,
@@ -128,7 +128,7 @@ export class DesktopCodexClient extends CodexClient {
   }
 
   protected override replay(id: string, cwd: string, options?: SessionRequestOptions): Promise<void> {
-    const directory = codexWorkingDirectory(cwd)
+    const directory = codexFilePath(cwd)
     const replay = this.enterpriseReplays.get(id) ?? { pending: 0 }
     replay.pending++
     this.enterpriseReplays.set(id, replay)
