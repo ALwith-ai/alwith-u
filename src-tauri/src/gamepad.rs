@@ -34,7 +34,8 @@ pub async fn gamepad_ai_prepare(window: tauri::WebviewWindow, agent_id: String) 
 
 /// The destroyed Gamepad window cannot stop its temporary agents itself.
 pub fn window_destroyed(app: &tauri::AppHandle, label: &str) {
-    if label != "gamepad" {
+    // On application exit Runtime stops every agent, including temporary Gamepad agents.
+    if label != "gamepad" || crate::window::is_closing(app) {
         return;
     }
     let app = app.clone();

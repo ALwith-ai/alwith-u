@@ -10,12 +10,13 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_specta::Event;
 
 const READY_TIMEOUT: Duration = Duration::from_secs(20);
-const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
+const REPLACEMENT_GRACE: Duration = Duration::from_secs(3);
+const EXIT_WATCHDOG_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct RuntimeState {
@@ -23,10 +24,12 @@ pub struct RuntimeState {
     pub mobile_actions: Mutex<crate::mobile::RuntimeActions>,
     pub admission: tokio::sync::Mutex<()>,
     client: Mutex<Option<RuntimeConnection>>,
+    closing_client: Mutex<Option<RuntimeConnection>>,
     starting: tokio::sync::Mutex<()>,
     initializations: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     closing: AtomicBool,
     shutdown_complete: AtomicBool,
+    exit_ready: AtomicBool,
     close_signal: tokio::sync::Notify,
 }
 
@@ -97,25 +100,49 @@ impl RuntimeState {
         true
     }
 
-    async fn shutdown(&self) {
+    async fn shutdown(&self, deadline: Instant) {
         let _starting = self.starting.lock().await;
-        let client = self.client.lock().unwrap().take();
-        if let Some(client) = client {
-            crate::diagnostics::runtime_lifecycle("shutdown_requested", Some(&client.identity));
-            client.client.close(SHUTDOWN_GRACE).await;
+        let connection = {
+            let mut active = self.client.lock().unwrap();
+            let mut closing = self.closing_client.lock().unwrap();
+            let connection = active.take();
+            *closing = connection.clone();
+            connection
+        };
+        if let Some(connection) = connection {
+            crate::diagnostics::runtime_lifecycle("shutdown_requested", Some(&connection.identity));
+            // The SDK accepts a relative grace period. Startup may have consumed part of it.
+            connection.client.close(deadline.saturating_duration_since(Instant::now())).await;
+            self.closing_client.lock().unwrap().take();
         }
         self.shutdown_complete.store(true, Ordering::Release);
         log::info!("Runtime shutdown complete");
         crate::diagnostics::runtime_lifecycle("shutdown_complete", None);
     }
 
-    /// Last-resort cleanup for a native termination that bypasses ExitRequested.
-    pub fn kill_on_exit(&self) {
-        if let Some(client) = self.client.lock().unwrap().take() {
+    /// Take each handle once, including an in-flight graceful close.
+    fn kill_remaining(&self, kill: impl Fn(&RuntimeClient)) {
+        let (active, closing) = {
+            let mut active = self.client.lock().unwrap();
+            let mut closing = self.closing_client.lock().unwrap();
+            (active.take(), closing.take())
+        };
+        for client in active.into_iter().chain(closing) {
+            kill(&client.client);
             crate::diagnostics::runtime_lifecycle("native_exit", Some(&client.identity));
             log::warn!("Native termination bypassed graceful Runtime shutdown");
-            client.client.kill();
         }
+    }
+
+    fn finish_exit(&self, graceful: bool, kill: impl Fn(&RuntimeClient), exit: impl FnOnce()) {
+        if !graceful {
+            log::error!("Application shutdown failed or timed out; forcing exit");
+            if !self.shutdown_complete.load(Ordering::Acquire) {
+                self.kill_remaining(kill);
+            }
+        }
+        self.exit_ready.store(true, Ordering::Release);
+        exit();
     }
 }
 
@@ -134,47 +161,148 @@ impl alwith_chat::RuntimeAccess for ChatRuntime {
 /// Blocking this thread can strand a Tokio worker waiting for a WebKit response.
 pub fn prevent_exit(app: &AppHandle, code: Option<i32>) -> bool {
     let state = app.state::<RuntimeState>();
-    if state.shutdown_complete.load(Ordering::Acquire) {
+    if state.exit_ready.load(Ordering::Acquire) {
         return false;
     }
     if state.begin_shutdown() {
+        let deadline = Instant::now() + EXIT_WATCHDOG_TIMEOUT;
+        let handle = app.clone();
+        let completion = exit_watchdog(deadline, move |graceful| {
+            let state = handle.state::<RuntimeState>();
+            state.finish_exit(graceful, RuntimeClient::kill, || handle.exit(code.unwrap_or(0)));
+        });
+        crate::drive::begin_shutdown(app);
+        let runtime = app.clone();
+        let drive = app.clone();
+        let modules = app.clone();
+        tauri::async_runtime::spawn(coordinate_shutdown(
+            async move { runtime.state::<RuntimeState>().shutdown(deadline).await },
+            async move { crate::drive::shutdown(&drive).await },
+            async move { shutdown_modules(&modules).await },
+            completion,
+        ));
+    }
+    true
+}
+
+/// Native termination can bypass ExitRequested. Never re-enter a stalled cleanup.
+pub fn native_exit(app: &AppHandle) {
+    let state = app.state::<RuntimeState>();
+    state.kill_remaining(RuntimeClient::kill);
+    if !state.is_closing() {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            // Module shutdown is ordered and awaited before the Runtime closes.
-            let computer = app.state::<alwith_computer::Computer>();
-            if let Err(error) = computer.shutdown().await {
-                log::error!("Computer shutdown failed: {error}");
-            }
-            if let Err(error) = computer.kill_on_exit() {
+        bounded_native_exit(EXIT_WATCHDOG_TIMEOUT, move || {
+            if let Err(error) = app.state::<alwith_computer::Computer>().kill_on_exit() {
                 log::error!("Computer driver kill failed: {error}");
             }
-            let modules = app.clone();
-            let stopped = tauri::async_runtime::spawn_blocking(move || {
-                if let Err(error) = alwith_voice::shutdown(&modules) {
-                    log::error!("Voice shutdown failed: {error}");
-                }
-                if let Err(error) = alwith_gamepad::shutdown(&modules) {
-                    log::error!("Gamepad shutdown failed: {error}");
-                }
-                if let Err(error) = alwith_device::shutdown_host(&modules) {
-                    log::error!("Device shutdown failed: {error}");
-                }
-            })
-            .await;
-            if let Err(error) = stopped {
-                log::error!("Module shutdown task failed: {error}");
+            crate::power::sync(&app, false);
+        });
+    }
+}
+
+fn bounded_native_exit(timeout: Duration, cleanup: impl FnOnce() + Send + 'static) {
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        cleanup();
+        let _ = done.send(());
+    });
+    if let Err(error) = wait.recv_timeout(timeout) {
+        log::warn!("Native exit cleanup did not complete: {error}");
+    }
+}
+
+/// Only this thread dispatches exit. It remains runnable if a native call blocks Tokio.
+/// Losing the sender (including a panicking cleanup task) also triggers the fallback.
+fn exit_watchdog(deadline: Instant, dispatch: impl FnOnce(bool) + Send + 'static) -> std::sync::mpsc::Sender<()> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let graceful = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_ok();
+        drop(rx);
+        dispatch(graceful);
+    });
+    tx
+}
+
+/// Runtime admission and Drive requests are already closed. Mobile cancels outstanding
+/// host requests on transport stop. Enterprise closes its local handle without logging out.
+/// Spawn independent tasks so a failing module cannot cancel the Runtime shutdown handshake.
+async fn coordinate_shutdown(
+    runtime: impl Future<Output = ()> + Send + 'static, drive: impl Future<Output = ()> + Send + 'static,
+    modules: impl Future<Output = ()> + Send + 'static, completion: std::sync::mpsc::Sender<()>,
+) {
+    let (runtime, drive, modules) = tokio::join!(
+        tokio::spawn(shutdown_stage("Runtime", runtime)),
+        tokio::spawn(shutdown_stage("Drive", drive)),
+        tokio::spawn(modules),
+    );
+    let mut completed = true;
+    for (name, result) in [("Runtime", runtime), ("Drive", drive), ("Application modules", modules)] {
+        if let Err(error) = result {
+            log::error!("{name} shutdown task failed: {error}");
+            completed = false;
+        }
+    }
+    if completed {
+        let _ = completion.send(());
+    }
+}
+
+async fn shutdown_stage(name: &str, stop: impl Future<Output = ()>) {
+    let started = Instant::now();
+    log::info!("Stopping {name} before exit");
+    stop.await;
+    log::info!("{name} shutdown completed in {:?}", started.elapsed());
+}
+
+async fn shutdown_modules(app: &AppHandle) {
+    tokio::join!(
+        blocking_stage("Computer", app, |app| {
+            // Gateway revocation enters synchronous native code before the first await.
+            let computer = app.state::<alwith_computer::Computer>();
+            if let Err(error) = tauri::async_runtime::block_on(computer.shutdown()) {
+                log::error!("Computer shutdown failed: {error}");
             }
+            computer.kill_on_exit()
+        }),
+        blocking_stage("Voice", app, alwith_voice::shutdown),
+        blocking_stage("Gamepad", app, alwith_gamepad::shutdown),
+        blocking_stage("Device", app, alwith_device::shutdown_host),
+        blocking_cleanup("Power", {
+            let app = app.clone();
+            move || crate::power::sync(&app, false)
+        }),
+        shutdown_stage("Mobile", async {
             if let Err(error) = app.mobile().shutdown().await {
                 log::error!("Mobile shutdown failed: {error}");
             }
-            if let Err(reason) = app.state::<crate::enterprise::Enterprise>().close().await {
-                log::error!("Enterprise shutdown failed: {reason}");
+        }),
+        shutdown_stage("Enterprise", async {
+            if let Err(error) = app.state::<crate::enterprise::Enterprise>().close().await {
+                log::error!("Enterprise shutdown failed: {error}");
             }
-            app.state::<RuntimeState>().shutdown().await;
-            app.exit(code.unwrap_or(0));
-        });
-    }
-    true
+        }),
+    );
+}
+
+async fn blocking_stage<E: std::fmt::Display>(
+    name: &'static str, app: &AppHandle, stop: impl FnOnce(&AppHandle) -> Result<(), E> + Send + 'static,
+) {
+    let app = app.clone();
+    blocking_cleanup(name, move || {
+        if let Err(error) = stop(&app) {
+            log::error!("{name} shutdown failed: {error}");
+        }
+    })
+    .await;
+}
+
+async fn blocking_cleanup(name: &str, cleanup: impl FnOnce() + Send + 'static) {
+    shutdown_stage(name, async {
+        if let Err(error) = tauri::async_runtime::spawn_blocking(cleanup).await {
+            log::error!("{name} shutdown task failed: {error}");
+        }
+    })
+    .await;
 }
 
 pub(crate) fn sidecar_path(name: &str) -> Result<PathBuf, String> {
@@ -298,7 +426,7 @@ pub async fn runtime_start(
     let stale = state.client.lock().unwrap().take();
     if let Some(stale) = stale {
         crate::diagnostics::runtime_lifecycle("replacing", Some(&stale.identity));
-        stale.client.close(SHUTDOWN_GRACE).await;
+        stale.client.close(REPLACEMENT_GRACE).await;
         crate::power::sync(&app, false);
     }
     let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
@@ -362,6 +490,9 @@ pub async fn runtime_start(
             }
             let mut lines = Vec::with_capacity(burst.len());
             for event in burst {
+                if state.is_closing() {
+                    break 'events;
+                }
                 match event {
                     ClientEvent::Closed { reason } => {
                         mobile_actions.lock().unwrap().close(&app);
@@ -525,6 +656,9 @@ pub async fn runtime_send(
                 ));
         diagnostic.stage("admission");
         let _admission = if lifecycle { Some(state.admission.lock().await) } else { None };
+        if state.is_closing() {
+            return Err("Application is closing".into());
+        }
         let temporary_gamepad = match gamepad_admission_target(window.label(), &request) {
             Some(agent_id) => {
                 client.agents().await.map_err(request_error)?.iter().any(|agent| agent["agentId"] == agent_id)
@@ -565,6 +699,9 @@ pub async fn runtime_send(
             crate::enterprise::admit(window.app_handle(), &request.method, request.params.as_ref())?;
         let initialized_agent = initialization_agent(&request).map(str::to_owned);
         let original = request.params.clone();
+        if state.is_closing() {
+            return Err("Application is closing".into());
+        }
         diagnostic.stage("dispatch");
         let mut outcome = client.request(&request.method, request.params).await;
         diagnostic.finish(&outcome);

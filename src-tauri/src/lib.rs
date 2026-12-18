@@ -616,10 +616,7 @@ pub fn run() {
         }
         tauri::RunEvent::ExitRequested { api, code, .. } => {
             let closing = window::is_closing(app);
-            if (!closing && workspace::prevent_exit(app))
-                || drive::prevent_exit(app, code)
-                || runtime::prevent_exit(app, code)
-            {
+            if (!closing && workspace::prevent_exit(app)) || runtime::prevent_exit(app, code) {
                 api.prevent_exit();
             } else {
                 #[cfg(target_os = "macos")]
@@ -628,14 +625,7 @@ pub fn run() {
                 }
             }
         }
-        tauri::RunEvent::Exit => {
-            // Last resort when native termination bypassed the ordered shutdown in ExitRequested.
-            if let Err(error) = app.state::<alwith_computer::Computer>().kill_on_exit() {
-                log::error!("Computer driver kill failed: {error}");
-            }
-            power::sync(app, false);
-            app.state::<runtime::RuntimeState>().kill_on_exit();
-        }
+        tauri::RunEvent::Exit => runtime::native_exit(app),
         _ => {}
     });
 }

@@ -163,7 +163,7 @@ fn shutdown_keeps_the_executor_available_until_the_peer_closes() {
             peer_writer.shutdown().await.unwrap();
         };
         tokio::time::timeout(Duration::from_secs(1), async {
-            tokio::join!(state.shutdown(), peer);
+            tokio::join!(state.shutdown(Instant::now() + Duration::from_secs(1)), peer);
         })
         .await
         .expect("shutdown must let the peer progress");
@@ -198,7 +198,7 @@ fn shutdown_cancels_startup_and_waits_for_its_lock() {
         notified.as_mut().enable();
         assert!(state.begin_shutdown());
         tokio::time::timeout(Duration::from_secs(1), notified).await.expect("startup must be notified");
-        let shutdown = state.shutdown();
+        let shutdown = state.shutdown(Instant::now() + Duration::from_secs(1));
         tokio::pin!(shutdown);
         assert!(tokio::time::timeout(Duration::from_millis(10), &mut shutdown).await.is_err());
         assert!(!state.shutdown_complete.load(Ordering::Acquire));
@@ -216,11 +216,199 @@ fn an_unresponsive_peer_cannot_prevent_shutdown_completion() {
         let (_peer_reader, writer) = tokio::io::duplex(1024);
         *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::new(RuntimeClient::over(reader, writer))));
         assert!(state.begin_shutdown());
-        tokio::time::timeout(SHUTDOWN_GRACE + Duration::from_secs(1), state.shutdown())
+        tokio::time::timeout(Duration::from_secs(1), state.shutdown(Instant::now() + Duration::from_millis(30)))
             .await
             .expect("an unresponsive peer must be bounded by the grace period");
         assert!(state.shutdown_complete.load(Ordering::Acquire));
         assert!(state.client.lock().unwrap().is_none());
+    });
+}
+
+#[test]
+fn runtime_sends_shutdown_while_drive_and_the_driver_are_still_blocked() {
+    tauri::async_runtime::block_on(async {
+        let state = RuntimeState::default();
+        let (reader, mut peer_writer) = tokio::io::duplex(1024);
+        let (peer_reader, writer) = tokio::io::duplex(1024);
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(Arc::new(RuntimeClient::over(reader, writer))));
+        assert!(state.begin_shutdown());
+        let (release_drive, drive) = tokio::sync::oneshot::channel();
+        let (release_driver, driver) = std::sync::mpsc::channel();
+        let (started, driver_started) = tokio::sync::oneshot::channel();
+        let (finished, runtime_finished) = tokio::sync::oneshot::channel();
+        let (exit, mut exits) = tokio::sync::mpsc::unbounded_channel();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let completion = exit_watchdog(deadline, move |graceful| exit.send(graceful).unwrap());
+        let coordinator = tokio::spawn(coordinate_shutdown(
+            async move {
+                state.shutdown(deadline).await;
+                finished.send(()).unwrap();
+            },
+            async move { drive.await.unwrap() },
+            blocking_cleanup("Computer driver", move || {
+                started.send(()).unwrap();
+                let _ = driver.recv_timeout(Duration::from_secs(5));
+            }),
+            completion,
+        ));
+        tokio::time::timeout(Duration::from_secs(1), async {
+            driver_started.await.unwrap();
+            let mut lines = BufReader::new(peer_reader).lines();
+            let request: Value = serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap();
+            assert_eq!(request["method"], "shutdown");
+            peer_writer.shutdown().await.unwrap();
+            runtime_finished.await.unwrap();
+        })
+        .await
+        .expect("neither Drive nor the driver may delay Runtime shutdown");
+        assert!(!coordinator.is_finished());
+        assert!(exits.try_recv().is_err());
+        release_drive.send(()).unwrap();
+        release_driver.send(()).unwrap();
+        coordinator.await.unwrap();
+        assert_eq!(exits.recv().await, Some(true));
+        assert_eq!(exits.recv().await, None);
+    });
+}
+
+#[test]
+fn shutdown_starts_every_branch_before_waiting_for_any_one_of_them() {
+    tauri::async_runtime::block_on(async {
+        let barrier = Arc::new(tokio::sync::Barrier::new(3));
+        let branch = || {
+            let barrier = barrier.clone();
+            async move {
+                barrier.wait().await;
+            }
+        };
+        let (done, result) = std::sync::mpsc::channel();
+        tokio::time::timeout(Duration::from_secs(1), coordinate_shutdown(branch(), branch(), branch(), done))
+            .await
+            .expect("a serialized branch cannot pass the barrier");
+        result.try_recv().unwrap();
+    });
+}
+
+#[test]
+fn native_exit_does_not_wait_indefinitely_for_the_driver() {
+    let (release, blocked) = std::sync::mpsc::channel();
+    bounded_native_exit(Duration::from_millis(20), move || {
+        let _ = blocked.recv_timeout(Duration::from_secs(2));
+    });
+    release.send(()).expect("the event loop must return while the driver is still blocked");
+}
+
+#[test]
+fn stalled_module_uses_the_global_deadline_without_killing_an_already_closed_runtime() {
+    tauri::async_runtime::block_on(async {
+        let state = Arc::new(RuntimeState::default());
+        assert!(state.begin_shutdown());
+        let (release, stalled) = tokio::sync::oneshot::channel();
+        let (exit, mut exits) = tokio::sync::mpsc::unbounded_channel();
+        let (finished, runtime_done) = tokio::sync::oneshot::channel();
+        let deadline = Instant::now() + Duration::from_millis(150);
+        let fallback = state.clone();
+        let completion = exit_watchdog(deadline, move |graceful| {
+            assert!(!graceful);
+            fallback.finish_exit(graceful, |_| panic!("Runtime was already closed"), || exit.send(()).unwrap());
+        });
+        let coordinator = tokio::spawn(coordinate_shutdown(
+            async move {
+                state.shutdown(deadline).await;
+                finished.send(()).unwrap();
+            },
+            async {},
+            async move { stalled.await.unwrap() },
+            completion,
+        ));
+        runtime_done.await.unwrap();
+        assert!(exits.try_recv().is_err());
+        assert_eq!(tokio::time::timeout(Duration::from_secs(1), exits.recv()).await.unwrap(), Some(()));
+        release.send(()).unwrap();
+        coordinator.await.unwrap();
+        assert_eq!(exits.recv().await, None);
+    });
+}
+
+#[test]
+fn a_panicking_drive_does_not_cancel_runtime_cleanup() {
+    tauri::async_runtime::block_on(async {
+        let (done, result) = std::sync::mpsc::channel();
+        let (finished, runtime_done) = tokio::sync::oneshot::channel();
+        coordinate_shutdown(
+            async move {
+                tokio::task::yield_now().await;
+                finished.send(()).unwrap();
+            },
+            async { panic!("drive failed") },
+            async {},
+            done,
+        )
+        .await;
+        runtime_done.await.unwrap();
+        assert!(result.recv().is_err(), "a failed shutdown must trigger the fallback");
+    });
+}
+
+#[test]
+fn watchdog_dispatches_once_even_when_completion_arrives_at_the_deadline() {
+    for delay in [0, 10, 30] {
+        let (exit, exits) = std::sync::mpsc::channel();
+        let deadline = Instant::now() + Duration::from_millis(10);
+        let completion = exit_watchdog(deadline, move |graceful| exit.send(graceful).unwrap());
+        std::thread::sleep(Duration::from_millis(delay));
+        let _ = completion.send(());
+        exits.recv_timeout(Duration::from_secs(1)).unwrap();
+        assert!(exits.recv().is_err());
+    }
+}
+
+#[test]
+fn watchdog_does_not_wait_for_a_stuck_executor() {
+    let (exit, exits) = std::sync::mpsc::channel();
+    let completion = exit_watchdog(Instant::now() + Duration::from_millis(10), move |graceful| {
+        exit.send(graceful).unwrap();
+    });
+    assert!(!exits.recv_timeout(Duration::from_secs(1)).unwrap());
+    assert!(completion.send(()).is_err());
+    assert!(exits.recv().is_err());
+}
+
+#[test]
+fn runtime_timeout_invokes_kill_once_for_the_closing_connection_before_exit() {
+    tauri::async_runtime::block_on(async {
+        let state = Arc::new(RuntimeState::default());
+        let (reader, _peer_writer) = tokio::io::duplex(1024);
+        let (_peer_reader, writer) = tokio::io::duplex(1024);
+        let client = Arc::new(RuntimeClient::over(reader, writer));
+        *state.client.lock().unwrap() = Some(RuntimeConnection::new(client.clone()));
+        assert!(state.begin_shutdown());
+        let (exit, exits) = std::sync::mpsc::channel();
+        // Stop polling after close has taken the client, simulating a stalled executor.
+        let mut shutdown = Box::pin(state.shutdown(Instant::now() + Duration::from_secs(1)));
+        assert!(std::future::poll_fn(|cx| std::task::Poll::Ready(shutdown.as_mut().poll(cx))).await.is_pending());
+        assert!(state.closing_client.lock().unwrap().is_some());
+        let fallback = state.clone();
+        let completion = exit_watchdog(Instant::now() + Duration::from_millis(20), move |graceful| {
+            assert!(!graceful);
+            fallback.finish_exit(
+                graceful,
+                |target| {
+                    assert!(std::ptr::eq(target, client.as_ref()));
+                    exit.send("kill").unwrap();
+                },
+                || {
+                    assert!(fallback.exit_ready.load(Ordering::Acquire));
+                    exit.send("exit").unwrap();
+                },
+            );
+        });
+        assert_eq!(exits.recv_timeout(Duration::from_secs(1)).unwrap(), "kill");
+        assert_eq!(exits.recv_timeout(Duration::from_secs(1)).unwrap(), "exit");
+        assert!(exits.recv().is_err());
+        assert!(completion.send(()).is_err());
+        state.kill_remaining(|_| panic!("duplicate kill"));
+        assert!(state.current().is_err());
     });
 }
 

@@ -95,30 +95,18 @@ fn diagnostic_status(status: &alwith_drive::types::StatusSnapshot) -> Value {
     })
 }
 
-/// Runs after the dirty-buffer confirmation: hide the windows, drain and stop Drive, then exit.
-pub fn prevent_exit(app: &tauri::AppHandle, code: Option<i32>) -> bool {
-    let drive = app.state::<Drive>();
-    if drive.is_stopped() {
-        return false;
-    }
-    if drive.begin_shutdown() {
-        // On macOS, set_enabled(false) creates an animated sheet; hiding keeps cleanup invisible
-        // without destroying the webviews needed to drain outstanding IPC replies.
-        for window in app.webview_windows().into_values() {
-            if let Err(error) = window.hide() {
-                log::error!("Cannot hide window {} during shutdown: {error}", window.label());
-            }
+/// Keep webviews alive to drain IPC, but hide them without a macOS modal sheet.
+pub fn begin_shutdown(app: &tauri::AppHandle) {
+    app.state::<Drive>().begin_shutdown();
+    for window in app.webview_windows().into_values() {
+        if let Err(error) = window.hide() {
+            log::error!("Cannot hide window {} during shutdown: {error}", window.label());
         }
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let started = std::time::Instant::now();
-            log::info!("Stopping Drive before application exit");
-            if let Err(error) = app.state::<Drive>().shutdown().await {
-                log::error!("Drive shutdown failed: {error}");
-            }
-            log::info!("Drive shutdown completed in {:?}", started.elapsed());
-            app.exit(code.unwrap_or(0));
-        });
     }
-    true
+}
+
+pub async fn shutdown(app: &tauri::AppHandle) {
+    if let Err(error) = app.state::<Drive>().shutdown().await {
+        log::error!("Drive shutdown failed: {error}");
+    }
 }
