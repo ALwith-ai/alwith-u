@@ -139,6 +139,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@nyssance/tauri-runtime-cef@160.0.3": "patches/@nyssance%2Ftauri-runtime-cef@160.0.3.patch",
+  },
   "overrides": {
     "effect": "^4.0.6",
     "jsdom": "31.0.1",

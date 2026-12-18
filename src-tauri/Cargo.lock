@@ -6579,6 +6579,7 @@ dependencies = [
  "tauri-utils",
  "url",
  "windows 0.62.2",
+ "windows-core 0.62.2",
  "winit",
  "winit-gtk4",
  "x11-dl",
