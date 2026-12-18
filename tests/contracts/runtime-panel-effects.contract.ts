@@ -5,6 +5,12 @@ import { beforeAll, describe, test, vi } from "vitest"
 
 import { ipc, rpc, ui, waitFor } from "./lib/app"
 
+test.runIf(process.platform === "win32")("the transparent main sidebar has a native backdrop", async () => {
+  assert.match(String(await ui("location.pathname")), /native-shell-test\.html$/)
+  const shell = (await ipc("plugin:alwith-desktop-shell|status")) as { backdrop: string }
+  assert.equal(shell.backdrop, "native")
+})
+
 test.runIf(process.platform === "win32")("Acrylic pins only the chat window dark until cleared", async () => {
   assert.match(String(await ui("location.pathname")), /native-shell-test\.html$/)
   const theme = (label: string) => ipc("plugin:window|theme", { label })
