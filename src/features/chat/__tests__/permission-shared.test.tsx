@@ -2,11 +2,10 @@ import { ReadableStream, TransformStream, WritableStream } from "node:stream/web
 
 import { CodexClient, type PendingAction } from "@alwith/module-chat/client"
 import { PermissionModeMenu } from "@alwith/module-chat/conversation"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
 import { ThemeProvider } from "@/components/theme-provider"
 import { client as applicationClient } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
@@ -30,7 +29,11 @@ afterEach(async () => {
   })
 })
 
-test("full access marks the current permission trigger as destructive", () => {
+test.each([
+  ["en", "Full access", "Use with caution: Edits outside this workspace and internet access require no approval"],
+  ["zh-CN", "完全访问", "谨慎使用：无需批准即可编辑工作区之外的文件和访问互联网"]
+])("full access shows a destructive trigger and warning in %s", async (language, name, warning) => {
+  await initI18n(language)
   const view = render(
     <ChatTimelineHost>
       <PermissionModeMenu
@@ -50,7 +53,11 @@ test("full access marks the current permission trigger as destructive", () => {
     </ChatTimelineHost>
   )
   mounted.push(view)
-  expect(view.getByRole("button", { name: /Full access/ })).toHaveAttribute("data-permission-warning")
+  const trigger = view.getByRole("button", { name: new RegExp(name) })
+  expect(trigger).toHaveAttribute("data-permission-warning")
+  fireEvent.click(trigger)
+  expect(await view.findByText(warning)).toBeVisible()
+  await initI18n("en")
 })
 
 test.each(["Implement this plan?", "Review the implementation plan"])(

@@ -425,7 +425,7 @@
       },
       "fullAccess": {
         "name": "完全访问",
-        "description": "谨慎使用：Codex 无需批准即可编辑工作区之外的文件和访问互联网"
+        "description": "谨慎使用：无需批准即可编辑工作区之外的文件和访问互联网"
       },
       "heading": "应如何批准 ALwith U 操作?"
     }

@@ -425,7 +425,7 @@
       },
       "fullAccess": {
         "name": "Full access",
-        "description": "Use with caution: Codex can edit files outside this workspace and access the internet without approval"
+        "description": "Use with caution: Edits outside this workspace and internet access require no approval"
       },
       "heading": "How should ALwith U actions be approved?"
     }
