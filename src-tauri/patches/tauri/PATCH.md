@@ -1,3 +1,14 @@
+# macOS coordinated relaunch
+
+The asynchronous restart request can be deferred by the host. Only an accepted
+restart arms the relaunch, so a cancelled save prompt cannot turn a later quit
+into a restart. The synchronous restart API retains its non-cancellable behavior.
+
+For an application bundle, a detached helper waits for the original PID to exit
+before opening the cached installation path through LaunchServices. Opening a
+second instance while the pinned Dock tile is still in use leaves two icons.
+Keep the wait and normal launch together when rebasing this patch.
+
 # macOS mixed-scale window moves
 
 Two displays can cover the same physical desktop point when their backing

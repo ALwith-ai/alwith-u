@@ -79,7 +79,7 @@ pub const RESTART_EXIT_CODE: i32 = i32::MAX;
 #[derive(Debug, Clone)]
 pub struct ExitRequestApi {
   tx: Sender<ExitRequestedEventAction>,
-  code: Option<i32>,
+  preventable: bool,
 }
 
 impl ExitRequestApi {
@@ -87,7 +87,7 @@ impl ExitRequestApi {
   ///
   /// **Note:** This is ignored when using [`AppHandle#method.restart`].
   pub fn prevent_exit(&self) {
-    if self.code != Some(RESTART_EXIT_CODE) {
+    if self.preventable {
       self.tx.send(ExitRequestedEventAction::Prevent).unwrap();
     }
   }
@@ -699,6 +699,7 @@ impl<R: Runtime> AppHandle<R> {
   }
 
   /// Restarts the app by triggering [`RunEvent::ExitRequested`] with code [`RESTART_EXIT_CODE`] and [`RunEvent::Exit`].
+  #[cfg(not(target_os = "macos"))]
   pub fn request_restart(&self) {
     self
       .manager
@@ -708,6 +709,14 @@ impl<R: Runtime> AppHandle<R> {
     if self.runtime_handle.request_exit(RESTART_EXIT_CODE).is_err() {
       self.cleanup_before_exit();
       crate::process::restart(&self.env());
+    }
+  }
+
+  /// Allow the host to defer an asynchronous restart until its shutdown has drained.
+  #[cfg(target_os = "macos")]
+  pub fn request_restart(&self) {
+    if let Err(error) = self.runtime_handle.request_exit(RESTART_EXIT_CODE) {
+      log::error!("failed to request restart: {error}");
     }
   }
 
@@ -1529,6 +1538,26 @@ impl<R: Runtime> App<R> {
         self.cleanup_before_exit();
         if let Some(restart) = self.manager.restart_on_exit.get() {
           restart(&self.env());
+        }
+      }
+      // A synchronous restart is already armed and cannot be cancelled. For a
+      // request_restart, arm only the accepted event, never a later ordinary quit.
+      #[cfg(target_os = "macos")]
+      RuntimeRunEvent::ExitRequested { code: Some(RESTART_EXIT_CODE), tx }
+        if self.manager.restart_on_exit.get().is_none() =>
+      {
+        if crate::process::macos_relaunch::accepted(tx, |tx| {
+          let event = on_event_loop_event(
+            self.handle(),
+            RuntimeRunEvent::ExitRequested {
+              code: Some(RESTART_EXIT_CODE),
+              tx,
+            },
+            self.manager(),
+          );
+          callback(self.handle(), event);
+        }) {
+          self.manager.restart_on_exit.get_or_init(|| crate::process::restart);
         }
       }
       // On Android, exiting the process while the activity is still on screen skips the close transition
@@ -2995,7 +3024,11 @@ fn on_event_loop_event<R: Runtime>(
     RuntimeRunEvent::Exit => RunEvent::Exit,
     RuntimeRunEvent::ExitRequested { code, tx } => RunEvent::ExitRequested {
       code,
-      api: ExitRequestApi { tx, code },
+      api: ExitRequestApi {
+        tx,
+        preventable: code != Some(RESTART_EXIT_CODE)
+          || (cfg!(target_os = "macos") && manager.restart_on_exit.get().is_none()),
+      },
     },
     RuntimeRunEvent::WindowEvent { label, event } => RunEvent::WindowEvent {
       label,

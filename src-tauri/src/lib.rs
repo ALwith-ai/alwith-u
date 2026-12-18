@@ -616,7 +616,7 @@ pub fn run() {
         }
         tauri::RunEvent::ExitRequested { api, code, .. } => {
             let closing = window::is_closing(app);
-            if (!closing && workspace::prevent_exit(app)) || runtime::prevent_exit(app, code) {
+            if (!closing && workspace::prevent_exit(app, code)) || runtime::prevent_exit(app, code) {
                 api.prevent_exit();
             } else {
                 #[cfg(target_os = "macos")]

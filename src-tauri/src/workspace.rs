@@ -72,10 +72,14 @@ pub fn workspace_dirty(window: tauri::WebviewWindow, dirty: bool) -> Result<(), 
     DIRTY.store(dirty, std::sync::atomic::Ordering::Release);
     Ok(())
 }
-pub fn prevent_exit(app: &tauri::AppHandle) -> bool {
+// Keep the intent only for the pending save confirmation. A new quit replaces it.
+static RESTART_AFTER_SAVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn prevent_exit(app: &tauri::AppHandle, code: Option<i32>) -> bool {
     if !DIRTY.load(std::sync::atomic::Ordering::Acquire) {
         return false;
     }
+    RESTART_AFTER_SAVE.store(code == Some(tauri::RESTART_EXIT_CODE), std::sync::atomic::Ordering::Release);
     // Quit is also available while main is hidden; make its save confirmation reachable.
     if let Err(error) = crate::window::show_main_window(app.clone()) {
         log::error!("Cannot show workspace shutdown confirmation: {error}");
@@ -90,7 +94,11 @@ pub fn workspace_exit(window: tauri::WebviewWindow) -> Result<(), String> {
     use tauri::Manager;
     main_window(&window)?;
     DIRTY.store(false, std::sync::atomic::Ordering::Release);
-    window.app_handle().exit(0);
+    if RESTART_AFTER_SAVE.swap(false, std::sync::atomic::Ordering::AcqRel) {
+        window.app_handle().request_restart();
+    } else {
+        window.app_handle().exit(0);
+    }
     Ok(())
 }
 

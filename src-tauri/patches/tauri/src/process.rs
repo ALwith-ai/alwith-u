@@ -75,10 +75,14 @@ pub fn restart(env: &Env) -> ! {
   use std::process::{Command, exit};
 
   if let Ok(path) = current_binary(env) {
-    // on macOS on updates the binary name might have changed
-    // so we'll read the Contents/Info.plist file to determine the binary path
     #[cfg(target_os = "macos")]
-    restart_macos_app(&path, env);
+    if let Some(mut helper) = macos_relaunch::command(&path, &env.args_os) {
+      // A bundled app must never fall through to a concurrent direct launch.
+      if let Err(error) = helper.spawn() {
+        log::error!("failed to start the macOS relaunch helper: {error}");
+      }
+      exit(0);
+    }
 
     if let Err(e) = Command::new(path).args(env.args_os.iter().skip(1)).spawn() {
       log::error!("failed to restart app: {e}");
@@ -89,70 +93,5 @@ pub fn restart(env: &Env) -> ! {
 }
 
 #[cfg(target_os = "macos")]
-fn restart_macos_app(current_binary: &std::path::Path, env: &Env) {
-  use std::process::{Command, exit};
-
-  if let Some(macos_directory) = current_binary.parent() {
-    if macos_directory.components().next_back()
-      != Some(std::path::Component::Normal(std::ffi::OsStr::new("MacOS")))
-    {
-      return;
-    }
-
-    if let Some(contents_directory) = macos_directory.parent() {
-      if contents_directory.components().next_back()
-        != Some(std::path::Component::Normal(std::ffi::OsStr::new(
-          "Contents",
-        )))
-      {
-        return;
-      }
-
-      // relaunch through LaunchServices so launchd owns the new process (own session and
-      // process group, stdio on /dev/null) instead of inheriting our stdio,
-      // which aborts the new instance on its first print once the reader of our stdout is gone
-      if let Some(bundle_root) = contents_directory.parent() {
-        match Command::new("/usr/bin/open")
-          .arg("-n")
-          .arg("-g")
-          .arg(bundle_root)
-          .arg("--args")
-          .args(env.args_os.iter().skip(1))
-          .stdin(std::process::Stdio::null())
-          .output()
-        {
-          Ok(output) if output.status.success() => exit(0),
-          Ok(output) => log::error!(
-            "failed to restart app with LaunchServices ({}): {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-          ),
-          Err(e) => log::error!("failed to restart app with LaunchServices: {e}"),
-        }
-      }
-
-      if let Ok(info_plist) =
-        plist::from_file::<_, plist::Dictionary>(contents_directory.join("Info.plist"))
-        && let Some(binary_name) = info_plist
-          .get("CFBundleExecutable")
-          .and_then(|v| v.as_string())
-      {
-        use std::os::unix::process::CommandExt;
-
-        // same reasoning as above: do not share our stdio or process group with the new instance
-        if let Err(e) = Command::new(macos_directory.join(binary_name))
-          .args(env.args_os.iter().skip(1))
-          .stdin(std::process::Stdio::null())
-          .stdout(std::process::Stdio::null())
-          .stderr(std::process::Stdio::null())
-          .process_group(0)
-          .spawn()
-        {
-          log::error!("failed to restart app: {e}");
-        }
-
-        exit(0);
-      }
-    }
-  }
-}
+#[path = "macos_relaunch.rs"]
+pub(crate) mod macos_relaunch;

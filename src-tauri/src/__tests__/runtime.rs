@@ -443,3 +443,46 @@ fn auxiliary_agent_exit_preserves_main_provider_catalog() {
     assert!(!resets_provider_catalog(&alwith_api::RuntimeEvent::Exit { agent_id: "gamepad-config-test".into() }));
     assert!(resets_provider_catalog(&alwith_api::RuntimeEvent::Exit { agent_id: "codex".into() }));
 }
+
+#[cfg(target_os = "macos")]
+#[path = "../../patches/tauri/src/macos_relaunch.rs"]
+mod macos_relaunch;
+
+#[cfg(target_os = "macos")]
+#[test]
+fn update_restart_is_deferred_until_the_coordinator_reissues_it() {
+    use std::sync::mpsc;
+    let state = RuntimeState::default();
+    let attempt = || {
+        let (native, decision) = mpsc::channel();
+        let accepted = macos_relaunch::accepted(native, |tx| {
+            if !state.exit_ready.load(Ordering::Acquire) {
+                tx.send("prevent").unwrap();
+            }
+        });
+        (accepted, decision.try_recv().ok())
+    };
+    assert!(state.begin_shutdown());
+    assert_eq!(attempt(), (false, Some("prevent")));
+    assert!(!state.begin_shutdown());
+    assert_eq!(attempt(), (false, Some("prevent")));
+    state.finish_exit(true, |_| panic!("unexpected kill"), || assert_eq!(attempt(), (true, None)));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn bundled_restart_waits_for_the_old_pid_and_preserves_literal_arguments() {
+    use std::ffi::{OsStr, OsString};
+    let executable = Path::new("/Applications/ALwith U.app/Contents/MacOS/alwith-u");
+    let args = [OsString::from("alwith-u"), "--path".into(), "a b;$HOME".into()];
+    let command = macos_relaunch::command(executable, &args).unwrap();
+    assert_eq!(command.get_program(), "/bin/sh");
+    let argv: Vec<_> = command.get_args().collect();
+    let script = argv[1].to_str().unwrap();
+    assert!(script.starts_with(r#"while kill -0 "$1""#));
+    assert!(script.ends_with(r#"exec /usr/bin/open -g "$@""#));
+    assert!(!script.contains(" -n"));
+    assert_eq!(argv[3], OsStr::new(&std::process::id().to_string()));
+    assert_eq!(argv[4..], ["/Applications/ALwith U.app", "--args", "--path", "a b;$HOME"]);
+    assert!(macos_relaunch::command(Path::new("/tmp/debug/alwith-u"), &args).is_none());
+}
