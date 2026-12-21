@@ -84,12 +84,15 @@ test("the module's section runs on U's port and settings bridge, with account mo
   expect(account.topUp).toHaveBeenCalledTimes(1)
 
   // Removing a saved key asks first; the confirmed removal goes to the port and is announced.
-  port.save.mockResolvedValue(snapshot(4, false))
+  const removal = Promise.withResolvers<ProviderSnapshot>()
+  port.save.mockReturnValueOnce(removal.promise)
   fireEvent.click(row.getByRole("button", { name: "Remove" }))
   expect(port.save).not.toHaveBeenCalled()
   const confirmation = within(view.getByRole("alertdialog"))
   await act(() => Promise.try(() => fireEvent.click(confirmation.getByRole("button", { name: "Remove" }))))
   expect(port.save).toHaveBeenCalledExactlyOnceWith(3, "deepseek", null)
+  await waitFor(() => expect(view.queryByRole("alertdialog")).not.toBeInTheDocument())
+  await act(() => Promise.try(() => removal.resolve(snapshot(4, false))))
   expect(toast.success).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("DeepSeek"))
 })
 
