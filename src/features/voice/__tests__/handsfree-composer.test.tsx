@@ -1,12 +1,14 @@
+import { mock } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
+import { fakeProjectContext } from "@alwith/module-chat/testing"
 import type { VoiceEvent } from "@alwith/module-voice"
 import * as core from "@tauri-apps/api/core"
 import { act, fireEvent, render as renderView, screen, waitFor } from "@testing-library/react"
 import { type ReactElement, StrictMode, useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { fakeProjectContext } from "@alwith/module-chat/testing"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Composer } from "@/features/chat/__tests__/timeline-host"
 import { DraftChat } from "@/features/chat/draft-chat"
@@ -20,7 +22,8 @@ const fake = vi.hoisted(() => ({
   recordings: [] as { id: string; receive: (event: VoiceEvent) => void }[],
   error: vi.fn()
 }))
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
 vi.mock("@alwith/module-voice/tauri", () => ({
   createTauriTransport: () => ({
     start: (options: { recordingId: string }, receive: (event: VoiceEvent) => void) => {

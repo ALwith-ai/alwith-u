@@ -115,7 +115,7 @@ Catalog: **369 page/component examples + 144 workflow diagrams = 513 sidebar sto
 - `bun .storybook/verify-player.mjs` (manual, against a running Storybook): action labels, 1100px page sizing, a single horizontal row, separate labels, blank-canvas and image dragging, inactive page clicks, a zoom-only toolbar, an unchanged source viewport, stable initial scroll position, source checkpoints, menu/dialog isolation, failure recovery, long flows, narrow viewports, and dark theme. This is a targeted check; it does not run the complete 144-flow batch.
 - `bun run storybook:build`: standalone static export in ignored `storybook-static/`.
 - `bun run typecheck`, `bun run knip`, `bun run build`: application gates.
-- `bun x --no-install vitest run`: source frontend and engine tests.
+- `bun run test`: source frontend and engine tests.
 
 The source archive delete button also reports 4:1 text contrast against the required 4.5:1; its layout story retains the archive page's explicit accessibility TODO.
 

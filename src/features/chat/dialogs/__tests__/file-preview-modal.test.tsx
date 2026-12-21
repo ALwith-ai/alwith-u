@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import * as core from "@tauri-apps/api/core"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
@@ -7,8 +9,10 @@ import { initI18n } from "@/lib/i18n"
 
 import { FilePreviewModal, openFilePreview } from "../file-preview-modal"
 
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
+const actualPluginOpener = await vi.importActual<object>("@tauri-apps/plugin-opener")
+await mock.module("@tauri-apps/plugin-opener", () => ({ ...actualPluginOpener }))
 
 await initI18n("en")
 afterEach(() => vi.restoreAllMocks())

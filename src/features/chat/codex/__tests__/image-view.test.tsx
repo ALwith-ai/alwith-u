@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import type { ToolItem } from "@alwith/module-chat/client"
 import * as core from "@tauri-apps/api/core"
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react"
@@ -8,7 +10,8 @@ import { initI18n } from "@/lib/i18n"
 import { renderTimeline, runningSession } from "../../__tests__/timeline-host"
 import { ImageLightbox } from "../../dialogs/image-lightbox"
 
-vi.mock("@tauri-apps/api/core", async (original) => ({ ...(await original<object>()) }))
+const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
 await initI18n("en")
 afterEach(() => {
   cleanup()
@@ -47,7 +50,11 @@ test("native image views replace file cards, load outside cwd on demand, and nav
   fireEvent.click(view.getByRole("button", { name: "Viewed 2 images" }))
   await waitFor(() => expect(view.getAllByRole("img")).toHaveLength(2))
   expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|preview_file", { path: "/tmp/one.png" }, undefined)
-  expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|preview_file", { path: "/work/my project/two%20#.png" }, undefined)
+  expect(invoke).toHaveBeenCalledWith(
+    "plugin:alwith-chat|preview_file",
+    { path: "/work/my project/two%20#.png" },
+    undefined
+  )
   fireEvent.click(view.getByRole("button", { name: "one.png" }))
   const dialog = await view.findByRole("dialog")
   expect(within(dialog).getByRole("img").getAttribute("alt")).toBe("one.png")

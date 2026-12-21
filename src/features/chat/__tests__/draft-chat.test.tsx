@@ -1,3 +1,4 @@
+import { mock } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
 import { type ClientOptions, CodexClient, createSession } from "@alwith/module-chat/client"
@@ -33,7 +34,8 @@ import * as inputModeConfig from "../composer/input-mode-config"
 import { DRAFT_SESSION_ID, DraftChat } from "../draft-chat"
 import { Composer } from "./timeline-host"
 
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
 vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
 
 // ACP uses native Web Streams; jsdom supplies only the browser surface.

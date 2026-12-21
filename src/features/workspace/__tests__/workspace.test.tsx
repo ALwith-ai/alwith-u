@@ -1,3 +1,4 @@
+import { mock } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
 import { addPrompt, CodexClient, createSession } from "@alwith/module-chat/client"
@@ -35,7 +36,8 @@ import { FileWorkspace } from "../file-workspace"
 import { PreviewPaneContext } from "../preview-pane-context"
 
 vi.mock("@/features/guide/guide-window", () => ({ openGuideWindow: vi.fn() }))
-vi.mock("@tauri-apps/plugin-opener", async (original) => ({ ...(await original<object>()) }))
+const actualPluginOpener = await vi.importActual<object>("@tauri-apps/plugin-opener")
+await mock.module("@tauri-apps/plugin-opener", () => ({ ...actualPluginOpener }))
 
 const native = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -51,7 +53,7 @@ vi.mock("@/features/terminal/terminal-workspace", () => ({
   )
 }))
 let clipboardText: string
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
+await mock.module("@tauri-apps/plugin-clipboard-manager", () => ({
   writeText: (text: string): Promise<void> => {
     clipboardText = text
     return Promise.resolve()
@@ -61,12 +63,12 @@ vi.mock("@/components/theme-provider", () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => children,
   useTheme: () => ({ resolvedTheme: "light" })
 }))
-vi.mock("@tauri-apps/api/core", () => ({
+await mock.module("@tauri-apps/api/core", () => ({
   invoke: native.invoke,
   isTauri: () => native.nativeMode,
   convertFileSrc: (token: string, protocol: string) => `${protocol}://localhost/${token}`
 }))
-vi.mock("@tauri-apps/api/window", () => ({
+await mock.module("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     listen: native.listen,
     onFocusChanged: () => Promise.resolve(() => {}),
@@ -79,7 +81,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     }
   })
 }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: native.listen, emit: vi.fn(), emitTo: vi.fn() }))
+await mock.module("@tauri-apps/api/event", () => ({ listen: native.listen, emit: vi.fn(), emitTo: vi.fn() }))
 vi.mock("@/features/chat/codex/markdown-renderer", () => ({
   CodexMarkdownRenderer: ({ text }: { text: string }) => <article>{text}</article>
 }))
@@ -159,6 +161,8 @@ beforeEach(async () => {
         })
       }
       if (command === "draft_directory") return args.cwd
+      if (command === "plugin:app|identifier") return "example.third-party"
+      if (command === "plugin:window|is_fullscreen") return false
       if (command === "workspace_dirty" || command === "workspace_exit") return null
       const operation = command.startsWith(FS) ? command.slice(FS.length) : null
       switch (operation) {

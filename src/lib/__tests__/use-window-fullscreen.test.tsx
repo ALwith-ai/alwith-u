@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { setZoomLevel } from "@alwith/module-desktop-shell/zoom"
 import { act, cleanup, render } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
@@ -11,11 +13,12 @@ const { native, fullscreen, stop, resized } = vi.hoisted(() => ({
   stop: vi.fn(),
   resized: { callback: () => {} }
 }))
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
+const actualApiCore = await vi.importActual<typeof import("@tauri-apps/api/core")>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({
+  ...actualApiCore,
   isTauri: native
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await mock.module("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({
     setZoom: vi.fn(async () => {}),
     isFullscreen: fullscreen,
@@ -26,7 +29,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
   })
 }))
 
-vi.mock("@tauri-apps/api/event", () => ({ emit: vi.fn(async () => {}) }))
+await mock.module("@tauri-apps/api/event", () => ({ emit: vi.fn(async () => {}) }))
 
 await initI18n("en")
 beforeEach(async () => {

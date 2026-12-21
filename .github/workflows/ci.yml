@@ -89,15 +89,15 @@ jobs:
         run: |
           # Only the tests affected since the base; all of them when dependencies moved or there is no base.
           if [ "$ALL" = "true" ] || [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            bun run test -- --reporter=junit --outputFile=test-results.xml
+            bun run test -- --reporter=junit --reporter-outfile=test-results.xml
           else
-            bun run test -- --changed "$BASE" --passWithNoTests --reporter=junit --outputFile=test-results.xml
+            bun run test -- --changed="$BASE" --pass-with-no-tests --reporter=junit --reporter-outfile=test-results.xml
           fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: test-results
-          path: test-results.xml
+          path: test-results-*.xml
           if-no-files-found: ignore
       - run: bun run build
       - if: needs.changes.outputs.stories == 'true'

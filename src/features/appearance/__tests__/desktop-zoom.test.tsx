@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { initializeDesktopZoom, setZoomLevel, zoomLevel } from "@alwith/module-desktop-shell/zoom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest"
@@ -13,8 +15,8 @@ const { menu, broadcast, setZoom } = vi.hoisted(() => ({
   broadcast: new Map<string, (event: { payload: number }) => void>(),
   setZoom: vi.fn(async (_level: number) => {})
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn(async () => {}) }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await mock.module("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn(async () => {}) }))
+await mock.module("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({
     setZoom,
     listen: async (name: string, callback: () => void) => {
@@ -23,7 +25,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     }
   })
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await mock.module("@tauri-apps/api/event", () => ({
   emit: vi.fn(async () => {}),
   listen: async (name: string, callback: (event: { payload: number }) => void) => {
     broadcast.set(name, callback)

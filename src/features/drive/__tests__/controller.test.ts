@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { DriveRequest, DriveResponse, Snapshot } from "@alwith/module-drive"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
@@ -6,8 +8,8 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn<(command: string, args: { request: DriveRequest }) => Promise<DriveResponse>>(),
   success: vi.fn()
 }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }))
-vi.mock("@tauri-apps/api/event", () => ({ emitTo: async () => {}, listen: () => Promise.resolve(() => {}) }))
+await mock.module("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }))
+await mock.module("@tauri-apps/api/event", () => ({ emitTo: async () => {}, listen: () => Promise.resolve(() => {}) }))
 vi.mock("sonner", () => ({ toast: { success: mocks.success } }))
 
 import { drive } from "../controller"
@@ -91,12 +93,20 @@ test("Drive uses plugin commands and the separate session credential permission"
   await drive.request({ type: "roots" })
   expect(mocks.invoke).toHaveBeenCalledWith("plugin:alwith-drive|request", { request: { type: "roots" } }, undefined)
   await drive.request({ type: "mcpSessionConfig" })
-  expect(mocks.invoke).toHaveBeenCalledWith("plugin:alwith-drive|session_request", {
-    request: { type: "mcpSessionConfig" }
-  }, undefined)
-  expect(mocks.invoke).not.toHaveBeenCalledWith("plugin:alwith-drive|request", {
-    request: { type: "mcpSessionConfig" }
-  }, undefined)
+  expect(mocks.invoke).toHaveBeenCalledWith(
+    "plugin:alwith-drive|session_request",
+    {
+      request: { type: "mcpSessionConfig" }
+    },
+    undefined
+  )
+  expect(mocks.invoke).not.toHaveBeenCalledWith(
+    "plugin:alwith-drive|request",
+    {
+      request: { type: "mcpSessionConfig" }
+    },
+    undefined
+  )
 })
 
 test("structured native failures retain their message and original error", async () => {

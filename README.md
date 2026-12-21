@@ -73,8 +73,8 @@ On macOS, open the `.dmg` and drag ALwith U into Applications. On Windows, run t
 ## Test
 
 Run `bun test` for Bun-native script tests, or `bun run test` for the complete
-suite, including frontend and engine tests under Vitest. Vitest supplies jsdom
-and the mocks required by application tests.
+suite, including the frontend and engine tests, which run on the same runner with
+jsdom for the frontend files.
 
 ## Test a local generator candidate
 

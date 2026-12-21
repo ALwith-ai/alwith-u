@@ -1,9 +1,12 @@
+import { mock } from "bun:test"
+
 import { commands } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
 import { expect, test, vi } from "vitest"
 
 const native = vi.hoisted(() => ({ listen: vi.fn() }))
-vi.mock("@tauri-apps/api/event", async (original) => ({ ...(await original<object>()), listen: native.listen }))
+const actualApiEvent = await vi.importActual<object>("@tauri-apps/api/event")
+await mock.module("@tauri-apps/api/event", () => ({ ...actualApiEvent, listen: native.listen }))
 
 test("native watch errors invalidate the root before reporting and stop cleanly", async () => {
   let notify!: (event: { payload: { root: string; paths: string[]; error: string | null } }) => void

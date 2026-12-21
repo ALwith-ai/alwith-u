@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { SkillDocument, skillDocuments, skillMarkdownBody } from "@alwith/module-chat/plugins"
 import * as core from "@tauri-apps/api/core"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
@@ -7,8 +9,9 @@ import { initI18n } from "@/lib/i18n"
 
 import { PluginsHostProvider, readSkillFile as readSkillDocument } from "../plugins-host"
 
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof core>()),
+const actualApiCore = await vi.importActual<typeof core>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({
+  ...actualApiCore,
   invoke: vi.fn(),
   convertFileSrc: (token: string, protocol: string) => `${protocol}://localhost/${token}`
 }))
@@ -41,10 +44,14 @@ test("reads the actual skill file through the shared filesystem plugin", async (
   vi.stubGlobal("fetch", fetched)
   expect(await readSkillDocument("/skills/research/SKILL.md")).toBe("# Instructions\nUse evidence.")
   expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_open", { path: "/skills/research" }, undefined)
-  expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_create_url", {
-    root: "/skills/research",
-    path: "/skills/research/SKILL.md"
-  }, undefined)
+  expect(invoke).toHaveBeenCalledWith(
+    "plugin:alwith-fs|workspace_create_url",
+    {
+      root: "/skills/research",
+      path: "/skills/research/SKILL.md"
+    },
+    undefined
+  )
   expect(fetched.mock.calls[0]![0]).toContain("token/SKILL.md")
   expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_revoke_url", { token: "token" }, undefined)
 })

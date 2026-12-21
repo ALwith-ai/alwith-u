@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { NavigationScreenSwitch } from "@alwith/module-chat/session-list"
 import {
   DesktopTitleBarContext,
@@ -13,8 +15,9 @@ import { SessionListHostProvider } from "@/features/sessions/session-list-host"
 import { initI18n } from "@/lib/i18n"
 
 const observed = vi.hoisted(() => ({ api: null as AtlasController | null }))
-vi.mock("@nyssance/atlas/react", async (original) => {
-  const actual = await original<typeof import("@nyssance/atlas/react")>()
+// The mock replaces the module's live exports, so the real ones are copied first.
+const actual = { ...(await vi.importActual<typeof import("@nyssance/atlas/react")>("@nyssance/atlas/react")) }
+await mock.module("@nyssance/atlas/react", () => {
   return {
     ...actual,
     useAtlas(options: Parameters<typeof actual.useAtlas>[0]) {

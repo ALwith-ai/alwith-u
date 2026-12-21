@@ -77,11 +77,15 @@ Always answer the user in Chinese.
   and diff +/- colours are the one sanctioned exception.
 - No fallbacks for impossible states: throw. Validate only at system boundaries.
 - Tests live in `__tests__/` beside the code they cover and use the in-process fake
-  agent, never a child process. The runner is vitest with jsdom and jest-dom, the same
-  as Desktop and Board (`vitest.config.ts`): component suites run in the `frontend`
-  project (jsdom, `vitest.setup.ts` stubs), `src/agent` suites in the `engine` project
-  (node) because a DOM in scope breaks the ACP stream tests. `scripts/lib` tests stay
-  on `bun test` (they exercise Bun APIs).
+  agent, never a child process. The runner is Bun's built-in one (`scripts/bun-test.ts`,
+  Bun 1.5), with jsdom and jest-dom: component suites run in the `frontend` suite (jsdom,
+  `vitest.setup.ts` stubs), `src/agent` and `src/core` suites in the `engine` suite (node)
+  because a DOM in scope breaks the ACP stream tests. Tests import their API from
+  `vitest`, which Bun provides. `vi.mock` replaces a module for the application's own
+  files only; to replace one that a dependency package imports, use `mock.module` from
+  `bun:test`, and copy the real exports first when the mock keeps some of them.
+  Vitest itself remains for the contracts and the Storybook checks, which have their
+  own configurations.
 - Storybook is a catalog for people, not a test suite. Behaviour, state and interaction
   assertions belong in vitest unit tests. A story runs as a browser test only when it
   asserts something jsdom cannot compute (layout geometry, computed CSS, `:hover`,

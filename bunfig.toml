@@ -56,6 +56,6 @@ ignorePatterns = [
 [run]
 bun = true
 
-# Bun owns script tests; frontend and engine suites run through Vitest in `bun run test`.
+# `bun test` alone runs the script tests; `bun run test` adds the source suites through scripts/bun-test.ts.
 [test]
 root = "./scripts/lib"

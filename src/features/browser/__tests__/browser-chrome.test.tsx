@@ -1,4 +1,6 @@
 import "./language"
+import { mock } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
@@ -10,8 +12,8 @@ const { invoke, listeners } = vi.hoisted(() => ({
 }))
 // Extension buttons have their own suite; here they would only add calls to count.
 vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke }))
-vi.mock("@tauri-apps/api/event", () => ({
+await mock.module("@tauri-apps/api/core", () => ({ invoke }))
+await mock.module("@tauri-apps/api/event", () => ({
   listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
     return () => listeners.delete(name)
@@ -21,9 +23,12 @@ const props = { active: true }
 const emit = (payload: Record<string, unknown>) =>
   act(() => listeners.get("browser-tab-updated")!({ payload: { label: "browser-test", ...payload } }))
 async function mount(extra: Record<string, unknown> = {}) {
-  invoke.mockImplementation(async (command: string) =>
-    command === "cef_open_guest" ? { label: "browser-test", token: "opaque-token" } : undefined
-  )
+  invoke.mockImplementation(async (command: string) => {
+    if (command === "cef_open_guest") return { label: "browser-test", token: "opaque-token" }
+    // The website panel lists what it reads; nothing has been answered or saved here.
+    if (command === "cef_guest_site_permissions" || command === "cef_guest_logins") return []
+    return undefined
+  })
   const view = render(<BrowserPane {...props} {...extra} />)
   await waitFor(() => expect(listeners.has("browser-tab-updated")).toBe(true))
   await screen.findByTitle("实时网页")

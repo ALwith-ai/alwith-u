@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { addPrompt, createSession, type ToolItem } from "@alwith/module-chat/client"
 import { formatMentionUri } from "@alwith/module-chat/conversation"
 import { ResourceContent } from "@alwith/module-chat/resource-content"
@@ -14,9 +16,11 @@ import { ChatTimelineHost, renderTimeline, runningSession } from "../../__tests_
 import { ImageLightbox } from "../../dialogs/image-lightbox"
 import { ChatDirectoryContext } from "../../file-actions"
 
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
+await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
 
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+const actualPluginOpener = await vi.importActual<object>("@tauri-apps/plugin-opener")
+await mock.module("@tauri-apps/plugin-opener", () => ({ ...actualPluginOpener }))
 
 await initI18n("en")
 const mocks: Array<{ mockRestore(): void }> = []
@@ -85,7 +89,11 @@ test("download passes the exact payload to the native save dialog and reports fa
   const button = view.getByRole("button", { name: "Download photo.png" })
   fireEvent.click(button)
   await waitFor(() =>
-    expect(invoke).toHaveBeenCalledWith("plugin:alwith-chat|save_file", { name: "photo.png", data: "aGVsbG8=" }, undefined)
+    expect(invoke).toHaveBeenCalledWith(
+      "plugin:alwith-chat|save_file",
+      { name: "photo.png", data: "aGVsbG8=" },
+      undefined
+    )
   )
   await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false))
   expect(error).not.toHaveBeenCalled()

@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { addPrompt, applyUpdate, createSession } from "@alwith/module-chat/client"
 import { drafts, formatMentionUri } from "@alwith/module-chat/conversation"
 import { PhysicalPosition } from "@tauri-apps/api/dpi"
@@ -22,11 +24,12 @@ const native = vi.hoisted(() => ({
     >()
 }))
 
-vi.mock("@tauri-apps/api/window", async (original) => ({
-  ...(await original<object>()),
+const actualApiWindow = await vi.importActual<object>("@tauri-apps/api/window")
+await mock.module("@tauri-apps/api/window", () => ({
+  ...actualApiWindow,
   getCurrentWindow: () => ({ onDragDropEvent: native.listen })
 }))
-vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {}, error: async () => {} }))
+await mock.module("@tauri-apps/plugin-log", () => ({ info: async () => {}, error: async () => {} }))
 
 await initI18n("en")
 

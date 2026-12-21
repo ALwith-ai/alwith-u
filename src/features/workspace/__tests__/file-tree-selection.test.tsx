@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { createFileTreeController, FileTree, type FileTreeController } from "@alwith/module-file-tree"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
@@ -5,7 +7,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const scrollToIndex = vi.hoisted(() => vi.fn())
-vi.mock("@tanstack/react-virtual", () => ({
+await mock.module("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: index * 22 })),
     getTotalSize: () => count * 22,

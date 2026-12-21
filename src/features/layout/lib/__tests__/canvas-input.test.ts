@@ -1,3 +1,5 @@
+import { mock } from "bun:test"
+
 import { createAtlas } from "@nyssance/atlas/dom"
 import type { EmblaCarouselType } from "embla-carousel"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
@@ -5,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { TrackpadGesture } from "@/bindings"
 
 const engine = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock("embla-carousel", () => ({ default: engine.create }))
+await mock.module("embla-carousel", () => ({ default: engine.create }))
 
 type Api = EmblaCarouselType
 let frames: Map<number, FrameRequestCallback>

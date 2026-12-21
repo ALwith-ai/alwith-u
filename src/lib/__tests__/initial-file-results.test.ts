@@ -1,9 +1,11 @@
+import { mock } from "bun:test"
+
 import { afterEach, expect, test, vi } from "vitest"
 
 import { initialFileResults } from "../initial-file-results"
 
 const native = vi.hoisted(() => ({ invoke: vi.fn() }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: native.invoke }))
+await mock.module("@tauri-apps/api/core", () => ({ invoke: native.invoke }))
 afterEach(() => native.invoke.mockReset())
 
 test("one native walk supplies bare @ and typed queries without repeated IPC", async () => {
@@ -13,9 +15,13 @@ test("one native walk supplies bare @ and typed queries without repeated IPC", a
     initialFileResults("/project-alias", "snt"),
     initialFileResults("/project-alias")
   ])
-  expect(native.invoke).toHaveBeenCalledExactlyOnceWith("plugin:alwith-fs|workspace_list_files", {
-    path: "/project-alias"
-  }, undefined)
+  expect(native.invoke).toHaveBeenCalledExactlyOnceWith(
+    "plugin:alwith-fs|workspace_list_files",
+    {
+      path: "/project-alias"
+    },
+    undefined
+  )
   expect(results[0].map((file) => file.path)).toEqual(["a.txt", "src/nested.ts"])
   expect(results[1]).toEqual([
     { root: "/project", path: "src/nested.ts", file_name: "nested.ts", match_type: "file", score: 0, indices: null }
