@@ -132,7 +132,7 @@
     "@babel/parser": "^8.1.9",
     "@codemirror/view": "^6.44.3",
     "@nyssance/cef-rs": "^160.0.2",
-    "@nyssance/tauri-runtime-cef": "^160.0.3",
+    "@nyssance/tauri-runtime-cef": "^160.0.4",
     "@nyssance/ts7-lint": "^0.1.3",
     "@nyssance/tsconfig": "^0.1.2",
     "@storybook/addon-a11y": "^11.0.7",
@@ -173,8 +173,5 @@
   "overrides": {
     "effect": "^4.0.6",
     "jsdom": "31.0.1"
-  },
-  "patchedDependencies": {
-    "@nyssance/tauri-runtime-cef@160.0.3": "patches/@nyssance%2Ftauri-runtime-cef@160.0.3.patch"
   }
 }
