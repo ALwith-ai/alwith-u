@@ -85,8 +85,7 @@ def update_version(root: Path, new_version: str) -> None:
 def update_toolchain_pins(root: Path, bun_version: str) -> bool:
     """Update the bundled Bun pins only after checking the existing platform pins.
 
-    `packageManager` (the Bun that builds the app) is left alone: it changes with the developer's toolchain,
-    not with what the app ships. Codex is not pinned here: it comes with the chat engine of
+    The Bun that builds the app is not pinned: it is the developer's toolchain, not what the app ships. Codex is not pinned here: it comes with the chat engine of
     `@alwith/module-chat`, in the version its adapter was generated against.
     """
     if not PIN_VERSION.fullmatch(bun_version):
@@ -114,7 +113,7 @@ def check_toolchain_prerequisites(root: Path, bun_version: str) -> None:
     """Prepare the bundled Bun's versioned licence before changing version pins.
 
     The bundled Bun ships to users from the pinned `@oven/bun-*` packages; the Bun on this machine only
-    builds the app (`packageManager`) and is never required to match it.
+    builds the app and is never required to match it.
     """
     if not PIN_VERSION.fullmatch(bun_version):
         raise ValueError("Bun version must be an exact X.Y.Z version")

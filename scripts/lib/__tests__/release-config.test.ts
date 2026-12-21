@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
+import { type Manifest, toolchainVersions } from "../toolchain"
 import { runReleaseStep } from "./release-shell"
 
 const root = resolve(import.meta.dirname, "../../..")
@@ -56,7 +57,7 @@ test("release builds pass Cargo feature policy after the Tauri CLI argument sepa
   }
 })
 
-test("every CI Bun installation uses the packageManager pin and checks toolchain consistency", () => {
+test("every CI job that runs Bun installs it and checks toolchain consistency", () => {
   for (const path of [".github/workflows/ci.yml", ".github/workflows/release.yml"]) {
     const workflow = Bun.YAML.parse(read(path)) as Workflow
     for (const job of Object.values(workflow.jobs!)) {
@@ -64,7 +65,7 @@ test("every CI Bun installation uses the packageManager pin and checks toolchain
       const setup = steps.find((step) => step.uses === "oven-sh/setup-bun@v2")
       // A job that never runs Bun (the path filter, a Python job) needs no Bun installation.
       if (!setup && !steps.some((step) => /\bbunx?\b/.test(step.run ?? ""))) continue
-      expect(setup?.with?.["bun-version-file"]).toBe("package.json")
+      expect(setup).toBeDefined()
       expect(steps.some((step) => step.run === "bun scripts/check-toolchain.ts")).toBe(true)
     }
   }
@@ -80,8 +81,7 @@ test("installers include Bun and the Codex executable pair with versioned Bun no
   expect(config.bundle.externalBin).not.toContain("binaries/codex-acp-v2")
   expect(config.bundle.resources["resources/adapter"]).toBe("adapter")
   expect(config.bundle.resources["resources/licenses"]).toBe("licenses")
-  const manifest = JSON.parse(read("package.json")) as { packageManager: string }
-  const version = manifest.packageManager.slice("bun@".length)
+  const version = toolchainVersions(JSON.parse(read("package.json")) as Manifest, read("bun.lock")).bun
   expect(read(`src-tauri/resources/licenses/bun-${version}.md`)).toContain(`bun-v${version}/LICENSE.md`)
 })
 

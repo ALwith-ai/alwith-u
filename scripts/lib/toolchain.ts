@@ -4,22 +4,17 @@ export const BUN_PACKAGES: Record<string, string> = {
   "x86_64-pc-windows-msvc": "@oven/bun-windows-x64-baseline"
 }
 
-type Manifest = {
-  packageManager: string
+export type Manifest = {
   devDependencies: Record<string, string>
   optionalDependencies: Record<string, string>
 }
 
 /**
- * Two Bun versions on purpose: `packageManager` pins the Bun that builds the app (the developer's and
- * CI's), while the `@oven/bun-*` platform packages are the Bun bundled with the app and shipped to users.
- * The manifest gives their range and `bun.lock` fixes the version, the same for every platform.
- * Upgrading the bundled one never requires reinstalling Bun on a developer machine.
+ * The `@oven/bun-*` platform packages are the Bun bundled with the app and shipped to users: the manifest
+ * gives their range and `bun.lock` fixes the version, the same for every platform. The Bun that builds the
+ * app is whichever one is installed and is not pinned.
  */
-export function toolchainVersions(manifest: Manifest, lock: string): { buildBun: string; bun: string } {
-  const match = /^bun@(\d+\.\d+\.\d+)$/.exec(manifest.packageManager)
-  if (!match) throw new Error("packageManager must pin an exact Bun version (bun@X.Y.Z)")
-  const buildBun = match[1]
+export function toolchainVersions(manifest: Manifest, lock: string): { bun: string } {
   const range = manifest.optionalDependencies[BUN_PACKAGES["aarch64-apple-darwin"]]
   if (!range) throw new Error("the bundled Bun platform packages are not declared")
   const bun = lockedVersion(lock, BUN_PACKAGES["aarch64-apple-darwin"])
@@ -31,7 +26,7 @@ export function toolchainVersions(manifest: Manifest, lock: string): { buildBun:
     assertVersion(name, manifest.optionalDependencies[name], range)
     assertVersion(`locked ${name}`, lockedVersion(lock, name), bun)
   }
-  return { buildBun, bun }
+  return { bun }
 }
 
 function lockedVersion(lock: string, name: string): string {

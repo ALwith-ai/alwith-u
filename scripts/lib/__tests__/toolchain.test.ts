@@ -8,27 +8,18 @@ const lock = `
     "@oven/bun-windows-x64-baseline": ["@oven/bun-windows-x64-baseline@1.4.5", "", {}, ""],
 `
 
-test("the manifest pins the build Bun and the lockfile fixes the bundled Bun", () => {
-  expect(toolchainVersions(manifest, lock)).toEqual({
-    buildBun: manifest.packageManager.slice("bun@".length),
-    bun: "1.4.5"
-  })
+test("the lockfile fixes the bundled Bun", () => {
+  expect(toolchainVersions(manifest, lock)).toEqual({ bun: "1.4.5" })
 })
 
-test("the bundled Bun is pinned independently of the build Bun", () => {
-  const split = structuredClone(manifest)
-  split.packageManager = "bun@1.0.0"
-  expect(toolchainVersions(split, lock).buildBun).toBe("1.0.0")
-  expect(toolchainVersions(split, lock).bun).toBe("1.4.5")
-})
-
-test("rejects a floating build Bun and bundled platforms that disagree", () => {
-  expect(() => toolchainVersions({ ...manifest, packageManager: "bun@latest" }, lock)).toThrow("exact Bun version")
+test("rejects bundled platforms that disagree", () => {
   const bunMismatch = structuredClone(manifest)
   bunMismatch.optionalDependencies["@oven/bun-windows-x64-baseline"] = "0.0.0"
   expect(() => toolchainVersions(bunMismatch, lock)).toThrow("@oven/bun-windows-x64-baseline: expected")
   const lockMismatch = lock.replace("bun-windows-x64-baseline@1.4.5", "bun-windows-x64-baseline@1.4.4")
-  expect(() => toolchainVersions(manifest, lockMismatch)).toThrow("locked @oven/bun-windows-x64-baseline: expected 1.4.5")
+  expect(() => toolchainVersions(manifest, lockMismatch)).toThrow(
+    "locked @oven/bun-windows-x64-baseline: expected 1.4.5"
+  )
   expect(() => toolchainVersions(manifest, "")).toThrow("is not in bun.lock")
 })
 

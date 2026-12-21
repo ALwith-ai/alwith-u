@@ -77,8 +77,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
       - run: bun scripts/check-toolchain.ts
       - run: bun install --frozen-lockfile
       - run: bun check --no-script -b
@@ -116,8 +114,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
       - run: bun scripts/check-toolchain.ts
       - uses: dtolnay/rust-toolchain@stable
       # Cargo resolves alwith-api from node_modules/@alwith/api/rust, so the npm
@@ -138,8 +134,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
       - run: bun scripts/check-toolchain.ts
       - uses: dtolnay/rust-toolchain@stable
       - run: bun install --frozen-lockfile
