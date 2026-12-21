@@ -33,6 +33,7 @@ type ProjectActions = {
   projectId?: string | null
   currentSessionId?: string | null
   excludedSessionIds?: ReadonlySet<string>
+  groupRows?: readonly SessionSummary[]
   onSelect: (sessionRow: SessionSummary) => void
   onNewChat: () => void
 }
@@ -107,6 +108,7 @@ function ProjectPopover({
   projectId,
   currentSessionId,
   excludedSessionIds,
+  groupRows,
   directory,
   onSelect,
   onNewChat,
@@ -231,6 +233,7 @@ function ProjectPopover({
               projectId={projectId}
               currentSessionId={currentSessionId}
               excludedSessionIds={excludedSessionIds}
+              groupRows={groupRows}
               directory={directory}
               showHeading={trigger === undefined}
               expanded={expanded}
@@ -261,6 +264,7 @@ function ProjectContents({
   projectId,
   currentSessionId,
   excludedSessionIds,
+  groupRows,
   directory,
   onSelect,
   onNewChat,
@@ -278,7 +282,8 @@ function ProjectContents({
   onCollectionOpenChange: (open: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
-  const { result, retry } = useProjectSessions(cwd, projectId ?? undefined)
+  const { result: project, retry } = useProjectSessions(cwd, projectId ?? undefined)
+  const result = groupRows ? { status: "ready" as const, sessionRows: groupRows } : project
   const mainSessionId = useMainWindowSurface((state) => (state.visible ? state.sessionId : null))
   const chatSessionId = useChatWindowSurface((state) => (state.visible ? state.sessionId : null))
   const sessionRows =

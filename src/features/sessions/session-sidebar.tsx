@@ -4,7 +4,7 @@
  * collection and drive actions in their hover cards.
  */
 
-import type { SessionSummary } from "@alwith/module-chat/client"
+import { normalizedPath, type SessionSummary } from "@alwith/module-chat/client"
 import { AddToCollectionAction, CollectionPanel, CreateCollectionMenu } from "@alwith/module-chat/collections"
 import {
   HoverInfoAction,
@@ -49,7 +49,6 @@ import { DriveArchiveAction } from "@/features/drive/archive-action"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
 import { GuideButton } from "@/features/guide/guide-button"
 import type { MainScreen } from "@/features/layout/components/main-sidebar-layout"
-import { useMobileSessionOrigins } from "@/features/mobile/session-origins"
 import { reportActionError } from "@/lib/background-errors"
 import { useApp } from "@/lib/client"
 import { updateLabels } from "@/lib/update-labels"
@@ -133,12 +132,19 @@ function SidebarPanels({
   onSwitchScreen
 }: SessionSidebarProps) {
   const { t } = useTranslation()
-  const mobileSessionIDs = useMobileSessionOrigins((state) => state.ids)
+  const home = useApp((state) => state.projectContext?.homeDirectory)
+  const sessions = useApp((state) => state.sessionList)
   const mobileLabel = t("sidebar.mobileChats")
-  const mobileChats = useMemo(
-    () => ({ label: mobileLabel, sessionIDs: mobileSessionIDs }),
-    [mobileLabel, mobileSessionIDs]
-  )
+  const mobileChats = useMemo(() => {
+    const sessionIDs = new Set<string>()
+    if (home) {
+      const pocket = normalizedPath(`${normalizedPath(home)}/Documents/ALwithPocket`)
+      for (const row of sessions) {
+        if (normalizedPath(row.cwd) === pocket) sessionIDs.add(row.sessionId)
+      }
+    }
+    return { label: mobileLabel, sessionIDs }
+  }, [home, sessions, mobileLabel])
   const runStates = useApp((state) => state.runStates)
   // Keep expansion state in the shared in-memory store, as in Desktop; preserve it while the app runs and reset it on restart.
   const revealed = useSessionsUiStore((s) => s.revealed)
@@ -348,12 +354,26 @@ function SidebarPanels({
                 onSelect={selectHistory}
                 viewport={viewport}
                 expansion={expansion}
-                mobileChats={mobileChats}
+                mobileChats={{
+                  ...mobileChats,
+                  wrapHeader: (header, rows) => {
+                    const cwd = rows[0].cwd
+                    return (
+                      <ProjectSessionPopover
+                        cwd={cwd}
+                        groupRows={rows}
+                        trigger={header}
+                        onSelect={selectHistory}
+                        onNewChat={() => onNewProjectChat(cwd)}
+                      />
+                    )
+                  }
+                }}
                 wrapGroupHeader={(cwd, header, projectId) => (
                   <ProjectSessionPopover
                     cwd={cwd}
                     projectId={projectId}
-                    excludedSessionIds={mobileSessionIDs}
+                    excludedSessionIds={mobileChats.sessionIDs}
                     trigger={header}
                     onSelect={selectHistory}
                     onNewChat={() => onNewProjectChat(cwd, undefined, projectId)}
