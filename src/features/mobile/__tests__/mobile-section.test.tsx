@@ -54,6 +54,20 @@ const flush = async () => {
   })
 }
 
+test("the pairing row offers only reconnection until the relay is ready", async () => {
+  host.status.mockResolvedValueOnce({ relayConnected: false })
+  render(<MobileSection />)
+  await flush()
+  const row = within(screen.getByRole("group", { name: "Pair with this ALwith U" }))
+  expect(row.queryByRole("button", { name: "Show pairing QR code" })).toBeNull()
+  fireEvent.click(row.getByRole("button", { name: "Retry connection" }))
+  await flush()
+  expect(host.enable).toHaveBeenCalledWith(true)
+  expect(host.pair).not.toHaveBeenCalled()
+  expect(row.getByRole("button", { name: "Show pairing QR code" })).toBeEnabled()
+  expect(row.queryByRole("button", { name: "Retry connection" })).toBeNull()
+})
+
 test("keeps expired pairing visible with a refresh action and keeps sign-in in account settings", async () => {
   render(<MobileSection />)
   await flush()

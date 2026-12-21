@@ -105,7 +105,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
     <div className="space-y-6">
       <p className="pt-1 text-sm text-muted-foreground">{t("mobile.intro")}</p>
       {onOpenAccount && (
-        <Button variant="link" className="h-auto rounded-sm p-0" onClick={onOpenAccount}>
+        <Button variant="link" size="sm" className="p-0 text-xs text-muted-foreground" onClick={onOpenAccount}>
           {t("mobile.openAccount")}
         </Button>
       )}
@@ -132,37 +132,27 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
             desc={t(status?.relayConnected ? "mobile.connected" : "mobile.connecting")}
           >
             <Button
-              className="rounded-sm"
               variant="outline"
-              disabled={pending || !status?.relayConnected}
+              size="sm"
+              disabled={pending}
               onClick={() =>
                 void perform(async () => {
+                  if (!status?.relayConnected) {
+                    await setMobileEnabled(true)
+                    setStatus(await commands.mobileBridgeStatus())
+                    return
+                  }
                   const next = await commands.bridgePairingStart()
                   setRemaining(Math.max(0, Math.ceil((next.expiresAt - Date.now()) / 1000)))
                   setPairing(next)
                 })
               }
             >
-              {t(pairing ? "mobile.refresh" : "mobile.generate")}
+              {t(!status?.relayConnected ? "mobile.reconnect" : pairing ? "mobile.refresh" : "mobile.generate")}
             </Button>
           </SettingRow>
-          {!status?.relayConnected && (
-            <Button
-              className="rounded-sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() =>
-                void perform(async () => {
-                  await setMobileEnabled(true)
-                  setStatus(await commands.mobileBridgeStatus())
-                })
-              }
-            >
-              {t("mobile.reconnect")}
-            </Button>
-          )}
           {pairing && (
-            <div className="flex flex-col items-center gap-3 px-4 py-5 text-center">
+            <div className="flex flex-col items-center gap-3 p-4 text-center">
               <p className="text-sm">{t("mobile.scanHint")}</p>
               {remaining > 0 && status?.relayConnected ? (
                 <QRCodeSVG
@@ -193,7 +183,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
         <SettingLabel>{t("mobile.devices")}</SettingLabel>
         <p className="mb-3 text-xs text-muted-foreground">{t("mobile.devicesHint")}</p>
         {devices.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
             {t(!loaded ? (loadError ? "mobile.loadFailed" : "mobile.loading") : "mobile.empty")}
           </p>
         ) : (
@@ -219,13 +209,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
                     })}
                   </p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-sm text-muted-foreground"
-                  disabled={pending}
-                  onClick={() => setRevoking(device)}
-                >
+                <Button variant="destructive" size="sm" disabled={pending} onClick={() => setRevoking(device)}>
                   {t("mobile.unpair")}
                 </Button>
               </li>
@@ -259,11 +243,10 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
             <AlertDialogDescription>{t("mobile.revokeHint")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button className="rounded-sm" variant="outline" disabled={pending} onClick={() => setRevoking(null)}>
+            <Button variant="outline" disabled={pending} onClick={() => setRevoking(null)}>
               {t("mobile.cancel")}
             </Button>
             <Button
-              className="rounded-sm"
               variant="destructive"
               disabled={pending}
               onClick={() => {

@@ -15,7 +15,7 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
 
   return (
     <>
-      <div className="mt-8 flex min-h-72 flex-col items-center justify-center gap-4 rounded-2xl border px-5 py-8">
+      <div className="mt-3 flex min-h-72 flex-col items-center justify-center gap-4 rounded-xl border p-4">
         {state.phase === "creating" && <Spinner className="size-6 text-muted-foreground" />}
 
         {state.phase === "showing" && (
@@ -39,7 +39,7 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
         {state.phase === "expired" && (
           <>
             <div className="text-sm text-muted-foreground">{t("mobile.login.expired")}</div>
-            <Button className="rounded-sm" variant="outline" onClick={refresh}>
+            <Button size="sm" variant="outline" onClick={refresh}>
               {t("mobile.login.refresh")}
             </Button>
           </>
@@ -50,7 +50,7 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
             <div className="flex items-center gap-3">
               <SmartphoneIcon className="size-8 text-muted-foreground" />
               <div>
-                <div className="text-[15px] font-medium">{state.deviceName}</div>
+                <div className="text-sm font-medium">{state.deviceName}</div>
                 <div className="font-mono text-xs text-muted-foreground">{state.deviceId.slice(0, 8)}</div>
               </div>
             </div>
@@ -59,16 +59,11 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
               <div className="text-xs break-all text-muted-foreground">{state.confirmError}</div>
             )}
             <div className="flex items-center gap-2">
-              <Button className="rounded-sm" onClick={confirm} disabled={state.phase === "confirming"}>
+              <Button size="sm" onClick={confirm} disabled={state.phase === "confirming"}>
                 {state.phase === "confirming" && <Spinner data-icon="inline-start" />}
                 {t("mobile.login.confirm")}
               </Button>
-              <Button
-                className="rounded-sm"
-                variant="outline"
-                onClick={refresh}
-                disabled={state.phase === "confirming"}
-              >
+              <Button size="sm" variant="outline" onClick={refresh} disabled={state.phase === "confirming"}>
                 {t("mobile.login.refresh")}
               </Button>
             </div>
@@ -77,14 +72,14 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
 
         {state.phase === "confirmed" && (
           <>
-            <div className="text-[15px]">{t("mobile.login.confirmed")}</div>
+            <div className="text-sm">{t("mobile.login.confirmed")}</div>
             <p className="text-center text-sm text-muted-foreground">{t("mobile.login.nextHint")}</p>
             {onContinue && (
-              <Button className="rounded-sm" variant="outline" onClick={onContinue}>
+              <Button size="sm" variant="outline" onClick={onContinue}>
                 {t("mobile.login.continue")}
               </Button>
             )}
-            <Button className="rounded-sm" variant="outline" onClick={refresh}>
+            <Button size="sm" variant="outline" onClick={refresh}>
               {t("mobile.login.again")}
             </Button>
           </>
@@ -93,14 +88,14 @@ export function PhoneLoginView({ onBack, onContinue }: { onBack: () => void; onC
         {state.phase === "error" && (
           <>
             <div className="max-w-md text-center text-xs break-all text-muted-foreground">{state.message}</div>
-            <Button className="rounded-sm" variant="outline" onClick={refresh}>
+            <Button size="sm" variant="outline" onClick={refresh}>
               {t("mobile.login.retry")}
             </Button>
           </>
         )}
       </div>
       <div className="mt-4 flex justify-end">
-        <Button className="rounded-sm" variant="outline" onClick={onBack}>
+        <Button size="sm" variant="outline" onClick={onBack}>
           {t("mobile.login.back")}
         </Button>
       </div>
