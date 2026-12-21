@@ -81,7 +81,7 @@ export function ExtensionsManager({
     <div className="toolbox-surface @container flex min-w-0 flex-col gap-6">
       {settings ? (
         <div className="flex h-[30px] items-center justify-end">
-          <Button variant="outline" size="sm" className="h-[30px]" disabled={unavailable} onClick={() => onInstall()}>
+          <Button variant="outline" size="sm" disabled={unavailable} onClick={() => onInstall()}>
             {installPhase ? <Spinner aria-hidden="true" /> : <PlusIcon />}
             {t("extensions.install")}
           </Button>
@@ -115,10 +115,16 @@ export function ExtensionsManager({
       )}
       {state.errors.service && (
         <Alert variant="destructive">
-          <AlertDescription>
+          <AlertDescription className={settings ? "flex items-center justify-between gap-2 break-words" : undefined}>
             {state.errors.service}
             {onRetry && (
-              <Button variant="outline" size="sm" className="h-9" disabled={busy} onClick={onRetry}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={settings ? "text-foreground" : "h-9"}
+                disabled={busy}
+                onClick={onRetry}
+              >
                 {t("actions.retry")}
               </Button>
             )}
