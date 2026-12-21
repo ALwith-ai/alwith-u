@@ -1,8 +1,14 @@
+import {
+  imageInputMode,
+  type InputMode,
+  inputModeDefinition,
+  parseInputSnapshot,
+  resolveInputMode,
+  type SessionInputConfig,
+  type SessionInputConfigSnapshot
+} from "@alwith/module-chat/client"
 import type { ImageSelection } from "@alwith/module-chat/image"
 
-import { parseInputSnapshot, type SessionInputConfig, type SessionInputConfigSnapshot } from "@alwith/module-chat/client"
-import { type InputMode, inputModeDefinition, resolveInputMode } from "@alwith/module-chat/client"
-import { imageInputMode } from "@alwith/module-chat/client"
 import { openStore } from "@/lib/store"
 
 export type { InputMode } from "@alwith/module-chat/client"

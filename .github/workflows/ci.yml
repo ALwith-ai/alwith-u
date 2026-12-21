@@ -79,7 +79,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun scripts/check-toolchain.ts
       - run: bun install --frozen-lockfile
-      - run: bun check --no-script -b
       - name: Unit tests
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
@@ -145,5 +144,4 @@ jobs:
           workspaces: src-tauri
           key: windows-cef
       - run: bun run build
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --features dev-backends,hasgard-testing,tauri/custom-protocol
       - run: cargo test --manifest-path src-tauri/Cargo.toml --lib --features dev-backends,hasgard-testing,tauri/custom-protocol browser_

@@ -101,9 +101,7 @@ export function ExtensionsSection({
               },
               subscribe: runtime.subscribe,
               cleanup: async () => {
-                await (legacy
-                  ? commands.legacyCleanupImport(id)
-                  : commands.extensionCleanupGrants(id))
+                await (legacy ? commands.legacyCleanupImport(id) : commands.extensionCleanupGrants(id))
               }
             })
           }

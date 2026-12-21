@@ -50,7 +50,10 @@ export async function announceChatReady() {
   // Hydration represents reopening the retained window, not resuming a stopped process.
   if (previous && (!previous.attached || previous.restoring)) {
     client.store.setState((state) => ({
-      sessions: { ...state.sessions, [previous.id]: { ...state.sessions[previous.id]!, attached: previous.attached, restoring: previous.restoring } }
+      sessions: {
+        ...state.sessions,
+        [previous.id]: { ...state.sessions[previous.id]!, attached: previous.attached, restoring: previous.restoring }
+      }
     }))
   }
   if (previewConnection === "disconnected" || previewConnection === "failed")

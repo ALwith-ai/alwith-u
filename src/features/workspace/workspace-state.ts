@@ -50,9 +50,7 @@ function decodeState(root: string, raw: string): WorkspaceState {
       !Array.isArray(layout.tabs) ||
       !layout.tabs.every(
         (tab) =>
-          typeof tab === "object" &&
-          tab !== null &&
-          (tab.kind === "new" || (tab.kind === "file" && filePath(tab.path)))
+          typeof tab === "object" && tab !== null && (tab.kind === "new" || (tab.kind === "file" && filePath(tab.path)))
       ) ||
       (layout.activeIndex !== null &&
         (typeof layout.activeIndex !== "number" ||

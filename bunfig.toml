@@ -44,7 +44,14 @@ stylesheet = "src/index.css"
 
 [lint]
 typeAware = true
+typeCheck = true
 ignorePatterns = [
+  "**/build/**",
+  "**/target/**",
+  "**/coverage/**",
+  "Vendor/**",
+  "vendor/**",
+  "**/src-tauri/gen/**",
   "src/bindings.ts",
   "**/dist/**",
   "**/node_modules/**",

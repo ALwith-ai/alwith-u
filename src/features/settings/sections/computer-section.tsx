@@ -65,9 +65,7 @@ export function ComputerSection() {
                   size="sm"
                   className="h-9"
                   onClick={() =>
-                    void perform(() =>
-                      commands.requestPermissions(permission, !status.permissions[permission])
-                    )
+                    void perform(() => commands.requestPermissions(permission, !status.permissions[permission]))
                   }
                 >
                   {t(status.permissions[permission] ? "computer.openSettings" : "computer.grantPermissions")}

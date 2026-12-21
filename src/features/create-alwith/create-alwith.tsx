@@ -56,7 +56,14 @@ export function CreateAlwith({
       const separator = normalizedPath.lastIndexOf("/")
       const parent = normalizedPath.slice(0, separator + 1)
       const name = normalizedPath.slice(separator + 1)
-      directory = await commands.createAlwith(parent, name, productName, identifier, withAuth ? "alwith" : "none", github.trim() || null)
+      directory = await commands.createAlwith(
+        parent,
+        name,
+        productName,
+        identifier,
+        withAuth ? "alwith" : "none",
+        github.trim() || null
+      )
     } catch (cause) {
       report(cause)
       return

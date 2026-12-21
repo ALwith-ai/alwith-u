@@ -208,7 +208,10 @@ test("routes links in the main and floating chat window to their designated surf
       )
       const before = await treeSelection()
       await clickText("main", "Outside directory")
-      await waitFor(async () => (await systemOpened("main")) === outside, "The system opener did not receive the directory")
+      await waitFor(
+        async () => (await systemOpened("main")) === outside,
+        "The system opener did not receive the directory"
+      )
       expect(await treeSelection()).toEqual(before)
     })
     await verify("main project canvas opens the board", async () => {

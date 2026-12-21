@@ -36,8 +36,7 @@ function ExtensionRecovered() {
 
 export function extensionRequest(request: Request): Promise<Response> {
   if (request.type === "snapshot" && mode === "loading") return new Promise(() => {})
-  if (request.type === "snapshot" && mode === "error")
-    return Promise.reject(new Error("模拟扩展服务连接失败。"))
+  if (request.type === "snapshot" && mode === "error") return Promise.reject(new Error("模拟扩展服务连接失败。"))
   if (request.type === "snapshot") return Promise.resolve({ type: "snapshot", snapshot: native })
   if (request.type === "enable") {
     native = {

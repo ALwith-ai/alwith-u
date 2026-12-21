@@ -201,12 +201,12 @@ function ImageProviderSettings({
     setError(null)
     try {
       const next = await commands.imagesSaveSettings({
-          provider,
-          ...(provider === "minimax" ? { region: removeKey ? "cn" : region } : {}),
-          baseUrl: removeKey ? "" : baseUrl.trim(),
-          apiKey: removeKey ? "" : key.trim() || null,
-          expectedRevision: settings.revision
-        })
+        provider,
+        ...(provider === "minimax" ? { region: removeKey ? "cn" : region } : {}),
+        baseUrl: removeKey ? "" : baseUrl.trim(),
+        apiKey: removeKey ? "" : key.trim() || null,
+        expectedRevision: settings.revision
+      })
       void emit(IMAGE_PROVIDERS_CHANGED).catch((cause: unknown) => toast.error(String(cause)))
       if (!mounted.current) return
       setSettings(next)

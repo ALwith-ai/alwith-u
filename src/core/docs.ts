@@ -35,12 +35,7 @@ export function searchGuide(chapters: GuideChapter[], query: string) {
     ...new Set(
       words.flatMap((word) =>
         /\p{Script=Han}/u.test(word)
-          ? [
-              word,
-              ...[...word]
-                .slice(1)
-                .map((character, index) => word[index] + character)
-            ]
+          ? [word, ...[...word].slice(1).map((character, index) => word[index] + character)]
           : [word]
       )
     )

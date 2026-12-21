@@ -24,7 +24,16 @@ export const prepareNewChatExample: LoaderFunction = async ({ args, parameters }
     client.store.setState((current) => ({
       sessions: { ...current.sessions, [session.id]: session },
       runStates: { ...current.runStates, [session.id]: runState(session.id, kind === "running" ? "running" : "done") },
-      sessionList: [{ sessionId: session.id, cwd: session.cwd, title: "新建前的会话", archived: false, updatedAt: new Date().toISOString() }, ...current.sessionList]
+      sessionList: [
+        {
+          sessionId: session.id,
+          cwd: session.cwd,
+          title: "新建前的会话",
+          archived: false,
+          updatedAt: new Date().toISOString()
+        },
+        ...current.sessionList
+      ]
     }))
     if (origin === "cancelled") await client.cancel(session.id)
     if (origin === "stopped") await client.stopSession(session.id)

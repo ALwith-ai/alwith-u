@@ -135,8 +135,7 @@ export function LauncherWindow() {
         setUsage(learned)
         void updateSettings({ [USAGE]: learned })
         void dismissLauncher()
-        if (entry.kind === "application")
-          void installedApps.openAppById(entry.id.slice(APPLICATION.length))
+        if (entry.kind === "application") void installedApps.openAppById(entry.id.slice(APPLICATION.length))
         else void openLauncherSession(entry.id.slice(SESSION.length))
       }}
       onSend={(text) => {

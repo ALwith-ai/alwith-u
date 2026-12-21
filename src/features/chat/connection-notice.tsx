@@ -23,7 +23,7 @@ export function ConnectionNotice({
       >
         <AlertTitle>{t(connection === "failed" ? "connection.failed" : "connection.disconnected")}</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center gap-2">
-          {error !== null && <span className="min-w-0 break-words font-mono">{error}</span>}
+          {error !== null && <span className="min-w-0 font-mono break-words">{error}</span>}
           <Button size="sm" variant="outline" onClick={() => void onReconnect()}>
             {t("connection.reconnect")}
           </Button>

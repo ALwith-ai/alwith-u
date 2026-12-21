@@ -1,6 +1,5 @@
-import type { NativeFileResponse } from "@alwith/module-extension/host"
-
 import type { SessionSummary } from "@alwith/module-chat/client"
+import type { NativeFileResponse } from "@alwith/module-extension/host"
 
 export interface SessionFileSource {
   list: () => Promise<SessionSummary[]>

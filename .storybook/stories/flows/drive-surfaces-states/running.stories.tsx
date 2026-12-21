@@ -5,7 +5,7 @@ import { pageMeta, Running as source } from "../../flow-definitions/drive-surfac
 import { prepareWorkflow, workflowConfig, workflowStory } from "../../workflow-driver"
 import { WorkflowPreview } from "../../workflow-preview"
 
-const labels = ["初始页面 · 归纳知识 · 处理中","点击 · 沉淀为知识"]
+const labels = ["初始页面 · 归纳知识 · 处理中", "点击 · 沉淀为知识"]
 const config = { labels, id: "workflow-drive-surfaces-states-running" }
 const meta = preview.meta({
   component: DriveSurfaces,
@@ -13,8 +13,15 @@ const meta = preview.meta({
   id: "workflow-drive-surfaces-states-running",
   title: "流程/其他/云盘与资料/共享与归纳/02 知识归纳等待",
   loaders: [prepareWorkflow],
-  render: (args, context) => <WorkflowPreview args={args} config={workflowConfig(context.parameters)} globals={context.globals} Preview={DriveSurfaces} />,
-  tags: ["!autodocs"],
+  render: (args, context) => (
+    <WorkflowPreview
+      args={args}
+      config={workflowConfig(context.parameters)}
+      globals={context.globals}
+      Preview={DriveSurfaces}
+    />
+  ),
+  tags: ["!autodocs"]
 })
 
 export const Sequence = meta.story({ ...workflowStory(source, { ...config, target: null }), name: "完整流程图" })

@@ -16,8 +16,7 @@ function shellPath(path: string): string {
 export async function openHtmlInBrowser(path: string): Promise<void> {
   const browser = await installedApps.defaultBrowser()
   if (browser === null) throw new Error("No default browser is configured")
-  const bundleId =
-    browser.bundle_id ?? (await installedApps.readAppsInfo([browser.name], false))[0]?.bundle_id
+  const bundleId = browser.bundle_id ?? (await installedApps.readAppsInfo([browser.name], false))[0]?.bundle_id
   if (!bundleId) throw new Error(`Default browser is unavailable: ${browser.name}`)
   await installedApps.openPathInApp(bundleId, path)
 }
