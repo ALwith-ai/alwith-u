@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { render } from "@testing-library/react"
-import { expect, test } from "vitest"
 
 import i18n, { initI18n, LANGUAGES } from "@/lib/i18n"
 

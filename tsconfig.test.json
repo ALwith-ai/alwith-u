@@ -2,8 +2,8 @@
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
-    "types": ["vite/client", "bun", "vitest/globals", "@testing-library/jest-dom/vitest"]
+    "types": ["vite/client", "bun"]
   },
-  "include": ["src", "vitest.setup.ts"],
+  "include": ["src", "bun-test.setup.ts"],
   "exclude": []
 }

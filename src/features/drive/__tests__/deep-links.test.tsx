@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const mock = vi.hoisted(() => ({
   connected: true,
@@ -15,15 +16,15 @@ const mock = vi.hoisted(() => ({
   error: vi.fn(),
   info: vi.fn()
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: mock.tauri }))
-vi.mock("@tauri-apps/plugin-deep-link", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: mock.tauri }))
+await vi.mock("@tauri-apps/plugin-deep-link", () => ({
   getCurrent: mock.current,
   onOpenUrl: (handler: (urls: string[]) => void) => {
     mock.receive = handler
     return Promise.resolve(mock.stop)
   }
 }))
-vi.mock("../controller", () => ({
+await vi.mock("../controller", () => ({
   drive: {
     getSnapshot: () => ({ connected: mock.connected, snapshot: mock.snapshot }),
     request: mock.request,
@@ -33,9 +34,9 @@ vi.mock("../controller", () => ({
     }
   }
 }))
-vi.mock("../filesystem", () => ({ driveFileSystem: vi.fn() }))
-vi.mock("@/lib/open", () => ({ openExternal: mock.external }))
-vi.mock("sonner", () => ({ toast: { error: mock.error, info: mock.info } }))
+await vi.mock("../filesystem", () => ({ driveFileSystem: vi.fn() }))
+await vi.mock("@/lib/open", () => ({ openExternal: mock.external }))
+await vi.mock("sonner", () => ({ toast: { error: mock.error, info: mock.info } }))
 
 import { useDriveDeepLinks } from "../deep-links"
 

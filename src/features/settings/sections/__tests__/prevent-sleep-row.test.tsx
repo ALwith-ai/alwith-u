@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { settingsFixture } from "@/lib/__tests__/settings-fixture"
 import { initI18n } from "@/lib/i18n"

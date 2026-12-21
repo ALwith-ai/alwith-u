@@ -1,10 +1,11 @@
 // @vitest-environment node
 
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type SessionRunState } from "@alwith/api"
 import type { VibemonObservation } from "@alwith/module-auth/vibemon/core"
 import { CodexClient, createSession, isText, runStateSource } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 

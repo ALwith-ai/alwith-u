@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import type { ApplicationToolContext } from "@alwith/module-chat/client"
-import { expect, test } from "vitest"
 
 import { createBoardTools } from "@/agent/board-tools"
 

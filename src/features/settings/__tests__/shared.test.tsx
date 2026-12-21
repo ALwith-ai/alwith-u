@@ -1,5 +1,6 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 import { Input } from "@/components/ui/input"
 

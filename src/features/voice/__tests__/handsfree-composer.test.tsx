@@ -1,4 +1,4 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { createSession } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
@@ -7,7 +7,6 @@ import type { VoiceEvent } from "@alwith/module-voice"
 import * as core from "@tauri-apps/api/core"
 import { act, fireEvent, render as renderView, screen, waitFor } from "@testing-library/react"
 import { type ReactElement, StrictMode, useState } from "react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { Composer } from "@/features/chat/__tests__/timeline-host"
@@ -24,7 +23,7 @@ const fake = vi.hoisted(() => ({
 }))
 const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
 await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
-vi.mock("@alwith/module-voice/tauri", () => ({
+await vi.mock("@alwith/module-voice/tauri", () => ({
   createTauriTransport: () => ({
     start: (options: { recordingId: string }, receive: (event: VoiceEvent) => void) => {
       return Promise.try(() => {
@@ -38,10 +37,10 @@ vi.mock("@alwith/module-voice/tauri", () => ({
     finish: async () => {}
   })
 }))
-vi.mock("@alwith/module-voice/audio", () => ({
+await vi.mock("@alwith/module-voice/audio", () => ({
   prepareCapture: () => Promise.resolve({ start: () => {}, stop: async () => {}, cancel: async () => {} })
 }))
-vi.mock("../settings", () => ({
+await vi.mock("../settings", () => ({
   loadVoiceSettings: () =>
     Promise.resolve({
       provider: "vui",
@@ -53,8 +52,8 @@ vi.mock("../settings", () => ({
     }),
   voiceProfiles: () => Promise.resolve({ vui: true, doubao: true })
 }))
-vi.mock("../use-voice-enabled", () => ({ useVoiceEnabled: () => true }))
-vi.mock("sonner", () => ({ toast: { error: fake.error, info: vi.fn() } }))
+await vi.mock("../use-voice-enabled", () => ({ useVoiceEnabled: () => true }))
+await vi.mock("sonner", () => ({ toast: { error: fake.error, info: vi.fn() } }))
 
 await initI18n("en")
 // DraftChat reads U's theme through the conversation host, as under the application's ThemeProvider.

@@ -1,15 +1,16 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { renderHook, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const prompt = vi.fn<(sessionId: string, blocks: unknown[]) => Promise<string>>()
-vi.mock("@/lib/client", () => ({ client: { prompt: (...args: Parameters<typeof prompt>) => prompt(...args) } }))
+await vi.mock("@/lib/client", () => ({ client: { prompt: (...args: Parameters<typeof prompt>) => prompt(...args) } }))
 const listeners = new Map<string, (event: { payload: unknown }) => void>()
-vi.mock("@tauri-apps/api/core", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => true,
   invoke: () => Promise.resolve("device-window")
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "device-window" }) }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "device-window" }) }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen(name: string, handle: (event: { payload: unknown }) => void) {
     listeners.set(name, handle)
     return Promise.resolve(() => listeners.delete(name))

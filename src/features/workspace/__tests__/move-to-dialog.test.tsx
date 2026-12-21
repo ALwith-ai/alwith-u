@@ -1,20 +1,21 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { DriveState, RootInfo } from "@alwith/module-drive"
 import { createFileTreeController, type FileTreeController } from "@alwith/module-file-tree"
 import { createFileSystem, type FileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import i18n, { initI18n } from "@/lib/i18n"
 
 import { MoveToDialog, pickerRootsOf } from "../move-to-dialog"
 
 const bridge = vi.hoisted(() => ({ state: null as DriveState | null, request: vi.fn(), filesystem: vi.fn() }))
-vi.mock("@/features/drive/drive", () => ({
+await vi.mock("@/features/drive/drive", () => ({
   drive: { getSnapshot: () => bridge.state, subscribe: () => () => {}, request: bridge.request }
 }))
-vi.mock("@/features/drive/filesystem", () => ({ driveFileSystem: bridge.filesystem }))
+await vi.mock("@/features/drive/filesystem", () => ({ driveFileSystem: bridge.filesystem }))
 const root: RootInfo = {
   projectId: "one",
   projectKey: "one",

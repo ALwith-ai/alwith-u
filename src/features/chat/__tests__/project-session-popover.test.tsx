@@ -1,9 +1,10 @@
+import { afterAll, beforeEach, expect, test, vi } from "bun:test"
+
 import type { SessionSummary } from "@alwith/module-chat/client"
 import { NavigationGroup, SessionInfoCard } from "@alwith/module-chat/session-list"
 import { fakeProjectContext, projectContext } from "@alwith/module-chat/testing"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterAll, beforeEach, expect, test, vi } from "vitest"
 
 import { collections } from "@/features/collection/collections"
 import { SessionListHostProvider } from "@/features/sessions/session-list-host"
@@ -15,7 +16,7 @@ import * as projectApps from "../open-in-editor"
 import { ProjectSessionPopover } from "../project-session-popover"
 
 // Package exports are frozen ESM namespaces; mock the module so the export can be spied on.
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({
+await vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   openPath: vi.fn()
 }))

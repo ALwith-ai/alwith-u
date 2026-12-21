@@ -1,13 +1,13 @@
-import type { SessionSummary } from "@alwith/module-chat/client"
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import type { SessionSummary } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
+
 import { DesktopCodexClient } from "@/lib/desktop-client"
 
 import { deleteChatFolder, latestFolderChat, readChatFolders, saveChatFolder } from "../folder-chat"
 
-vi.mock("@/lib/store", () => ({
+await vi.mock("@/lib/store", () => ({
   openStore: () => {
     const values = new Map<string, string>()
     return {

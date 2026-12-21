@@ -1,6 +1,7 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { ComputerPreview_Serialize } from "@alwith/module-computer/commands"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 
@@ -14,11 +15,11 @@ const native = vi.hoisted(() => ({
   focus: vi.fn(),
   unlisten: vi.fn()
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ label: "main" })
 }))
-vi.mock("@alwith/module-computer/commands", () => ({
+await vi.mock("@alwith/module-computer/commands", () => ({
   commands: {
     focus: native.focus,
     stopSession: native.stopSession,
@@ -29,11 +30,11 @@ vi.mock("@alwith/module-computer/commands", () => ({
   events: { computerPreview: { listen: native.listen } }
 }))
 const runs = createStore<{ runStates: Record<string, { state: string }> }>(() => ({ runStates: {} }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@/lib/client", () => ({
   client: { cancel: native.cancel },
   useApp: (selector: (state: ReturnType<typeof runs.getState>) => unknown) => useStore(runs, selector)
 }))
-vi.mock("react-i18next", () => ({
+await vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
 import {
@@ -122,9 +123,7 @@ test("queued panel cancels its own session without stopping global authority", a
   await emit("b", "queued")
   expect(screen.queryByRole("img")).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.cancelQueue" }))
-  await waitFor(() =>
-    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("b")
-  )
+  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("b"))
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
   await waitFor(() => expect(screen.queryByRole("region", { name: "computer.preview.title" })).not.toBeInTheDocument())
@@ -145,9 +144,7 @@ test("preview supports collapse, expansion and stopping from the enlarged view",
       name: "computer.preview.stop"
     })
   )
-  await waitFor(() =>
-    expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("a")
-  )
+  await waitFor(() => expect(native.stopSession).toHaveBeenCalledExactlyOnceWith("a"))
   expect(native.cancel).not.toHaveBeenCalled()
   expect(native.stop).not.toHaveBeenCalled()
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -230,9 +227,7 @@ test("clicking the preview focuses its own session and observed revision", async
   render(<SessionPreview sessionId="a" />)
   await emit("a", "active")
   fireEvent.click(screen.getByRole("button", { name: "computer.preview.focus" }))
-  await waitFor(() =>
-    expect(native.focus).toHaveBeenCalledExactlyOnceWith("a", 1)
-  )
+  await waitFor(() => expect(native.focus).toHaveBeenCalledExactlyOnceWith("a", 1))
 })
 
 test("the preview header drags within its viewport and leaves toolbar buttons clickable", async () => {

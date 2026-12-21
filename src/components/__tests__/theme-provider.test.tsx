@@ -1,11 +1,12 @@
+import { expect, test, vi } from "bun:test"
+
 import { render } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { settingsStore } from "@/lib/settings-store"
 
 import { ThemeProvider } from "../theme-provider"
 
-vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "windows" }))
+await vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "windows" }))
 
 test("forced chat appearance leaves native theme ownership to the backdrop command", () => {
   const invoke = vi.fn().mockResolvedValue(undefined)

@@ -1,5 +1,6 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
-import { afterEach, expect, test } from "vitest"
 
 import { createPlatformVibemonAssets } from "@/features/auth/vibemon-assets"
 

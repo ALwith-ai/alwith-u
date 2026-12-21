@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { expect, test, vi } from "vitest"
 
 import { observeActionWrite } from "@/features/mobile/reply-confirmation"
 import { initializeSessionActions } from "@/features/mobile/session-actions"
@@ -9,14 +10,14 @@ const bus = vi.hoisted(() => ({
   events: new Map<string, (event: { payload: unknown }) => void>(),
   invoke: vi.fn<(name: string, payload: Record<string, unknown>) => Promise<void>>().mockResolvedValue(undefined)
 }))
-vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: (name: string, callback: (event: { payload: unknown }) => void) => {
     bus.events.set(name, callback)
     return Promise.resolve(() => bus.events.delete(name))
   }
 }))
-vi.mock("@tauri-apps/api/core", async (original) => ({
+await vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
   invoke: bus.invoke
 }))
@@ -141,7 +142,7 @@ test("a pending async form reaches a late phone and is answered once through its
       if (name.endsWith("|bridge_action_result") && payload.status === "accepted") throw new Error("Phone offline")
     })
     resolve()
-    await expect(form).resolves.toEqual(answer)
+    await expect(form).resolves.toEqual<unknown>(answer)
     await vi.waitFor(() =>
       expect(
         bus.invoke.mock.calls.filter(
@@ -234,7 +235,7 @@ test("a phone submits Other with its linked note exactly once", async () => {
     emit("action-response", request)
     emit("action-response", request)
     await vi.waitFor(() => expect(result("submit-other")).toMatchObject({ status: "accepted" }))
-    await expect(form).resolves.toEqual(answer)
+    await expect(form).resolves.toEqual<unknown>(answer)
     expect(writes).toHaveBeenCalledTimes(1)
   } finally {
     client.disconnect()

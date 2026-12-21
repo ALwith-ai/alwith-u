@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { advanceLoadingProgress } from "../../../../node_modules/@alwith/module-auth/dist/vibemon/core/lib/loading-progress.js"
 

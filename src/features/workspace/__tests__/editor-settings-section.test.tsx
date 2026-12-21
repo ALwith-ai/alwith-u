@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { settingsFixture } from "@/lib/__tests__/settings-fixture"
 
@@ -7,7 +8,7 @@ import { loadEditorSettings } from "../editor-settings"
 import { EditorSettingsSection } from "../editor-settings-dialog"
 import { useEditorPreferences } from "../use-editor-preferences"
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 let fixture: ReturnType<typeof settingsFixture>
 beforeEach(() => {
   fixture = settingsFixture()

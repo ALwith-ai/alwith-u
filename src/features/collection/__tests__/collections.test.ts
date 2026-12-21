@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 import type { SettingsSnapshot } from "@/lib/settings-store"
 

@@ -1,13 +1,14 @@
+import { expect, test, vi } from "bun:test"
+
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { act, fireEvent, render, within } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { ErrorBoundary } from "@/components/error-boundary"
 import { ThemeProvider } from "@/components/theme-provider"
 import { initI18n } from "@/lib/i18n"
 
 const draft = vi.hoisted(() => ({ broken: true }))
-vi.mock("../draft-chat", async (original) => ({
+await vi.mock("../draft-chat", async (original) => ({
   ...(await original<typeof import("../draft-chat")>()),
   DraftChat: () => {
     if (draft.broken) throw new Error("Chat render failed")

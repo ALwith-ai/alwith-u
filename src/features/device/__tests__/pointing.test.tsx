@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type AttachmentInfo, type DeviceBridge, DevicePanel } from "@alwith/module-device/preview"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(() => {
   vi.restoreAllMocks()

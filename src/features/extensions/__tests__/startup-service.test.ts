@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import type { ExtensionRuntime } from "@alwith/module-extension/host"
-import { expect, test, vi } from "vitest"
 
 import { createExtensionStartup } from "../startup-service"
 

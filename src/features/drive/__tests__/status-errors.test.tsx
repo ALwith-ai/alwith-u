@@ -1,7 +1,8 @@
+import { expect, test } from "bun:test"
+
 import { CONTRACT_VERSION, createDriveController, type Snapshot } from "@alwith/module-drive"
 import { type DriveControls, DrivePanel, summarize } from "@alwith/module-drive/react"
 import { act, render, screen } from "@testing-library/react"
-import { expect, test } from "vitest"
 
 const controls: DriveControls = {
   Button: ({ variant: _variant, size: _size, ...props }) => <button type="button" {...props} />,

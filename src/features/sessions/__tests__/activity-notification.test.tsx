@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { SessionRunState } from "@alwith/api"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { client } from "@/lib/client"

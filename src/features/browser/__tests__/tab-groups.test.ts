@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { addSessionTab, joinGroup, leaveGroup, settleGroup, usedGroups } from "../tab-groups"
 

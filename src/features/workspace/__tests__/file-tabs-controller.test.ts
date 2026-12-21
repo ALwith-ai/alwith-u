@@ -1,8 +1,9 @@
+import { expect, test, vi } from "bun:test"
+
 import { createEditorController } from "@alwith/module-editor"
 import { createFileTabs } from "@alwith/module-editor/tabs/core"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
-import { expect, test, vi } from "vitest"
 
 function setup(decision: "cancel" | "discard" | "save" = "cancel") {
   const adapter = createMemoryAdapter(

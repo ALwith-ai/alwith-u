@@ -1,5 +1,6 @@
+import { beforeAll, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
-import { beforeAll, beforeEach, expect, test, vi } from "vitest"
 
 import { logBackgroundError } from "@/lib/background-errors"
 import { initI18n } from "@/lib/i18n"
@@ -14,18 +15,18 @@ const port = vi.hoisted(() => ({
 }))
 const account = vi.hoisted(() => ({ refresh: vi.fn(async () => {}), topUp: vi.fn(async () => {}) }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
-vi.mock("sonner", () => ({ toast }))
-vi.mock("@/lib/providers", async (original) => ({
+await vi.mock("sonner", () => ({ toast }))
+await vi.mock("@/lib/providers", async (original) => ({
   ...(await original<typeof import("@/lib/providers")>()),
   providersPort: port
 }))
-vi.mock("@/lib/background-errors", async (original) => ({
+await vi.mock("@/lib/background-errors", async (original) => ({
   ...(await original<typeof import("@/lib/background-errors")>()),
   logBackgroundError: vi.fn()
 }))
-vi.mock("@/features/auth/store", () => ({ requestAccountProviderRefresh: account.refresh }))
-vi.mock("@/features/auth/open-account", () => ({ openPlatformTopUp: account.topUp }))
-vi.mock("@/lib/settings-bridge", () => ({
+await vi.mock("@/features/auth/store", () => ({ requestAccountProviderRefresh: account.refresh }))
+await vi.mock("@/features/auth/open-account", () => ({ openPlatformTopUp: account.topUp }))
+await vi.mock("@/lib/settings-bridge", () => ({
   settingsBridge: {
     useSettingsAgent: () => ({ name: "Codex", version: "1", authMethods: [], actions: [] }),
     useSettingsAccount: () => ({

@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { useRunningApps } from "../use-running-apps"
 
@@ -10,8 +11,8 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   focus: null as null | (() => void)
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({
     onFocusChanged: (callback: () => void) => {
       mocks.focus = callback
@@ -19,14 +20,14 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     }
   })
 }))
-vi.mock("@alwith/module-installed-apps/commands", () => ({
+await vi.mock("@alwith/module-installed-apps/commands", () => ({
   commands: {
     defaultBrowser: mocks.browser,
     readAppsInfo: mocks.read,
     isAppRunning: mocks.running
   }
 }))
-vi.mock("@/features/vibemon/display-error", () => ({ reportVibemonError: mocks.error }))
+await vi.mock("@/features/vibemon/display-error", () => ({ reportVibemonError: mocks.error }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -35,12 +36,8 @@ const chrome = { name: "Google Chrome", bundle_id: "com.google.Chrome", icon: "d
 const lark = { name: "Lark", bundle_id: "com.lark", icon: null }
 
 test("shows only running applications in browser-first order and retains native icons", async () => {
-  mocks.read.mockImplementation((names: string[]) =>
-    Promise.resolve(names[0] === "Google Chrome" ? [chrome] : [lark])
-  )
-  mocks.running.mockImplementation((bundleId: string) =>
-    Promise.resolve(bundleId === chrome.bundle_id)
-  )
+  mocks.read.mockImplementation((names: string[]) => Promise.resolve(names[0] === "Google Chrome" ? [chrome] : [lark]))
+  mocks.running.mockImplementation((bundleId: string) => Promise.resolve(bundleId === chrome.bundle_id))
   const { result } = renderHook(() => useRunningApps(true))
   await waitFor(() => expect(result.current).toEqual([chrome]))
   mocks.running.mockResolvedValue(true)

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 const state = vi.hoisted(() => ({
   exists: false,
@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   focus: vi.fn(),
   unminimize: vi.fn()
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {
     static getByLabel(label: string) {
       return Promise.try(() => {

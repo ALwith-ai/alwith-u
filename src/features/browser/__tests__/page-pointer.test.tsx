@@ -1,20 +1,21 @@
 import "./language"
 
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import type { DraftPort } from "@alwith/module-voice/chat"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { StrictMode } from "react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import type { Pointed } from "../point"
 
 const invoke = vi.fn<(command: string, args: Record<string, unknown>) => Promise<Pointed | string | null>>()
-vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: Parameters<typeof invoke>) => invoke(...args) }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: Parameters<typeof invoke>) => invoke(...args) }))
 const prompt = vi.fn<(sessionId: string, blocks: unknown[]) => Promise<string>>()
-vi.mock("@/lib/client", () => ({ client: { prompt: (...args: Parameters<typeof prompt>) => prompt(...args) } }))
+await vi.mock("@/lib/client", () => ({ client: { prompt: (...args: Parameters<typeof prompt>) => prompt(...args) } }))
 const prepare = vi.fn<() => Promise<void>>()
-vi.mock("../quick-chat-session", () => ({ prepareBrowserChat: () => prepare() }))
+await vi.mock("../quick-chat-session", () => ({ prepareBrowserChat: () => prepare() }))
 const voiceDraft = vi.fn<(draft: DraftPort) => void>()
-vi.mock("@/features/voice/voice-button", () => ({
+await vi.mock("@/features/voice/voice-button", () => ({
   VoiceButton: ({ draft }: { draft: DraftPort }) => {
     voiceDraft(draft)
     return null

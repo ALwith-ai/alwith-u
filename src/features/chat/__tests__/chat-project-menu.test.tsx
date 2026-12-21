@@ -1,7 +1,8 @@
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { SessionSummary } from "@alwith/module-chat/client"
 import { fakeProjectContext, projectContext } from "@alwith/module-chat/testing"
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
-import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { SessionSidebar } from "@/features/sessions/session-sidebar"

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 import type { VibemonRequest } from "../transport"
 
@@ -7,7 +7,7 @@ const bus = vi.hoisted(() => ({
   sent: [] as VibemonRequest[],
   reply: null as null | ((request: VibemonRequest) => { value: unknown; error: string | null })
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: (name: string, callback: (event: { payload: unknown }) => void) => {
     return Promise.try(() => {
       const bucket = bus.listeners.get(name) ?? new Set()
@@ -27,8 +27,10 @@ vi.mock("@tauri-apps/api/event", () => ({
     })
   }
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "bubble-menu-vibemon" }) }))
-vi.mock("@/features/auth/store", () => ({
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  getCurrentWebviewWindow: () => ({ label: "bubble-menu-vibemon" })
+}))
+await vi.mock("@/features/auth/store", () => ({
   API_BASE_URL: "https://example.test",
   usePlatformAuth: { getState: () => ({ user: { user_uuid: "test-user" } }) }
 }))

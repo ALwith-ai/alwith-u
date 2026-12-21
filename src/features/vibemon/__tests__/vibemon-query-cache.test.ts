@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createVibemonAssets, createVibemonClient, type VibemonAssetsHost } from "@alwith/module-auth/vibemon"
-import { afterEach, expect, test, vi } from "vitest"
 
 const account = { apiHost: "test.example", userId: "one", revision: 0 }
 afterEach(() => vi.restoreAllMocks())
@@ -82,7 +83,7 @@ test("inventory metadata never waits for package downloads or local resource ins
   }
   const assets = createVibemonAssets(host)
   try {
-    expect(await assets.getMyVibemons()).toEqual([item])
+    expect(await assets.getMyVibemons()).toEqual<unknown>([item])
     expect(io).not.toHaveBeenCalled()
     await assets.getMyVibemons()
     expect(request).toHaveBeenCalledTimes(1)

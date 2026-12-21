@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { SettingsClient, settingsStore } from "../settings-store"
 import { useChatWindowShortcut } from "../use-chat-window-shortcut"

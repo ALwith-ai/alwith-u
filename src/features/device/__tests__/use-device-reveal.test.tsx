@@ -1,11 +1,12 @@
+import { expect, test, vi } from "bun:test"
+
 import { act, renderHook } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { useDeviceReveal } from "../use-device-reveal"
 
 const subscriptions = vi.hoisted(() => new Map<string, (entries: { udid: string; attachedAt: string }[]) => void>())
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@alwith/module-device/tauri", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@alwith/module-device/tauri", () => ({
   deviceBridge: (sessionId: string) => ({
     subscribe: (callback: (entries: unknown[]) => void) => {
       subscriptions.set(sessionId, callback)

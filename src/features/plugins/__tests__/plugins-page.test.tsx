@@ -1,9 +1,10 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { PluginMarketplaceEntry, PluginSummary, SkillMetadata } from "@alwith/module-chat/client"
 import { createPluginCatalogStore, type PluginCatalogPage } from "@alwith/module-chat/plugins"
 import { fakeProjectContext, projectContext } from "@alwith/module-chat/testing"
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { useState } from "react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
@@ -14,7 +15,7 @@ import { pluginsStore } from "../instance"
 import { PluginDetailPage } from "../plugin-detail-page"
 import { PluginsPage } from "../plugins-page"
 
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
 
 const initialState = pluginsStore.getState()
 const initialAppState = client.state

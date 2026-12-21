@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { DesktopWorkspace, useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(() => {
   cleanup()

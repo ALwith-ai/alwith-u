@@ -1,7 +1,7 @@
+import { describe, expect, test } from "bun:test"
 import { Blob as NodeBlob } from "node:buffer"
 
 import { ResourceScope } from "@alwith/module-extension/host"
-import { describe, expect, test } from "vitest"
 
 import { type BridgeDependencies, createLegacyBridge } from "../bridge"
 

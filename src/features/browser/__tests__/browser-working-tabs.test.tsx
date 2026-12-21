@@ -1,7 +1,8 @@
 import "./language"
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, render, screen, waitFor } from "@testing-library/react"
 import { useEffect, useRef } from "react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { BrowserWorkspace } from "../browser-workspace"
 
@@ -9,18 +10,18 @@ const native = vi.hoisted(() => ({
   controls: {} as Record<string, { sessionId: string; stopping: boolean }>,
   changed: () => {}
 }))
-vi.mock("@tauri-apps/api/core", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (command: string) => (command === "web_automation_controls" ? native.controls : undefined)
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: async (event: string, handler: () => void) => {
     if (event === "browser-control-changed") native.changed = handler
     return () => {}
   }
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
-vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
-vi.mock("../browser-pane", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
+await vi.mock("../browser-pane", () => ({
   BrowserPane: ({ request, onGuest }: { request?: { id: string }; onGuest: (label: string) => void }) => {
     // The guest of a request is named after it, as the native side names one after its tab.
     // Once, as a guest is created once: the callback is a new function on every render.

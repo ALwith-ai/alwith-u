@@ -1,6 +1,7 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { VoiceSettingsSlots } from "@alwith/module-voice/react"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { settingsFixture } from "@/lib/__tests__/settings-fixture"
 import { type SettingsSnapshot, settingsStore } from "@/lib/settings-store"
@@ -12,10 +13,10 @@ const { openExternal, reportError } = vi.hoisted(() => ({
   openExternal: vi.fn(async () => {}),
   reportError: vi.fn()
 }))
-vi.mock("sonner", () => ({ toast: { error: reportError, success: vi.fn() } }))
-vi.mock("@/lib/open", () => ({ openExternal }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("@/features/voice/settings", async (importOriginal) => ({
+await vi.mock("sonner", () => ({ toast: { error: reportError, success: vi.fn() } }))
+await vi.mock("@/lib/open", () => ({ openExternal }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("@/features/voice/settings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/voice/settings")>()),
   loadVoiceSettings: vi.fn(),
   saveVoiceSettings: vi.fn(),
@@ -28,7 +29,7 @@ const changed = (value: boolean): void => fixture.changed({ "voice.enabled": val
 beforeEach(() => {
   fixture = settingsFixture()
 })
-vi.mock("@alwith/module-voice/react", () => ({
+await vi.mock("@alwith/module-voice/react", () => ({
   VoiceSettingsForm: ({ slots }: { slots: VoiceSettingsSlots }) => {
     const KeyLink = slots.KeyLink
     if (KeyLink === undefined) throw new Error("missing_key_link_slot")

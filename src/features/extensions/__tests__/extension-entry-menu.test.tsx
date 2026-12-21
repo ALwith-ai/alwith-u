@@ -1,7 +1,8 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import type { ExtensionManifest } from "@alwith/module-extension"
 import type { HostSnapshot } from "@alwith/module-extension/host"
 import { fireEvent, render } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { LeadingNavigation } from "@/features/layout/components/leading-navigation"
 import { initI18n } from "@/lib/i18n"

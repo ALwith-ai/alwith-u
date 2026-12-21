@@ -1,12 +1,13 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { RuntimeRequestError } from "@alwith/api"
 import { error as logError } from "@tauri-apps/plugin-log"
 import { toast } from "sonner"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { errorDetails, errorMessage, logBackgroundError, reportBackgroundError } from "../background-errors"
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 beforeEach(() => vi.clearAllMocks())
 
 test("goal failures expose the cause across Runtime and ACP error boundaries", async () => {

@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { type ProviderSnapshot, providersPort } from "../providers"
 import { useProviders } from "../use-providers"

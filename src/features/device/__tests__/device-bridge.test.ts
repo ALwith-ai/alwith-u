@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { deviceBridge } from "@alwith/module-device/tauri"
 import { emit } from "@tauri-apps/api/event"
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { devicePresentation } from "../presentation"
 

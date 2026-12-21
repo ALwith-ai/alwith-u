@@ -1,11 +1,12 @@
+import { expect, test, vi } from "bun:test"
+
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { expect, test, vi } from "vitest"
 
 import { createWebAutomationTools } from "../application-tools"
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 
 test("new, resumed and forked conversations call native web automation with their own session IDs and no MCP", async () => {
   invoke.mockReset().mockImplementation(async (_command, args: { sessionId: string }) => ({ session: args.sessionId }))

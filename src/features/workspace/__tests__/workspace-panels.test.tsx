@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type DesktopCanvas, DesktopCanvasContext as CanvasContext } from "@alwith/module-desktop-shell/react"
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

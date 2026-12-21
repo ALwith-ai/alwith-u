@@ -1,8 +1,9 @@
 import "./language"
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { invoke } from "@tauri-apps/api/core"
 import { error as logError } from "@tauri-apps/plugin-log"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { BrowserWorkspace } from "../browser-workspace"
 
@@ -17,9 +18,9 @@ const { toast, reveal } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn() },
   reveal: vi.fn(async () => {})
 }))
-vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
-vi.mock("sonner", () => ({ toast }))
-vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemsInDir: reveal }))
+await vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
+await vi.mock("sonner", () => ({ toast }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemsInDir: reveal }))
 const nativeWindow = vi.hoisted(() => ({
   fullscreen: false,
   isFullscreen: vi.fn(async () => nativeWindow.fullscreen),
@@ -32,12 +33,12 @@ const nativeWindow = vi.hoisted(() => ({
     return () => {}
   })
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeWindow }))
-vi.mock("@tauri-apps/api/core", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeWindow }))
+await vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (command: string) => (command === "web_automation_controls" ? {} : undefined)),
   isTauri: () => false
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
     return () => listeners.delete(name)
@@ -59,7 +60,7 @@ const shellZoom = vi.hoisted(() => {
     reset: vi.fn(async () => {})
   }
 })
-vi.mock("@alwith/module-desktop-shell/react", async () => {
+await vi.mock("@alwith/module-desktop-shell/react", async () => {
   const { useSyncExternalStore } = await import("react")
   return {
     useDesktopCanvas: () => null,
@@ -78,8 +79,8 @@ vi.mock("@alwith/module-desktop-shell/react", async () => {
   }
 })
 // The chords under test are the macOS ones.
-vi.mock("@/lib/platform", () => ({ isMac: () => true }))
-vi.mock("../browser-pane", async () => {
+await vi.mock("@/lib/platform", () => ({ isMac: () => true }))
+await vi.mock("../browser-pane", async () => {
   const { useEffect, useImperativeHandle } = await import("react")
   return {
     BrowserPane: (props: {
@@ -265,7 +266,7 @@ test("a tab is offered the pages open in the others and shows the one that is ch
     })
   )
   render(<BrowserWorkspace {...props} />)
-  expect(offered.get("https://one.example/")?.pages).toEqual([{ url: "https://two.example/", title: "Two" }])
+  expect(offered.get("https://one.example/")?.pages).toEqual<unknown>([{ url: "https://two.example/", title: "Two" }])
   act(() => offered.get("https://one.example/")!.go!("https://two.example/"))
   expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-selected", "true")
   expect(tabs()).toEqual(["One", "Two"])
@@ -306,13 +307,12 @@ test("a page the browser opens for an extension becomes the selected tab, unless
     [page("https://extension.example/welcome")],
     [page("https://behind.example/", true)]
   ]
-  vi.mocked(invoke).mockImplementation(async (command) =>
+  vi.mocked(invoke).mockImplementation((async (command) =>
     command === "cef_take_tab_requests"
       ? (waiting.shift() ?? [])
       : command === "web_automation_controls"
         ? {}
-        : undefined
-  )
+        : undefined) as typeof invoke)
   render(<BrowserWorkspace {...props} request={{ id: "a", url: "https://a.example/" }} />)
   await act(async () => {})
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("early.example")
@@ -324,7 +324,8 @@ test("a page the browser opens for an extension becomes the selected tab, unless
   expect(screen.getAllByRole("tab")).toHaveLength(4)
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("extension.example")
   expect(panes()).toContain("https://behind.example/")
-  vi.mocked(invoke).mockImplementation(async (command) => (command === "web_automation_controls" ? {} : undefined))
+  vi.mocked(invoke).mockImplementation((async (command) =>
+    command === "web_automation_controls" ? {} : undefined) as typeof invoke)
 })
 
 test("a chord claimed inside a page acts on the tab it came from", async () => {

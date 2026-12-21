@@ -1,6 +1,6 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 const { capabilities } = vi.hoisted(() => ({ capabilities: vi.fn() }))
-vi.mock("@/lib/runtime-capabilities", () => ({ runtimeCapabilities: capabilities }))
+await vi.mock("@/lib/runtime-capabilities", () => ({ runtimeCapabilities: capabilities }))
 import { browserSessionContext } from "../session-context"
 beforeEach(() => capabilities.mockResolvedValue({ backend: "cef", embeddedBrowser: true }))
 test("browser instructions use application tools without launching an MCP server", async () => {

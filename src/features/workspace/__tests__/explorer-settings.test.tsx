@@ -1,8 +1,9 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { createFileTreeController, type FileTreeController } from "@alwith/module-file-tree"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ExplorerSection } from "@/features/settings/sections/explorer-section"
 import { settingsFixture } from "@/lib/__tests__/settings-fixture"

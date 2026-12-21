@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 import { closeConversationTerminals, rememberTerminalViews, restoreTerminalViews } from "../view-preferences"
 const mocks = vi.hoisted(() => ({
@@ -10,10 +10,10 @@ const mocks = vi.hoisted(() => ({
   rename: vi.fn(),
   closeSession: vi.fn()
 }))
-vi.mock("@/lib/store", () => ({
+await vi.mock("@/lib/store", () => ({
   openStore: () => ({ get: mocks.get, set: mocks.set, delete: mocks.delete })
 }))
-vi.mock("@alwith/module-terminal/tauri", () => ({ terminalClient: mocks }))
+await vi.mock("@alwith/module-terminal/tauri", () => ({ terminalClient: mocks }))
 beforeEach(() => vi.clearAllMocks())
 test("view preferences exclude headless relaunches, logs, commands and environments", async () => {
   mocks.directory.mockResolvedValue({

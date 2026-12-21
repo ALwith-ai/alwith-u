@@ -1,15 +1,16 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { getVibemonState, refreshSettings } from "@alwith/module-auth/vibemon/core"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { commands } from "@/bindings"
 import { reportBackgroundError } from "@/lib/background-errors"
 
 import { restoreVibemonOnStartup, runVibemonRestoration } from "../startup"
 
-vi.mock("@alwith/module-auth/vibemon/core", () => ({ getVibemonState: vi.fn(), refreshSettings: vi.fn() }))
-vi.mock("@/bindings", () => ({ commands: { autostartLaunch: vi.fn() } }))
-vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
-vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
+await vi.mock("@alwith/module-auth/vibemon/core", () => ({ getVibemonState: vi.fn(), refreshSettings: vi.fn() }))
+await vi.mock("@/bindings", () => ({ commands: { autostartLaunch: vi.fn() } }))
+await vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
+await vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
 beforeEach(() => vi.resetAllMocks())
 
 test.each([

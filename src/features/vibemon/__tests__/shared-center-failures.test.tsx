@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { accountKey, type VibemonAssets } from "@alwith/module-auth/vibemon"
 import {
   configureVibemon,
@@ -7,13 +9,12 @@ import {
 } from "@alwith/module-auth/vibemon/core"
 import { VibemonCenter } from "@alwith/module-auth/vibemon/react"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ErrorBoundary } from "@/components/error-boundary"
 import { initI18n } from "@/lib/i18n"
 
-vi.mock("@tauri-apps/plugin-log", () => ({ error: vi.fn(() => Promise.resolve()) }))
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("@tauri-apps/plugin-log", () => ({ error: vi.fn(() => Promise.resolve()) }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 const account = { apiHost: "example.test", userId: "test-user", revision: 0 }
 const assets = {

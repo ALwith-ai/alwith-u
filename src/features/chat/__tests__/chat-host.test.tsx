@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { renderHook } from "@testing-library/react"
-import { expect, test } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { initI18n } from "@/lib/i18n"

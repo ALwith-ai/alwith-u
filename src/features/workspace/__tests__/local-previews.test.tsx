@@ -1,3 +1,4 @@
+import { afterEach, expect, test, vi } from "bun:test"
 import { Blob as NodeBlob } from "node:buffer"
 
 import {
@@ -17,12 +18,11 @@ import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { Editor, editorViewCtx } from "@milkdown/core"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { routeHistory } from "../editor-shortcuts"
 
 const audioAnalyzers = vi.hoisted(() => ({ destroy: vi.fn() }))
-vi.mock("audiomotion-analyzer", () => ({
+await vi.mock("audiomotion-analyzer", () => ({
   default: class {
     destroy = audioAnalyzers.destroy
   }
@@ -105,7 +105,7 @@ async function markdownReady(editors: Editor[]): Promise<void> {
   // The preview lazily loads Milkdown; cold imports can exceed RTL's one-second default in the full suite.
   await waitFor(
     () => {
-      expect(requiredEditor(editors).status).toBe("Created")
+      expect(requiredEditor(editors).status).toBe<unknown>("Created")
       expect(document.body).toContainOneByRole("textbox")
     },
     { timeout: 5_000 }

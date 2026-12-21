@@ -1,6 +1,7 @@
+import { describe, expect, test } from "bun:test"
+
 import { createSession, type Item, type MessageItem, type ToolItem } from "@alwith/module-chat/client"
 import { groupTurns } from "@alwith/module-chat/turns"
-import { describe, expect, test } from "vitest"
 
 import { findCodexSearchSourceMatches } from "../codex-search-source"
 

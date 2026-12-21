@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { projectContext } from "@alwith/module-chat/testing"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"

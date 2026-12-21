@@ -1,7 +1,8 @@
+import { expect, test, vi } from "bun:test"
+
 import { type DataSnapshot, type ExtensionContext, parseManifest } from "@alwith/module-extension"
 import { ExtensionHost } from "@alwith/module-extension/host"
 import { createMemoryData } from "@alwith/module-extension/testing"
-import { expect, test, vi } from "vitest"
 
 import { extensionApiSupport } from "../api-support"
 

@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { useMainWindowVisible } from "../use-main-window-visible"
 
@@ -9,7 +10,7 @@ const native = vi.hoisted(() => ({
   stop: vi.fn(),
   getByLabel: vi.fn()
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: { getByLabel: native.getByLabel },
   getCurrentWebviewWindow: () => ({
     onFocusChanged: (callback: () => void): Promise<() => void> => {

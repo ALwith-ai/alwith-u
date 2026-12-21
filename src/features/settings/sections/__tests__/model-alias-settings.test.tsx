@@ -1,6 +1,7 @@
+import { beforeAll, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { beforeAll, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 import { saveModelAlias } from "@/lib/model-aliases"
@@ -8,11 +9,11 @@ import { saveModelAlias } from "@/lib/model-aliases"
 import { ModelAliasSettings } from "../model-alias-settings"
 
 const id = "gateway:alwith-managed-litellm:deepseek-V4.1-flash"
-vi.mock("@/lib/model-aliases", () => ({
+await vi.mock("@/lib/model-aliases", () => ({
   saveModelAlias: vi.fn(),
   useModelAliases: () => ({ "gateway:alwith-managed-litellm:deepseek-V4.1-flash": "My DeepSeek" })
 }))
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 const providers = [
   {
     id: "alwith-managed-litellm",

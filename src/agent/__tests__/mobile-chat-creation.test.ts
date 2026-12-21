@@ -1,6 +1,7 @@
+import { expect, test } from "bun:test"
+
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { expect, test } from "vitest"
 
 import { createMobileChat } from "@/features/mobile/create-chat"
 

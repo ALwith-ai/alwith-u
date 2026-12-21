@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import {
   CONTRACT_VERSION,
   type DriveRequest,
@@ -10,10 +12,9 @@ import { createEditorController, type PreviewContext } from "@alwith/module-edit
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, cleanup, render, waitFor, within } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const bridge = vi.hoisted(() => ({ request: vi.fn<(request: DriveRequest) => Promise<DriveResponse>>() }))
-vi.mock("../controller", async () => {
+await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
   const transport = { request: bridge.request, subscribe: async () => () => {} }
   return { drive: createDriveController(transport), driveTransport: transport }

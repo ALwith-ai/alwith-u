@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { mockOf } from "@/test/mock-of"
 

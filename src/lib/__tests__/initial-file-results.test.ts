@@ -1,6 +1,4 @@
-import { mock } from "bun:test"
-
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, mock, test, vi } from "bun:test"
 
 import { initialFileResults } from "../initial-file-results"
 

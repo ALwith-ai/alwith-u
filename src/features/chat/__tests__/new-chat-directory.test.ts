@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { projectContext } from "@alwith/module-chat/testing"
-import { expect, test } from "vitest"
 
 import { newChatDirectory } from "../new-chat-directory"
 

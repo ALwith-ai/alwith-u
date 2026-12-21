@@ -1,11 +1,12 @@
+import { expect, test, vi } from "bun:test"
+
 import { getIdentifier } from "@tauri-apps/api/app"
 import { arch, platform } from "@tauri-apps/plugin-os"
-import { expect, test, vi } from "vitest"
 
 import { registrationContext } from "../registration-context"
 
-vi.mock("@tauri-apps/api/app", () => ({ getIdentifier: vi.fn() }))
-vi.mock("@tauri-apps/plugin-os", () => ({ platform: vi.fn(), arch: vi.fn() }))
+await vi.mock("@tauri-apps/api/app", () => ({ getIdentifier: vi.fn() }))
+await vi.mock("@tauri-apps/plugin-os", () => ({ platform: vi.fn(), arch: vi.fn() }))
 
 test.each(["macos", "windows", "linux"] as const)("registration identifies the actual %s host", async (channel) => {
   vi.mocked(platform).mockReturnValue(channel)

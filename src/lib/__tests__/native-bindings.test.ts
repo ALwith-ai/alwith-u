@@ -1,7 +1,8 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { commands as chat } from "@alwith/module-chat/commands"
 import { emit } from "@tauri-apps/api/event"
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
-import { afterEach, expect, test } from "vitest"
 
 import { commands, events } from "../../bindings"
 
@@ -59,9 +60,7 @@ test("chat plugin provider commands keep optional inputs and existing results", 
     calls.push({ command, args })
     return snapshot
   })
-  expect(await chat.providersSave("qwen", { apiKey: "test" }, 0)).toEqual(
-    snapshot
-  )
+  expect(await chat.providersSave("qwen", { apiKey: "test" }, 0)).toEqual<unknown>(snapshot)
   expect(calls[0]).toEqual({
     command: "plugin:alwith-chat|providers_save",
     args: { providerId: "qwen", input: { apiKey: "test" }, expectedRevision: 0 }

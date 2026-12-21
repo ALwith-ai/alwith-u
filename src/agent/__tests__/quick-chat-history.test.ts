@@ -1,6 +1,6 @@
-import { groupSessions, isQuickChatDirectory, sessionGroup } from "@alwith/module-chat/client"
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
+import { groupSessions, isQuickChatDirectory, sessionGroup } from "@alwith/module-chat/client"
 import { projectContext } from "@alwith/module-chat/testing"
 
 test.each([

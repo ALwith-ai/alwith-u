@@ -1,3 +1,5 @@
+import { expect, test, vi } from "bun:test"
+
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { DriveController, DriveRequest, DriveResponse, Job, Snapshot } from "@alwith/module-drive"
 import { DriveCondense, DriveMoveDialog } from "@alwith/module-drive/content"
@@ -10,7 +12,6 @@ import {
   DrivePanel
 } from "@alwith/module-drive/react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { mockOf } from "@/test/mock-of"
 

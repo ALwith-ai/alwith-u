@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import type { CachedVibemonResource, VibemonAssets } from "@alwith/module-auth/vibemon"
-import { expect, test, vi } from "vitest"
 
 import { prepareVibemonResource, vibemonResourceIdentity } from "../presentation-resource"
 

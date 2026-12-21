@@ -6,6 +6,8 @@
     // Conditional Vite entry for the isolated native browser fixture.
     "src/features/browser/native-fixture.tsx",
     "src/**/__tests__/**/*.{ts,tsx}",
+    // Preloaded by scripts/bun-test.ts.
+    "bun-test.setup.ts",
     "scripts/**/*.ts",
     // Contracts against a launched test application, run by vitest.contracts.config.ts.
     "tests/contracts/**/*.contract.ts",

@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { SessionUpdate } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { applyUpdate, createSession, type Session } from "@alwith/module-chat/client"
 import { act, cleanup, fireEvent, screen } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"

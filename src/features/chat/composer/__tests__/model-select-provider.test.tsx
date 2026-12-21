@@ -1,8 +1,9 @@
+import { afterEach, beforeAll, expect, test, vi } from "bun:test"
+
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { ModelMenu, type ModelMenuProps } from "@alwith/module-chat/conversation"
 import { modelTriggerLabel, presentModelCatalog } from "@alwith/module-chat/desktop"
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
-import { afterEach, beforeAll, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { initI18n } from "@/lib/i18n"
@@ -18,7 +19,7 @@ const controls = vi.hoisted(() => ({
   pending: false,
   runState: "idle"
 }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@/lib/client", () => ({
   client: {
     setConfig: controls.setConfig,
     store: {
@@ -31,8 +32,8 @@ vi.mock("@/lib/client", () => ({
   },
   useApp: () => controls.pending
 }))
-vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: controls.openSettings }))
-vi.mock("sonner", () => ({ toast: { error: controls.error } }))
+await vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: controls.openSettings }))
+await vi.mock("sonner", () => ({ toast: { error: controls.error } }))
 
 /** The package model menu with U's catalog policy and host, as the U composer mounts it. */
 function ChatModelMenu(props: Omit<ModelMenuProps, keyof typeof chatModelMenu>) {

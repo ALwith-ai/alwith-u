@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import { type AttachmentInfo, type DeviceBridge, type DeviceCapture, DevicePanel } from "@alwith/module-device/preview"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 test("yields native composition to capture deletion and closes the dialog after a successful retry", async () => {
   const capture: DeviceCapture = {

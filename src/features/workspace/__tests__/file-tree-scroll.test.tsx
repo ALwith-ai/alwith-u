@@ -1,8 +1,9 @@
+import { expect, test, vi } from "bun:test"
+
 import { createFileTreeController, FileTree } from "@alwith/module-file-tree"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, cleanup, render } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 test("opening a visible file preserves the explorer scroll position", async () => {
   const reportError = vi.fn()

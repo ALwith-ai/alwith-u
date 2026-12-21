@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import { fireEvent, render, screen } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import catalog from "@/locales/zh-CN.json"
 
@@ -11,7 +12,7 @@ const words: Words = (key, values = {}) => {
   if (text === undefined) throw new Error(`No pageMenu.${key}`)
   return text.replaceAll(/{{(\w+)}}/g, (_, name: string) => values[name]!)
 }
-vi.mock("react-i18next", () => ({
+await vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, string>) => words(key.replace("pageMenu.", ""), values)
   })

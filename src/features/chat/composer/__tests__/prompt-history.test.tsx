@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createSession, type Session } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

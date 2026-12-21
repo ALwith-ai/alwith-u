@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { create } from "zustand"
 
 const host = vi.hoisted(() => ({
@@ -11,24 +12,24 @@ const host = vi.hoisted(() => ({
   promptResult: vi.fn().mockResolvedValue(null),
   sendPrompt: vi.fn()
 }))
-vi.mock("@alwith/module-mobile/commands", () => ({
+await vi.mock("@alwith/module-mobile/commands", () => ({
   commands: { bridgePromptResult: host.promptResult, bridgeMobileSessionIds: async () => [] }
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: host.listen }))
-vi.mock("@/bindings", () => ({ commands: { mobileSetActivitySessions: host.publish } }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/api/event", () => ({ listen: host.listen }))
+await vi.mock("@/bindings", () => ({ commands: { mobileSetActivitySessions: host.publish } }))
+await vi.mock("@/lib/client", () => ({
   client: {
     state: { actions: [], connection: "ready", sessions: {}, sessionList: [], runStates: {} },
     store: { subscribe: vi.fn() }
   }
 }))
-vi.mock("@/features/sessions/activity-order", () => ({
+await vi.mock("@/features/sessions/activity-order", () => ({
   useActivityOrder: create(() => ({ ids: ["older", "foreground", "newer"] }))
 }))
-vi.mock("@/lib/settings-store", () => ({ settingsStore: { get: () => false }, updateSettings: vi.fn() }))
-vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
-vi.mock("../actions", async (original) => ({
+await vi.mock("@/lib/settings-store", () => ({ settingsStore: { get: () => false }, updateSettings: vi.fn() }))
+await vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
+await vi.mock("../actions", async (original) => ({
   ...(await original<typeof import("../actions")>()),
   sendMobilePrompt: host.sendPrompt,
   respondMobilePermission: vi.fn()

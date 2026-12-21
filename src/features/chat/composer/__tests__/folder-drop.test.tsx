@@ -1,11 +1,10 @@
-import { mock } from "bun:test"
+import { afterEach, expect, mock, test, vi } from "bun:test"
 
 import { addPrompt, applyUpdate, createSession } from "@alwith/module-chat/client"
 import { drafts, formatMentionUri } from "@alwith/module-chat/conversation"
 import { PhysicalPosition } from "@tauri-apps/api/dpi"
 import type { getCurrentWindow } from "@tauri-apps/api/window"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"

@@ -1,6 +1,7 @@
+import { afterEach, expect, test } from "bun:test"
+
 import type { SkillsListResponse } from "@alwith/module-chat/client"
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 import { useSkillCatalog } from "../skills/use-skill-catalog"
 

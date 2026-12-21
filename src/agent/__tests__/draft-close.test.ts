@@ -1,8 +1,7 @@
-import { CodexClient } from "@alwith/module-chat/client"
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import { CodexClient } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 
 test.each(["main", "chat"] as const)(
   "closing every activity, including %s drafts, leaves a new draft writable",
@@ -15,13 +14,13 @@ test.each(["main", "chat"] as const)(
     })
     const closed = new Set<string>()
     const request = port.acpRequest.bind(port)
-    vi.spyOn(port, "acpRequest").mockImplementation(async (agentId, method, params) => {
+    vi.spyOn(port, "acpRequest").mockImplementation((async (agentId, method, params) => {
       const id = (params as { sessionId?: string } | undefined)?.sessionId
       if (id && closed.has(id)) throw new Error("acpRequest: Session not found")
       const result = await request(agentId, method, params)
       if (id && (method === "session/close" || method === "session/delete")) closed.add(id)
       return result
-    })
+    }) as typeof port.acpRequest)
     try {
       await client.connect()
       const used = await client.newSession("/tmp/used")

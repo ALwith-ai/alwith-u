@@ -1,10 +1,11 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { error as logError } from "@tauri-apps/plugin-log"
 import { toast } from "sonner"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { installGlobalErrorHandlers } from "../global-errors"
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 let dispose: () => void
 beforeEach(() => {
   vi.clearAllMocks()

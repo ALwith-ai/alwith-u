@@ -1,4 +1,4 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
 import { addPrompt, CodexClient, createSession } from "@alwith/module-chat/client"
@@ -18,7 +18,6 @@ import * as opener from "@tauri-apps/plugin-opener"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { type ReactNode, StrictMode, useEffect, useLayoutEffect, useState } from "react"
 import { toast } from "sonner"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ErrorBoundary } from "@/components/error-boundary"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -35,7 +34,7 @@ import { useWorkspace, WorkspaceBrowserEntryContext, WorkspaceHeaderContext, Wor
 import { FileWorkspace } from "../file-workspace"
 import { PreviewPaneContext } from "../preview-pane-context"
 
-vi.mock("@/features/guide/guide-window", () => ({ openGuideWindow: vi.fn() }))
+await vi.mock("@/features/guide/guide-window", () => ({ openGuideWindow: vi.fn() }))
 const actualPluginOpener = await vi.importActual<object>("@tauri-apps/plugin-opener")
 await mock.module("@tauri-apps/plugin-opener", () => ({ ...actualPluginOpener }))
 
@@ -46,7 +45,7 @@ const native = vi.hoisted(() => ({
   close: null as ((event: { preventDefault(): void }) => void) | null
 }))
 const editorFailure = vi.hoisted(() => ({ current: false }))
-vi.mock("@/features/terminal/terminal-workspace", () => ({
+await vi.mock("@/features/terminal/terminal-workspace", () => ({
   TerminalWorkspaceMenuItem: () => null,
   TerminalWorkspacePane: ({ sessionId, autoFocus }: { sessionId: string; autoFocus: boolean }) => (
     <textarea key={sessionId} aria-label={`Terminal ${sessionId}`} autoFocus={autoFocus} />
@@ -59,7 +58,7 @@ await mock.module("@tauri-apps/plugin-clipboard-manager", () => ({
     return Promise.resolve()
   }
 }))
-vi.mock("@/components/theme-provider", () => ({
+await vi.mock("@/components/theme-provider", () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => children,
   useTheme: () => ({ resolvedTheme: "light" })
 }))
@@ -82,10 +81,10 @@ await mock.module("@tauri-apps/api/window", () => ({
   })
 }))
 await mock.module("@tauri-apps/api/event", () => ({ listen: native.listen, emit: vi.fn(), emitTo: vi.fn() }))
-vi.mock("@/features/chat/codex/markdown-renderer", () => ({
+await vi.mock("@/features/chat/codex/markdown-renderer", () => ({
   CodexMarkdownRenderer: ({ text }: { text: string }) => <article>{text}</article>
 }))
-vi.mock("../monaco-editor", () => ({
+await vi.mock("../monaco-editor", () => ({
   default: function CodeEditor(props: TextEditorProps) {
     useEffect(() => {
       if (editorFailure.current) throw new Error("The file tab's Monaco editor is missing")

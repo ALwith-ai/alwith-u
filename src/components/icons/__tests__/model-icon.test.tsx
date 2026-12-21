@@ -1,5 +1,6 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 import { ModelIcon } from "../model-icon"
 afterEach(cleanup)

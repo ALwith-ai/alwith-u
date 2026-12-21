@@ -1,11 +1,12 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const { invoke, save } = vi.hoisted(() => ({ invoke: vi.fn(), save: vi.fn() }))
-vi.mock("@/bindings", () => ({ commands: { createAlwith: invoke } }))
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }))
-vi.mock("@tauri-apps/plugin-dialog", () => ({ save }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("@/bindings", () => ({ commands: { createAlwith: invoke } }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }))
+await vi.mock("@tauri-apps/plugin-dialog", () => ({ save }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 import { CreateAlwith } from "../create-alwith"
 

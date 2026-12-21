@@ -1,7 +1,8 @@
+import { beforeEach, expect, test } from "bun:test"
+
 import type { ExtensionManifest } from "@alwith/module-extension"
 import type { HostSnapshot, ViewContribution } from "@alwith/module-extension/host"
 import { act, fireEvent, render } from "@testing-library/react"
-import { beforeEach, expect, test } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

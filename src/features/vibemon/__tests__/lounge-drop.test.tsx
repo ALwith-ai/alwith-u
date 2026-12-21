@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { useLoungeDrop } from "../use-lounge-drop"
 
@@ -10,13 +11,13 @@ const f = vi.hoisted(() => ({
   request: vi.fn(async () => {}),
   error: vi.fn()
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: (name: string, handler: () => void) => {
     f.handlers.set(name, handler)
     return Promise.resolve(() => f.handlers.delete(name))
   }
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({}),
   WebviewWindow: {
     getByLabel: () =>
@@ -26,7 +27,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
       })
   }
 }))
-vi.mock("@nyssance/atlas/station", async (original) => ({
+await vi.mock("@nyssance/atlas/station", async (original) => ({
   ...(await original<typeof import("@nyssance/atlas/station")>()),
   isStationFullyVisible: () => f.visible,
   readVisibleStation: () =>
@@ -35,8 +36,8 @@ vi.mock("@nyssance/atlas/station", async (original) => ({
       nest: { left: 100, top: 100, right: 200, bottom: 200 }
     })
 }))
-vi.mock("../transport", () => ({ requestVibemon: f.request }))
-vi.mock("../display-error", () => ({ reportVibemonError: f.error }))
+await vi.mock("../transport", () => ({ requestVibemon: f.request }))
+await vi.mock("../display-error", () => ({ reportVibemonError: f.error }))
 afterEach(() => {
   cleanup()
   f.handlers.clear()

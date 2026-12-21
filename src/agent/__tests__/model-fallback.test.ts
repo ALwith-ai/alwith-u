@@ -1,7 +1,8 @@
+import { expect, test, vi } from "bun:test"
+
 import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { expect, test, vi } from "vitest"
 
 const CONFIGURED_MODEL = "gateway:deepseek:test-model"
 const SECOND_MODEL = "gateway:deepseek:second-model"

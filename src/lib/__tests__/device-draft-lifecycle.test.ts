@@ -1,12 +1,13 @@
+import { expect, test, vi } from "bun:test"
+
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import type { AttachmentInfo } from "@alwith/module-device/preview"
-import { expect, test, vi } from "vitest"
 
 import { attachWorkspaceDevice } from "@/features/device/draft-attachment"
 
 import { DesktopCodexClient } from "../desktop-client"
 
-vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: vi.fn() }))
+await vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: vi.fn() }))
 
 const ownerEnded = new Error("Device owner ended while attachment was being prepared")
 
@@ -59,7 +60,7 @@ test.each(["replace", "discard"] as const)("%s a draft while iPhone Duo is attac
     expect(client.state.draftSessions[old]).toBeUndefined()
     if (action === "replace") {
       expect(successor).not.toBe(old)
-      expect(attach.mock.calls).toEqual([[old], [successor]])
+      expect(attach.mock.calls).toEqual<unknown>([[old], [successor]])
       expect(await observed).toMatchObject({ attachment: { udid: "duo", owner: { id: successor } } })
     } else {
       expect(attach.mock.calls).toEqual([[old]])

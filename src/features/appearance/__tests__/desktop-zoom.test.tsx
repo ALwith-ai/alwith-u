@@ -1,8 +1,7 @@
-import { mock } from "bun:test"
+import { afterEach, beforeAll, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { initializeDesktopZoom, setZoomLevel, zoomLevel } from "@alwith/module-desktop-shell/zoom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { AppearanceSection } from "@/features/settings/sections/appearance-section"

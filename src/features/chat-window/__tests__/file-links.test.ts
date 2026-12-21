@@ -1,12 +1,13 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import * as opener from "@tauri-apps/plugin-opener"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { resolveChatDriveFile } from "@/lib/chat-window"
 
 import { openChatWindowFile } from "../file-links"
 
-vi.mock("@/lib/chat-window", () => ({ resolveChatDriveFile: vi.fn() }))
-vi.mock("@tauri-apps/plugin-opener", () => ({ openPath: vi.fn(), openUrl: vi.fn(), revealItemsInDir: vi.fn() }))
+await vi.mock("@/lib/chat-window", () => ({ resolveChatDriveFile: vi.fn() }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ openPath: vi.fn(), openUrl: vi.fn(), revealItemsInDir: vi.fn() }))
 
 beforeEach(() => vi.clearAllMocks())
 

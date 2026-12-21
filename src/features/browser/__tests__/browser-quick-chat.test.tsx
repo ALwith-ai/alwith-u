@@ -1,9 +1,10 @@
 import { mockOf } from "@/test/mock-of"
 import "./language"
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { SessionRunState } from "@alwith/api"
 import { applyUpdate, createSession } from "@alwith/module-chat/client"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import * as clientModule from "@/lib/client"
@@ -11,15 +12,15 @@ import * as clientModule from "@/lib/client"
 import { BrowserQuickChat } from "../browser-quick-chat"
 import { useBrowserQuickChat } from "../quick-chat-state"
 
-vi.mock("../quick-chat-session", () => ({ prepareBrowserChat: vi.fn(async () => {}) }))
-vi.mock("@/features/chat/codex/navigation-audio", async (importOriginal) => ({
+await vi.mock("../quick-chat-session", () => ({ prepareBrowserChat: vi.fn(async () => {}) }))
+await vi.mock("@/features/chat/codex/navigation-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/chat/codex/navigation-audio")>()),
   preloadTimelineUserMessageNavigationInstrument: vi.fn()
 }))
 // This file drives the real focus port through the window it mocks below.
 vi.unmock("@/lib/window-focus")
 const windowFocus = vi.hoisted(() => ({ onChange: (_event: { payload: boolean }) => {} }))
-vi.mock("@tauri-apps/api/webviewWindow", async (importOriginal) => ({
+await vi.mock("@tauri-apps/api/webviewWindow", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/webviewWindow")>()),
   getCurrentWebviewWindow: () => ({
     isFocused: async () => false,

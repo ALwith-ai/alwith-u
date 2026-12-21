@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { useState } from "react"
-import { afterEach, expect, test } from "vitest"
+import { afterEach, expect, test } from "bun:test"
 
 import type { SessionSummary } from "@alwith/module-chat/client"
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { useState } from "react"
+
 import { ThemeProvider } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { client } from "@/lib/client"
@@ -121,7 +122,7 @@ test.each([{ key: "ArrowDown" }, { key: "n", ctrlKey: true }, { key: "j", ctrlKe
     await waitFor(() => expect(document.querySelector('[data-value="session:thread-20"]')).not.toBeNull())
     const current = document.querySelector('[role="option"][aria-selected="true"]')
     expect(current?.getAttribute("data-value")).toBe(nextId)
-    await waitFor(() => expect(input.getAttribute("aria-activedescendant")).toBe(current?.id))
+    await waitFor(() => expect(input.getAttribute("aria-activedescendant")).toBe<unknown>(current?.id))
     fireEvent.keyDown(input, { key: "Enter" })
     expect(selected).toEqual([sessionRows[20]])
     await waitFor(() => expect(view.queryByRole("dialog")).toBeNull())

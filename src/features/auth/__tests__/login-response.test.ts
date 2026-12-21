@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { assertActiveLogin } from "@alwith/module-auth"
-import { expect, test } from "vitest"
 
 const response = {
   user_uuid: "user",

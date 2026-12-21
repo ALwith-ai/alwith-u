@@ -1,14 +1,15 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
 import type { WebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { PhysicalPosition } from "@tauri-apps/api/window"
-import { afterEach, expect, test, vi } from "vitest"
 
 import i18n, { initI18n } from "@/lib/i18n"
 
 import { createVibemonWindowClient, vibemonWindowCall } from "../window-client"
 
 const native = vi.hoisted(() => ({ onMoved: vi.fn() }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ onMoved: native.onMoved })
 }))
 

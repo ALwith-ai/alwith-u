@@ -1,10 +1,11 @@
+import { afterEach, beforeAll, expect, test, vi } from "bun:test"
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeAll, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
-vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({
     onCloseRequested: () => Promise.resolve(() => {}),
     hide: () => {
@@ -12,22 +13,22 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     }
   })
 }))
-vi.mock("@/features/mobile/mobile-section", () => ({ MobileSection: () => null }))
-vi.mock("@/features/drive/drive", () => ({ DriveSettings: () => null }))
-vi.mock("@/features/drive/use-drive-visible", () => ({ useDriveVisible: () => true }))
-vi.mock("@/features/extensions/runtime", () => ({ reportExtensionError: vi.fn() }))
-vi.mock("@/features/extensions/use-extensions", () => ({
+await vi.mock("@/features/mobile/mobile-section", () => ({ MobileSection: () => null }))
+await vi.mock("@/features/drive/drive", () => ({ DriveSettings: () => null }))
+await vi.mock("@/features/drive/use-drive-visible", () => ({ useDriveVisible: () => true }))
+await vi.mock("@/features/extensions/runtime", () => ({ reportExtensionError: vi.fn() }))
+await vi.mock("@/features/extensions/use-extensions", () => ({
   useExtensions: () => ({ host: { views: [] }, state: { native: null } })
 }))
-vi.mock("@/features/extensions/extensions-section", () => ({ ExtensionsSection: () => null }))
-vi.mock("@/features/workspace/editor-settings-dialog", () => ({ EditorSettingsSection: () => null }))
-vi.mock("../sections/general-section", () => ({ GeneralSection: () => null }))
-vi.mock("../sections/appearance-section", () => ({ AppearanceSection: () => null }))
-vi.mock("../sections/account-section", () => ({ AccountSection: () => null }))
-vi.mock("../sections/provider-section", () => ({ ProviderSection: () => null }))
-vi.mock("../sections/voice-section", () => ({ VoiceSection: () => null }))
-vi.mock("../sections/computer-section", () => ({ ComputerSection: () => null }))
-vi.mock("../sections/about-section", () => ({ AboutSection: () => null }))
+await vi.mock("@/features/extensions/extensions-section", () => ({ ExtensionsSection: () => null }))
+await vi.mock("@/features/workspace/editor-settings-dialog", () => ({ EditorSettingsSection: () => null }))
+await vi.mock("../sections/general-section", () => ({ GeneralSection: () => null }))
+await vi.mock("../sections/appearance-section", () => ({ AppearanceSection: () => null }))
+await vi.mock("../sections/account-section", () => ({ AccountSection: () => null }))
+await vi.mock("../sections/provider-section", () => ({ ProviderSection: () => null }))
+await vi.mock("../sections/voice-section", () => ({ VoiceSection: () => null }))
+await vi.mock("../sections/computer-section", () => ({ ComputerSection: () => null }))
+await vi.mock("../sections/about-section", () => ({ AboutSection: () => null }))
 
 import { SettingsPage } from "../settings-page"
 

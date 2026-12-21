@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import type { WebviewWindow } from "@tauri-apps/api/webviewWindow"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const host = vi.hoisted(() => ({
   mac: false,
@@ -11,12 +12,12 @@ const host = vi.hoisted(() => ({
   attach: vi.fn(),
   emit: vi.fn()
 }))
-vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => (host.mac ? "macos" : "windows") }))
-vi.mock("../platform", () => ({ isMac: () => host.mac }))
-vi.mock("../i18n", () => ({ default: { t: () => "Settings" } }))
-vi.mock("@/bindings", () => ({ commands: { attachWindowToMain: host.attach } }))
-vi.mock("@tauri-apps/api/event", () => ({ emitTo: host.emit }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => (host.mac ? "macos" : "windows") }))
+await vi.mock("../platform", () => ({ isMac: () => host.mac }))
+await vi.mock("../i18n", () => ({ default: { t: () => "Settings" } }))
+await vi.mock("@/bindings", () => ({ commands: { attachWindowToMain: host.attach } }))
+await vi.mock("@tauri-apps/api/event", () => ({ emitTo: host.emit }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {
     constructor(label: string, options: ConstructorParameters<typeof WebviewWindow>[1]) {
       host.create(label, options)

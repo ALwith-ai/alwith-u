@@ -1,8 +1,7 @@
-import { type SessionRunState } from "@alwith/api"
-import { createSession } from "@alwith/module-chat/client"
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
-import { CodexClient } from "@alwith/module-chat/client"
+import { type SessionRunState } from "@alwith/api"
+import { CodexClient, createSession } from "@alwith/module-chat/client"
 
 import { createGamepadConfigGenerator } from "../ai-host"
 

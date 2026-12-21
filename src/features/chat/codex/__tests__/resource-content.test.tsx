@@ -1,4 +1,4 @@
-import { mock } from "bun:test"
+import { afterEach, expect, mock, test, vi } from "bun:test"
 
 import { addPrompt, createSession, type ToolItem } from "@alwith/module-chat/client"
 import { formatMentionUri } from "@alwith/module-chat/conversation"
@@ -7,7 +7,6 @@ import * as core from "@tauri-apps/api/core"
 import * as opener from "@tauri-apps/plugin-opener"
 import { fireEvent, render, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { WorkspaceContext } from "@/features/workspace/context"
 import { initI18n } from "@/lib/i18n"

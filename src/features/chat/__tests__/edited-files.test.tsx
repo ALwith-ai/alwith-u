@@ -1,7 +1,8 @@
+import { afterEach, expect, test } from "bun:test"
+
 import type { DiffChange } from "@agentclientprotocol/sdk/experimental/v2"
 import { applyUpdate, createSession, type Session, type ToolItem } from "@alwith/module-chat/client"
 import { act, cleanup, fireEvent } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

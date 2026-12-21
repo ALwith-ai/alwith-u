@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { accountKey, type VibemonAccount } from "@alwith/module-auth/vibemon"
 import { configureVibemon, type VibemonHost } from "@alwith/module-auth/vibemon/core"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { usePlatformAuth } from "@/features/auth/store"
 import { SessionListHostProvider } from "@/features/sessions/session-list-host"
@@ -12,12 +13,12 @@ import i18n, { initI18n } from "@/lib/i18n"
 import { savePreference } from "@/lib/preferences"
 import { openGamepadWindow, openSettingsWindow } from "@/lib/window-manager"
 
-vi.mock("@/lib/window-manager", () => ({
+await vi.mock("@/lib/window-manager", () => ({
   openGamepadWindow: vi.fn(async () => {}),
   openSettingsWindow: vi.fn(async () => {})
 }))
 
-vi.mock("@/lib/preferences", () => ({ savePreference: vi.fn(async () => {}) }))
+await vi.mock("@/lib/preferences", () => ({ savePreference: vi.fn(async () => {}) }))
 
 const originalAuth = usePlatformAuth.getState()
 let dispose = () => {}

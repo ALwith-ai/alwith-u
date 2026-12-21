@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import { applyUpdate, createSession } from "@alwith/module-chat/client"
 import { act, fireEvent, render } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { client } from "@/lib/client"
@@ -9,15 +10,15 @@ import { initI18n } from "@/lib/i18n"
 import { ChatView } from "../chat-view"
 import { navigationSoundStore } from "../codex/navigation-sound-store"
 
-vi.mock("../chat-actions-menu", () => ({ ChatActionsMenu: () => null }))
-vi.mock("../composer", () => ({ ChatComposer: () => null }))
-vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
-vi.mock("../dialogs/image-lightbox", () => ({
+await vi.mock("../chat-actions-menu", () => ({ ChatActionsMenu: () => null }))
+await vi.mock("../composer", () => ({ ChatComposer: () => null }))
+await vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
+await vi.mock("../dialogs/image-lightbox", () => ({
   ImageLightbox: () => null,
   openImageLightbox: vi.fn(),
   openImageGallery: vi.fn()
 }))
-vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {} }))
+await vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {} }))
 
 await initI18n("en")
 navigationSoundStore.setState({ soundMode: "none" })

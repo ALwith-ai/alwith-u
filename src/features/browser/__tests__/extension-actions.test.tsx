@@ -1,6 +1,7 @@
 import "./language"
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { badgeText, type ExtensionAction, ExtensionActions } from "../extension-actions"
 
@@ -8,8 +9,8 @@ const { invoke, listeners } = vi.hoisted(() => ({
   invoke: vi.fn(),
   listeners: new Map<string, (event: { payload: unknown }) => void>()
 }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
     return () => listeners.delete(name)

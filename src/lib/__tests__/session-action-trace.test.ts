@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 const { info } = vi.hoisted(() => ({ info: vi.fn<(...args: string[]) => Promise<void>>() }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/plugin-log", () => ({ info }))
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/plugin-log", () => ({ info }))
 const { traceSessionAction } = await import("../session-action-trace")
 
 beforeEach(() => {

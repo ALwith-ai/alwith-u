@@ -1,13 +1,14 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { error as logError } from "@tauri-apps/plugin-log"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 // The shell owns the updater; this screen only places its card in the navigation footer.
-vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
+await vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   DesktopUpdateStatus: ({ onError }: { onError: (error: unknown) => void }) => (
     <button type="button" onClick={() => onError({ code: "update_failed", message: "Update check failed" })}>

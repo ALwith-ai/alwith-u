@@ -1,14 +1,14 @@
+import { afterEach, expect, test, vi } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 
 import { SkillIcon, skillIconSrc } from "../skill-icon"
 
-vi.mock("@tauri-apps/api/core", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => `asset://localhost/${encodeURIComponent(path)}`
 }))
 

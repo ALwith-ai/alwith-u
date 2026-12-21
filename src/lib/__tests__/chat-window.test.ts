@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import type * as eventApi from "@tauri-apps/api/event"
 import type { Event, EventCallback, EventName } from "@tauri-apps/api/event"
 import type * as windowApi from "@tauri-apps/api/webviewWindow"
-import { afterEach, expect, test, vi } from "vitest"
 
 type Handler = (event: Event<unknown>) => void | Promise<void>
 
@@ -31,8 +32,8 @@ const emitTo: typeof eventApi.emitTo = async (target, event, payload): Promise<v
   await dispatch(windowListeners.get(target)?.get(event) ?? [], event, payload)
 }
 
-vi.mock("@tauri-apps/api/event", () => ({ emitTo, listen }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({ emitTo, listen }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: { getByLabel },
   getCurrentWebviewWindow: () => {
     const label = currentLabel

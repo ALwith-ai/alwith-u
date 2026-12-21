@@ -1,10 +1,10 @@
+import { afterEach, expect, test, vi } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
 import { CodexClient, type PendingAction } from "@alwith/module-chat/client"
 import { PermissionModeMenu } from "@alwith/module-chat/conversation"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { client as applicationClient } from "@/lib/client"

@@ -1,17 +1,18 @@
+import { expect, test, vi } from "bun:test"
+
 import type { CodexClient } from "@alwith/module-chat/client"
 import { createSession } from "@alwith/module-chat/client"
 import { isPermissionGranted } from "@tauri-apps/plugin-notification"
-import { expect, test, vi } from "vitest"
 
 import { reportBackgroundError } from "../background-errors"
 import { watchForNotifications } from "../notifications"
 
-vi.mock("@tauri-apps/plugin-notification", () => ({
+await vi.mock("@tauri-apps/plugin-notification", () => ({
   isPermissionGranted: vi.fn(),
   requestPermission: vi.fn(),
   sendNotification: vi.fn()
 }))
-vi.mock("../background-errors", () => ({ reportBackgroundError: vi.fn() }))
+await vi.mock("../background-errors", () => ({ reportBackgroundError: vi.fn() }))
 
 test("notification failures after a completed turn preserve the session and original error", async () => {
   const session = {

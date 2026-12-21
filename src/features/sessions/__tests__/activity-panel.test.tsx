@@ -1,9 +1,10 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type SessionRunState } from "@alwith/api"
 import { createSession, type MessageItem } from "@alwith/module-chat/client"
 import type { SessionSummary } from "@alwith/module-chat/client"
 import { sessionNavigationStore } from "@alwith/module-chat/session-list"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { useChatWindowSurface } from "@/lib/chat-window-state"
 import { client } from "@/lib/client"
@@ -15,13 +16,13 @@ import { SessionListHostProvider } from "../session-list-host"
 import { useSessionsUiStore } from "../store"
 
 const terminalMetadata = vi.hoisted((): { ports: Record<string, number[]> } => ({ ports: {} }))
-vi.mock("@/features/terminal/ports", async (original) => ({
+await vi.mock("@/features/terminal/ports", async (original) => ({
   ...(await original<object>()),
   useTerminalPorts: () => terminalMetadata.ports
 }))
 await initI18n("en")
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(async () => {}), openPath: vi.fn(async () => {}) }))
-vi.mock("@/lib/chat-window", () => ({ focusChatSession: vi.fn(async () => {}) }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(async () => {}), openPath: vi.fn(async () => {}) }))
+await vi.mock("@/lib/chat-window", () => ({ focusChatSession: vi.fn(async () => {}) }))
 const { focusChatSession } = await import("@/lib/chat-window")
 const { openUrl } = await import("@tauri-apps/plugin-opener")
 const originalState = client.state
@@ -35,6 +36,7 @@ afterEach(async () => {
       useSessionsUiStore.setState(originalUi, true)
       sessionNavigationStore(sessionListClient).set({ activityCollapsedGroups: new Set() })
       useChatWindowSurface.setState({ sessionId: null, visible: false })
+      vi.clearAllMocks()
       vi.restoreAllMocks()
     })
   })

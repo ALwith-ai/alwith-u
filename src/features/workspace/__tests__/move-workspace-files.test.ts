@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type CloseDecision, createEditorController } from "@alwith/module-editor"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { moveWorkspaceFiles, type WorkspaceMoveOwner } from "../move-workspace-files"
 
@@ -46,7 +47,7 @@ test("native folder move saves dirty text and reopens each destination with its 
     return { moves: [{ from: "/source/folder", to: "/target/folder" }], cloud: false, error: null }
   })
   expect(await moveWorkspaceFiles(["/source/folder"], "/target", { owners: [owner], invokeMove, open })).toBe(true)
-  expect(open.mock.calls).toEqual([
+  expect(open.mock.calls).toEqual<unknown>([
     ["/target/folder/a.md", true, false],
     ["/target/folder/b.md", false, true]
   ])

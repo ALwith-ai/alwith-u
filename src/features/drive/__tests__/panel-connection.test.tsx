@@ -1,7 +1,8 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { CONTRACT_VERSION, createDriveController, type DriveResponse, type Snapshot } from "@alwith/module-drive"
 import { DrivePanel } from "@alwith/module-drive/react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 import { driveControls } from "../controls"
 

@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { gatewayModelId, type ProviderSnapshot } from "@alwith/module-chat/settings"
-import { expect, test } from "vitest"
 
 import { enterpriseCatalog, isEnterpriseModel, projectEnterpriseProviders } from "../enterprise-providers"
 

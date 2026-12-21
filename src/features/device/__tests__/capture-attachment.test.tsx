@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
 import type { DeviceCapture } from "@alwith/module-device/preview"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { Composer } from "@/features/chat/__tests__/timeline-host"
 import { initI18n } from "@/lib/i18n"

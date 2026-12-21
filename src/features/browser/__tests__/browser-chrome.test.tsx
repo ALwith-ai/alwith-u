@@ -1,8 +1,8 @@
 import "./language"
-import { mock } from "bun:test"
+
+import { beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { BrowserPane, type BrowserPaneHandle } from "../browser-pane"
 
@@ -11,7 +11,7 @@ const { invoke, listeners } = vi.hoisted(() => ({
   listeners: new Map<string, (event: { payload: unknown }) => void>()
 }))
 // Extension buttons have their own suite; here they would only add calls to count.
-vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
+await vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
 await mock.module("@tauri-apps/api/core", () => ({ invoke }))
 await mock.module("@tauri-apps/api/event", () => ({
   listen: async (name: string, handler: (event: { payload: unknown }) => void) => {

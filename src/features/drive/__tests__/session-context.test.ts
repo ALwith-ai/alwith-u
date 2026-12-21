@@ -1,7 +1,6 @@
-import { mock } from "bun:test"
+import { beforeEach, expect, mock, test, vi } from "bun:test"
 
 import type { DriveRequest } from "@alwith/module-drive"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const invoke = vi.hoisted(() => vi.fn())
 await mock.module("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke }))

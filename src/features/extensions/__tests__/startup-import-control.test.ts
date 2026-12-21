@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import type { ExtensionRuntime } from "@alwith/module-extension/host"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const fixture = vi.hoisted(() => ({
   label: "settings",
@@ -20,9 +21,9 @@ const fixture = vi.hoisted(() => ({
   scan: vi.fn(),
   startupTasks: [] as string[]
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: fixture.label }) }))
-vi.mock("../runtime", () => ({ startExtensionRuntime: fixture.start }))
-vi.mock("../reload-window", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: fixture.label }) }))
+await vi.mock("../runtime", () => ({ startExtensionRuntime: fixture.start }))
+await vi.mock("../reload-window", () => ({
   requestMainReload: fixture.request,
   serveMainReload: (handler: (id: string) => Promise<string>) => {
     fixture.subscriptions++
@@ -30,10 +31,10 @@ vi.mock("../reload-window", () => ({
     return Promise.resolve(() => {})
   }
 }))
-vi.mock("../install-service", () => ({ executeStagedInstall: fixture.install, executeReload: fixture.install }))
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
-vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
-vi.mock("@/bindings", () => ({
+await vi.mock("../install-service", () => ({ executeStagedInstall: fixture.install, executeReload: fixture.install }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
+await vi.mock("@/bindings", () => ({
   commands: {
     extensionInboxScan: () => Promise.resolve({ operationId: "startup", tasks: fixture.startupTasks, errors: [] }),
     extensionInboxScanExtension: fixture.scan,

@@ -1,8 +1,9 @@
+import { expect, test, vi } from "bun:test"
+
 import { createEditorController, defaultEditorLabels, EditorWorkbench } from "@alwith/module-editor"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { fireEvent, render, waitFor } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 test.each(["report.txt", "document.docx", "archive.zip"])(
   "%s past VS Code's large file limit retains a file tab, system actions and an explicit way to open it",

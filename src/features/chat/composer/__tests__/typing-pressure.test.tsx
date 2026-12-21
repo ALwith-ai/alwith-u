@@ -1,13 +1,14 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { Composer, drafts, type ModelMenuProps } from "@alwith/module-chat/conversation"
+import { presentModelCatalog } from "@alwith/module-chat/desktop"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Profiler } from "react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { ChatTimelineHost } from "../../__tests__/timeline-host"
-import { presentModelCatalog } from "@alwith/module-chat/desktop"
 
 await initI18n("en")
 afterEach(() => {

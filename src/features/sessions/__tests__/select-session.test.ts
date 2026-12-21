@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import type { ComposerDraft } from "@alwith/module-chat/conversation"
 import { error as logError } from "@tauri-apps/plugin-log"
-import { expect, test, vi } from "vitest"
 
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 import type { ChatTransfer } from "@/lib/chat-window"

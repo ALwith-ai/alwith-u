@@ -1,15 +1,16 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import * as core from "@tauri-apps/api/core"
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
 import { act, render, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { AboutSection } from "../about-section"
 
-vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
-vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
+await vi.mock("@tauri-apps/api/core", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+await vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useDesktopUpdater: () => ({ state: { type: "idle" }, confirmInstallAndRelaunch: vi.fn() })
 }))

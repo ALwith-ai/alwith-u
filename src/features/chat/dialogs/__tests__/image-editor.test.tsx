@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -170,7 +171,7 @@ test("the color picker changes new marks without recoloring previous strokes, in
   fireEvent.click(view.getByRole("button", { name: "Rectangle" }))
   draw()
   const colors = [...selection.querySelectorAll("path")].map((path) => path.getAttribute("stroke"))
-  expect(colors[0]).toBe(originalColor)
+  expect(colors[0]).toBe<unknown>(originalColor)
   expect(colors[1]).not.toBe(originalColor)
   expect(colors[1]).toBe("#2563eb")
   fireEvent.click(view.getByRole("button", { name: "Undo" }))

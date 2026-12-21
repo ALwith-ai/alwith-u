@@ -1,10 +1,9 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 
 import { DesktopCodexClient } from "../desktop-client"
-vi.mock("@/features/chat/composer/input-mode-config", () => ({
+await vi.mock("@/features/chat/composer/input-mode-config", () => ({
   deleteSessionInputMode: vi.fn()
 }))
 test("cancel leaves application services running; archive and delete clean only their explicit chat", async () => {

@@ -1,7 +1,8 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { createSession, type Session } from "@alwith/module-chat/client"
 import { drafts, useComposerPrediction } from "@alwith/module-chat/conversation"
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { useStore } from "zustand"
 
 import { client } from "@/lib/client"

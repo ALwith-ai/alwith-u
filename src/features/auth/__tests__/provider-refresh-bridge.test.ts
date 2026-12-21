@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { EventCallback, EventName } from "@tauri-apps/api/event"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { createProviderRefreshClient, serveProviderRefresh } from "../provider-refresh-bridge"
 

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { imageEditPrompt, imagePoint } from "../image-edit"
 import { promptText } from "./prompt-text"

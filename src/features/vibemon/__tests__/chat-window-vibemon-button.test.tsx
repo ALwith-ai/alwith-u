@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { requestChatSurface } from "@/lib/chat-window"
 import { initI18n } from "@/lib/i18n"
@@ -7,9 +8,9 @@ import { initI18n } from "@/lib/i18n"
 import { ChatWindowVibemonButton } from "../chat-window-vibemon-button"
 import { collapseChatToVibemon } from "../window-client"
 
-vi.mock("../window-client", () => ({ collapseChatToVibemon: vi.fn() }))
-vi.mock("@/lib/chat-window", () => ({ requestChatSurface: vi.fn() }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("../window-client", () => ({ collapseChatToVibemon: vi.fn() }))
+await vi.mock("@/lib/chat-window", () => ({ requestChatSurface: vi.fn() }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ onCloseRequested: () => Promise.resolve(() => {}) })
 }))
 beforeEach(async () => {

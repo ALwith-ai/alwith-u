@@ -1,8 +1,8 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
 const native = vi.hoisted(() => ({ invoke: vi.fn(), stopSession: vi.fn() }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: native.invoke }))
-vi.mock("@alwith/module-computer/commands", async (importOriginal) => ({
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: native.invoke }))
+await vi.mock("@alwith/module-computer/commands", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@alwith/module-computer/commands")>()),
   commands: { stopSession: native.stopSession }
 }))
@@ -52,7 +52,7 @@ test("computer application tools preserve the native schema and route results to
     signal: new AbortController().signal,
     agent: {} as Parameters<typeof tool.execute>[1]["agent"]
   }
-  expect(await tool.execute(args, context)).toEqual(observation)
+  expect(await tool.execute(args, context)).toEqual<unknown>(observation)
   expect(native.invoke).toHaveBeenLastCalledWith("plugin:alwith-computer|call_application_tool", {
     sessionId: context.sessionId,
     name: "get_app_state",

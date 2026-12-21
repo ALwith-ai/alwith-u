@@ -1,7 +1,7 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 const native = vi.hoisted(() => ({ bind: vi.fn(), refresh: vi.fn(), clear: vi.fn(), status: vi.fn() }))
-vi.mock("@/bindings", () => ({
+await vi.mock("@/bindings", () => ({
   commands: {
     enterpriseBind: native.bind,
     enterpriseRefresh: native.refresh,
@@ -9,10 +9,10 @@ vi.mock("@/bindings", () => ({
     enterpriseStatus: native.status
   }
 }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }))
-vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
+await vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }))
+await vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 import { createEnterpriseModels } from "../enterprise-models"
 
@@ -42,11 +42,13 @@ test("enterprise preparation passes association metadata without requesting ALwi
   const { host, models } = fixture()
   await models.refresh()
   expect(native.bind).toHaveBeenCalledWith({
-      environment: "production",
-      userUuid: "alice",
-      email: "alice@alwith.example"
-    })
-  expect(native.refresh).toHaveBeenCalledWith(expect.objectContaining({ email: "alice@alwith.example" }), 3, { "deepseek-V4.1-flash": "企业内部模型123" })
+    environment: "production",
+    userUuid: "alice",
+    email: "alice@alwith.example"
+  })
+  expect(native.refresh).toHaveBeenCalledWith(expect.objectContaining({ email: "alice@alwith.example" }), 3, {
+    "deepseek-V4.1-flash": "企业内部模型123"
+  })
   expect(host.validate).not.toHaveBeenCalled()
   expect(host.authenticated).not.toHaveBeenCalled()
   expect(host.refreshProfile).not.toHaveBeenCalled()

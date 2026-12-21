@@ -1,4 +1,4 @@
-import { mock } from "bun:test"
+import { expect, mock, test, vi } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
 import { type ClientOptions, CodexClient, createSession } from "@alwith/module-chat/client"
@@ -8,7 +8,6 @@ import * as core from "@tauri-apps/api/core"
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { act, fireEvent, render as renderView, waitFor, within } from "@testing-library/react"
 import { type ReactElement, StrictMode, useState } from "react"
-import { expect, test, vi } from "vitest"
 
 import { commands } from "@/bindings"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -36,7 +35,7 @@ import { Composer } from "./timeline-host"
 
 const actualApiCore = await vi.importActual<object>("@tauri-apps/api/core")
 await mock.module("@tauri-apps/api/core", () => ({ ...actualApiCore }))
-vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
+await vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
 
 // ACP uses native Web Streams; jsdom supplies only the browser surface.
 Object.assign(globalThis, { TransformStream, ReadableStream, WritableStream })
@@ -492,7 +491,7 @@ test("a pending floating folder picker does not lock input or replace a newer ch
     await waitFor(() => expect(Object.keys(env.real.state.draftSessions)[0]).not.toBe(original))
     const replacement = must(Object.keys(env.real.state.draftSessions)[0], "the replacement draft")
     await act(() => Promise.try(() => choose("/tmp/stale-directory")))
-    expect(env.real.session(replacement).cwd).toBe(windowPreferences.lastProjectDirectory)
+    expect(env.real.session(replacement).cwd).toBe<unknown>(windowPreferences.lastProjectDirectory)
     expect(Object.keys(env.real.state.draftSessions)).toEqual([replacement])
   } finally {
     choose?.("/tmp/stale-directory")
@@ -1100,7 +1099,7 @@ test.each(["ready", "pending", "failure", "chat"] as const)(
       )
       if (outcome === "chat") {
         await act(() => Promise.try(binding.resolve))
-        const imageDraftId = await must(prepare.mock.results[0], "image draft preparation").value
+        const imageDraftId = (await must(prepare.mock.results[0], "image draft preparation").value) as string
         await waitFor(() => expect(env.real.state.sessions[imageDraftId]).toBeUndefined())
       }
       await waitFor(() => expect(env.real.state.drafts).toEqual({}))
@@ -2323,12 +2322,12 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
       env.fake.gateways.set(runtimeId, gateway)
     })
     expect(real.session(id).attached).toBe(false)
-    vi.spyOn(env.port, "acpRequest").mockImplementation(async (...args) => {
+    vi.spyOn(env.port, "acpRequest").mockImplementation((async (...args) => {
       const response = await command(...args)
       if (args[1] !== "session/resume") return response
       real.observeEnterpriseRevocations([action === "new revocation" ? { ...revoked, revision: "8" } : revoked])
       return { ...(response as object), _meta: { alwith: { enterpriseAuthorizationRevision: "7" } } }
-    })
+    }) as typeof env.port.acpRequest)
     if (action === "select") {
       const trigger = await view.findByTestId("model-trigger")
       await waitFor(() => expect(trigger).toBeEnabled())

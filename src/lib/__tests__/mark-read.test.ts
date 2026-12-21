@@ -1,7 +1,6 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 
 import { client, markRead } from "../client"
 import * as runtimeModule from "../runtime"

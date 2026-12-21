@@ -1,13 +1,14 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode } from "react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { AuthGate } from "../auth-gate"
 import { authClient } from "../store"
 
-vi.mock("../store", () => ({
+await vi.mock("../store", () => ({
   authClient: { sendVerificationCode: vi.fn().mockResolvedValue(undefined) },
   loginPlatform: vi.fn(),
   usePlatformAuth: (select: (state: { isAuthenticated: boolean; isLoading: boolean }) => unknown) =>

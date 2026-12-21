@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import type { DeviceBridge } from "@alwith/module-device/preview"
-import { expect, test, vi } from "vitest"
 
 import { devicePresentation } from "../presentation"
 

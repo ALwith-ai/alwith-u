@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { ResourceScope } from "@alwith/module-extension/host"
-import { expect, test } from "vitest"
 
 import { createPluginEvents } from "../events"
 

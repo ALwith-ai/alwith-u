@@ -1,4 +1,4 @@
-import { vi } from "vitest"
+import { vi } from "bun:test"
 
 import { type SettingsSnapshot, settingsStore } from "../settings-store"
 let revision = 0

@@ -1,9 +1,8 @@
-import { mock } from "bun:test"
+import { afterEach, expect, mock, test, vi } from "bun:test"
 
 import * as core from "@tauri-apps/api/core"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -37,10 +36,10 @@ test("late reads cannot replace a newly selected file; errors remain visible", a
   let complete: (value: unknown) => void = () => {}
   vi.spyOn(core, "invoke")
     .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
+      (() =>
+        new Promise<unknown>((resolve) => {
           complete = resolve
-        })
+        })) as typeof core.invoke
     )
     .mockResolvedValueOnce({ kind: "image", mimeType: "image/png", data: "cG5n" })
     .mockRejectedValueOnce(new Error("File no longer exists"))

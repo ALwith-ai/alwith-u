@@ -1,11 +1,12 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { isTauri } from "@tauri-apps/api/core"
 import { writeText } from "@tauri-apps/plugin-clipboard-manager"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { copyText } from "../clipboard"
 
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: vi.fn() }))
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn() }))
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: vi.fn() }))
+await vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn() }))
 afterEach(() => {
   vi.resetAllMocks()
   vi.unstubAllGlobals()

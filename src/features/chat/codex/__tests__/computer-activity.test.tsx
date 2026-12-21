@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { ToolItem } from "@alwith/module-chat/client"
 import { cleanup, screen } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("../activity-host", () => ({
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("../activity-host", () => ({
   useChatActivityHost: () => ({
     t: (key: string) => key,
     i18n: { language: "en" },

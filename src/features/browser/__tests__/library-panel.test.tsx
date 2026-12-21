@@ -1,13 +1,14 @@
 import "./language"
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const { invoke, open } = vi.hoisted(() => ({
   invoke: vi.fn(async (_command: string, _args?: unknown): Promise<unknown> => undefined),
   open: vi.fn(async (): Promise<string | null> => null)
 }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke }))
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
+await vi.mock("@tauri-apps/plugin-dialog", () => ({ open }))
 
 import { libraryStore } from "../library"
 import { LibraryPanel } from "../library-panel"

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { match, passes, searchable, searchQuery } from "../match"
 import { fold, latin } from "../text"

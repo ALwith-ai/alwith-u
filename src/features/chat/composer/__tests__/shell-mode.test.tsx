@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { WorkspaceContext, type WorkspaceFileReference } from "@/features/workspace/context"
 import { client } from "@/lib/client"

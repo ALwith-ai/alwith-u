@@ -1,17 +1,18 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { DriveRequest, DriveResponse, Snapshot } from "@alwith/module-drive"
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react"
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const mock = vi.hoisted(() => ({
   request: vi.fn<(request: DriveRequest) => Promise<DriveResponse>>(),
   error: vi.fn()
 }))
-vi.mock("../use-drive-visible", () => ({ useDriveVisible: () => true }))
-vi.mock("sonner", () => ({ toast: { error: mock.error } }))
-vi.mock("../controller", async () => {
+await vi.mock("../use-drive-visible", () => ({ useDriveVisible: () => true }))
+await vi.mock("sonner", () => ({ toast: { error: mock.error } }))
+await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
   const transport = { request: mock.request, subscribe: () => Promise.resolve(() => {}) }
   return { drive: createDriveController(transport), driveTransport: transport }

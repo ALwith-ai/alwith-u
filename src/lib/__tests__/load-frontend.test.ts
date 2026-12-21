@@ -1,9 +1,9 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 import { loadFrontend } from "../load-frontend"
 
 const log = vi.hoisted(() => ({ error: vi.fn().mockResolvedValue(undefined) }))
-vi.mock("@tauri-apps/plugin-log", () => log)
+await vi.mock("@tauri-apps/plugin-log", () => log)
 
 afterEach(() => {
   document.body.innerHTML = ""

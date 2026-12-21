@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { cleanup, fireEvent, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const ports = vi.hoisted(() => ({
   start: vi.fn(),
@@ -9,7 +10,7 @@ const ports = vi.hoisted(() => ({
   recover: vi.fn(),
   create: vi.fn()
 }))
-vi.mock("@alwith/module-extension/tauri", () => ({
+await vi.mock("@alwith/module-extension/tauri", () => ({
   createTauriExtensionRuntime: (options: unknown) => {
     ports.create(options)
     return {
@@ -21,16 +22,16 @@ vi.mock("@alwith/module-extension/tauri", () => ({
     }
   }
 }))
-vi.mock("@alwith/module-extension/react", () => ({ mountReact: vi.fn(), useHostSnapshot: () => ({}) }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }))
-vi.mock("@/bindings", () => ({ commands: { extensionBundles: ports.bundles } }))
-vi.mock("../bundled", () => ({ ensureBundledExtensions: ports.ensure }))
-vi.mock("../capabilities", () => ({ createHostCapabilities: () => ({}) }))
-vi.mock("../capabilities/common", () => ({ commonCapabilities: {} }))
-vi.mock("../legacy/host", () => ({ createPluginHost: () => ({}), createLegacyHost: () => ({}) }))
-vi.mock("../ui", () => ({}))
-vi.mock("../startup-import-control", () => ({ refreshExtensions: ports.recover }))
-vi.mock("@/features/drive/plugin-bridge", () => ({ bindDrivePluginData: vi.fn() }))
+await vi.mock("@alwith/module-extension/react", () => ({ mountReact: vi.fn(), useHostSnapshot: () => ({}) }))
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }))
+await vi.mock("@/bindings", () => ({ commands: { extensionBundles: ports.bundles } }))
+await vi.mock("../bundled", () => ({ ensureBundledExtensions: ports.ensure }))
+await vi.mock("../capabilities", () => ({ createHostCapabilities: () => ({}) }))
+await vi.mock("../capabilities/common", () => ({ commonCapabilities: {} }))
+await vi.mock("../legacy/host", () => ({ createPluginHost: () => ({}), createLegacyHost: () => ({}) }))
+await vi.mock("../ui", () => ({}))
+await vi.mock("../startup-import-control", () => ({ refreshExtensions: ports.recover }))
+await vi.mock("@/features/drive/plugin-bridge", () => ({ bindDrivePluginData: vi.fn() }))
 
 beforeEach(() => {
   vi.resetModules()

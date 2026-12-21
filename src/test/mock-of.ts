@@ -1,4 +1,4 @@
-import type { Mock } from "vitest"
+import type { Mock } from "bun:test"
 
 /** Reads a mocked method off its owner without detaching it as an unbound method. */
 export function mockOf<Owner, Key extends keyof Owner>(

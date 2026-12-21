@@ -1,8 +1,9 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { ResourceScope } from "@alwith/module-extension/host"
 import { clearMocks, mockWindows } from "@tauri-apps/api/mocks"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { toast, Toaster } from "sonner"
-import { afterEach, expect, test } from "vitest"
 
 import { setDriveArchiveOwner } from "@/features/drive/plugin-bridge"
 

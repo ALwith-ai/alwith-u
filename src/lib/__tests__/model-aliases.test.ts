@@ -1,9 +1,9 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
 import { saveModelAlias } from "../model-aliases"
 import { settingsStore } from "../settings-store"
 
-vi.mock("../settings-store", () => ({
+await vi.mock("../settings-store", () => ({
   settingsStore: { read: vi.fn(), write: vi.fn() }
 }))
 

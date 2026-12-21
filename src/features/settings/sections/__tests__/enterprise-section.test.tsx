@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const host = vi.hoisted(() => ({
   user: { user_uuid: "alice" },
@@ -12,7 +13,7 @@ const host = vi.hoisted(() => ({
   request: vi.fn(),
   open: vi.fn()
 }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async (_name, callback) => {
     host.onEvent = callback
     return () => {
@@ -20,8 +21,8 @@ vi.mock("@tauri-apps/api/event", () => ({
     }
   })
 }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("@/bindings", () => ({
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("@/bindings", () => ({
   commands: {
     enterpriseStatus: host.status,
     enterpriseBegin: host.begin,
@@ -29,8 +30,8 @@ vi.mock("@/bindings", () => ({
     enterpriseLogout: host.logout
   }
 }))
-vi.mock("@/lib/open", () => ({ openExternal: host.open }))
-vi.mock("@/features/auth/store", () => ({
+await vi.mock("@/lib/open", () => ({ openExternal: host.open }))
+await vi.mock("@/features/auth/store", () => ({
   usePlatformAuth: Object.assign(
     (select: (state: { user: typeof host.user }) => unknown) => select({ user: host.user }),
     { getState: () => ({ user: host.user }) }

@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import { CONTRACT_VERSION, type DriveRequest, type DriveResponse } from "@alwith/module-drive"
 import type { DataSnapshot, ExtensionData, Json } from "@alwith/module-extension"
-import { expect, test, vi } from "vitest"
 
 import {
   assertPluginSessionArchiveAllowed,

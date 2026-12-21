@@ -1,6 +1,7 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { connect, emptyCanvas, parseCanvas, putNode, serializeCanvas } from "@nyssance/metro"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { PanelControlsContext } from "@/features/workspace/panel-controls-context"
 
@@ -9,16 +10,16 @@ import { BOARD_FILE, type BoardStore, createBoardStore } from "../store"
 import { memoryFiles } from "./memory-files"
 
 const stores = vi.hoisted(() => ({ current: null as unknown }))
-vi.mock("../service", () => ({ showBoard: () => Promise.resolve(stores.current) }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("../service", () => ({ showBoard: () => Promise.resolve(stores.current) }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 const clipboard = vi.hoisted(() => ({ text: "" }))
-vi.mock("@/lib/clipboard", () => ({
+await vi.mock("@/lib/clipboard", () => ({
   copyText: (value: string) => {
     clipboard.text = value
     return Promise.resolve()
   }
 }))
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
 
 let store: BoardStore
 beforeEach(() => {

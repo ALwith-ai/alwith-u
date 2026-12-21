@@ -1,7 +1,8 @@
+import { expect, test, vi } from "bun:test"
+
 import type { EditorController } from "@alwith/module-editor"
 import { preserveFileTabView, releaseFileTabViews } from "@alwith/module-editor/tabs/view-state"
 import type { editor } from "monaco-editor"
-import { expect, test, vi } from "vitest"
 
 test("a closed file's view survives document replacement while a fresh navigation takes precedence", () => {
   const controller = {} as EditorController

@@ -1,16 +1,17 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { PluginSummary } from "@alwith/module-chat/client"
 import { PluginIcon as CatalogIcon, pluginIconSrc } from "@alwith/module-chat/plugins"
 import { cleanup, fireEvent, render } from "@testing-library/react"
 import { type ComponentProps, createElement } from "react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 
 import { PluginsHostProvider } from "../plugins-host"
 
 const theme = vi.hoisted(() => ({ resolvedTheme: "light" }))
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => theme }))
-vi.mock("@tauri-apps/api/core", async (original) => ({
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => theme }))
+await vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
   convertFileSrc: (path: string) => `asset://localhost/${encodeURIComponent(path)}`
 }))

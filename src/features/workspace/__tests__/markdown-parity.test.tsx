@@ -1,9 +1,10 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createPreviewProviders, type PreviewProps } from "@alwith/module-editor/previews"
 import { Editor, editorViewCtx } from "@milkdown/core"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { useMemo, useState } from "react"
-import { afterEach, expect, test, vi } from "vitest"
 
 function fixture(text: string): PreviewProps {
   return {

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { type ReloadPort, runExtensionReload } from "../reload-service"
 

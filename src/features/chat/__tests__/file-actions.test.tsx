@@ -1,18 +1,19 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { commands as fsCommands } from "@alwith/module-fs/commands"
 import { error as logError } from "@tauri-apps/plugin-log"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { WorkspaceContext } from "@/features/workspace/context"
 import * as platform from "@/lib/platform"
 
 import { ChatDirectoryContext, ChatOpenWebLinkContext, useOpenChatLink } from "../file-actions"
 
-vi.mock("@tauri-apps/plugin-opener", async (original) => ({ ...(await original<object>()) }))
-vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()) }))
+await vi.mock("@tauri-apps/plugin-opener", async (original) => ({ ...(await original<object>()) }))
+await vi.mock("@/lib/platform", async (original) => ({ ...(await original<object>()) }))
 
 afterEach(() => vi.restoreAllMocks())
 

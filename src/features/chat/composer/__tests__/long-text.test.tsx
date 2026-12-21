@@ -1,15 +1,16 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { commands } from "@alwith/module-chat/commands"
 import { drafts, exportDraft, importDraft, isPastedTextAttachment } from "@alwith/module-chat/conversation"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { Composer } from "../../__tests__/timeline-host"
 
-vi.mock("@tauri-apps/plugin-opener", async (original) => ({ ...(await original<object>()) }))
+await vi.mock("@tauri-apps/plugin-opener", async (original) => ({ ...(await original<object>()) }))
 
 await initI18n("en")
 const session = (id = "paste-session") => ({ ...createSession(id, "/tmp"), attached: true })

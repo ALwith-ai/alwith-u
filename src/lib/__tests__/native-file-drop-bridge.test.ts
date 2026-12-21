@@ -1,7 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
 import { readFileSync } from "node:fs"
 import { runInNewContext } from "node:vm"
-
-import { afterEach, expect, test, vi } from "vitest"
 
 import { installNativeFileDropGuard } from "../native-file-drop"
 

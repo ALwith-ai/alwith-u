@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { ExtensionSettingsControls } from "../extension-settings-controls"
 

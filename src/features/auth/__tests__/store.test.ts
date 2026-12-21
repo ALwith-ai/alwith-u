@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import type { EventCallback } from "@tauri-apps/api/event"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const host = vi.hoisted(() => ({
   values: new Map<string, unknown>(),
@@ -17,10 +18,10 @@ const host = vi.hoisted(() => ({
   enterpriseStatus: vi.fn(),
   enterpriseUpdateAccount: vi.fn()
 }))
-vi.mock("@/lib/app-env", () => ({
+await vi.mock("@/lib/app-env", () => ({
   appEnv: { apiBaseUrl: "https://api.example.test/service", environment: "production" }
 }))
-vi.mock("@/lib/store", () => ({
+await vi.mock("@/lib/store", () => ({
   openStore: () => ({
     get: async (key: string) => host.values.get(key),
     set: async (key: string, value: unknown) => {
@@ -31,20 +32,20 @@ vi.mock("@/lib/store", () => ({
     }
   })
 }))
-vi.mock("@alwith/module-auth/transport", () => ({
+await vi.mock("@alwith/module-auth/transport", () => ({
   createAuthTransport: () => ({
     request: host.request,
     authenticated: async (action: (token: string) => Promise<void>) => action("test-access"),
     invalidate: async () => {}
   })
 }))
-vi.mock("@alwith/module-auth/tauri", () => ({ createTauriAuthRefresh: () => vi.fn() }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
-vi.mock("@tauri-apps/api/app", () => ({ getIdentifier: host.identifier }))
-vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }))
-vi.mock("@tauri-apps/plugin-os", () => ({ arch: () => "aarch64", platform: host.platform }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
-vi.mock("@tauri-apps/api/event", () => {
+await vi.mock("@alwith/module-auth/tauri", () => ({ createTauriAuthRefresh: () => vi.fn() }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
+await vi.mock("@tauri-apps/api/app", () => ({ getIdentifier: host.identifier }))
+await vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }))
+await vi.mock("@tauri-apps/plugin-os", () => ({ arch: () => "aarch64", platform: host.platform }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
+await vi.mock("@tauri-apps/api/event", () => {
   const emit = async (name: string, payload: unknown) => {
     for (const handler of host.listeners.get(name) ?? []) handler({ event: name, id: 0, payload })
   }
@@ -61,11 +62,11 @@ vi.mock("@tauri-apps/api/event", () => {
     }
   }
 })
-vi.mock("@alwith/module-chat/settings", async (original) => ({
+await vi.mock("@alwith/module-chat/settings", async (original) => ({
   ...(await original<object>()),
   createManagedProvidersPort: () => ({ bind: host.bind, refresh: host.refresh, clear: host.clear })
 }))
-vi.mock("@/bindings", () => ({
+await vi.mock("@/bindings", () => ({
   commands: {
     enterpriseBind: host.enterpriseBind,
     enterpriseRefresh: host.enterpriseRefresh,
@@ -74,8 +75,8 @@ vi.mock("@/bindings", () => ({
     enterpriseUpdateAccount: host.enterpriseUpdateAccount
   }
 }))
-vi.mock("sonner", () => ({ toast: { error: host.errors } }))
-vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
+await vi.mock("sonner", () => ({ toast: { error: host.errors } }))
+await vi.mock("@/lib/i18n", () => ({ default: { t: (key: string) => key } }))
 
 const cached = { user_uuid: "account-a", nickname: "Account A", login_email: "a@example.test" }
 const profile = { uuid: cached.user_uuid, nickname: cached.nickname, login_email: cached.login_email }

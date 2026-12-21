@@ -1,13 +1,14 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 const controls = vi.hoisted(() => ({ export: vi.fn(), status: vi.fn(), success: vi.fn(), error: vi.fn() }))
-vi.mock("@alwith/module-computer/commands", () => ({ commands: { status: controls.status } }))
-vi.mock("@/bindings", () => ({ commands: { diagnosticsExport: controls.export } }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("sonner", () => ({ toast: { success: controls.success, error: controls.error } }))
-vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
+await vi.mock("@alwith/module-computer/commands", () => ({ commands: { status: controls.status } }))
+await vi.mock("@/bindings", () => ({ commands: { diagnosticsExport: controls.export } }))
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("sonner", () => ({ toast: { success: controls.success, error: controls.error } }))
+await vi.mock("@alwith/module-desktop-shell/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useDesktopUpdater: () => ({ state: { type: "idle" }, confirmInstallAndRelaunch: vi.fn() })
 }))
@@ -29,9 +30,7 @@ test("export keeps the button busy until the native save completes", async () =>
   render(<AboutSection />)
   fireEvent.click(screen.getByRole("button", { name: "settings.diagnosticsExport" }))
   expect(screen.getByRole("button", { name: "settings.diagnosticsExporting" })).toBeDisabled()
-  await waitFor(() =>
-    expect(controls.export).toHaveBeenCalledExactlyOnceWith("driver and gateway logs")
-  )
+  await waitFor(() => expect(controls.export).toHaveBeenCalledExactlyOnceWith("driver and gateway logs"))
   finish(true)
   await waitFor(() => expect(controls.success).toHaveBeenCalledWith("settings.diagnosticsExported"))
   expect(screen.getByRole("button", { name: "settings.diagnosticsExport" })).toBeEnabled()

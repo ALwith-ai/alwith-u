@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   VirtualizedTurnList,
   type VirtualizedTurnListApi,
@@ -5,7 +7,6 @@ import {
 } from "@alwith/module-chat/virtualized-turn-list"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { createRef } from "react"
-import { afterEach, beforeEach, describe, expect, test } from "vitest"
 
 function entries(count: number): VirtualizedTurnListEntry[] {
   return Array.from({ length: count }, (_, index) => ({ turnKey: `turn-${index}` }))

@@ -1,17 +1,18 @@
 import "./language"
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type DesktopCanvas, DesktopCanvasContext } from "@alwith/module-desktop-shell/react"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { BrowserWorkspace } from "../browser-workspace"
 import { saveTabs } from "../tab-store"
-vi.mock("../browser-quick-chat", () => ({
+await vi.mock("../browser-quick-chat", () => ({
   BrowserQuickChat: ({ active }: { active: boolean }) => <div data-testid="quick-chat" data-active={active} />
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
 // The chords under test are the macOS ones.
-vi.mock("@/lib/platform", () => ({ isMac: () => true }))
-vi.mock("../browser-pane", () => ({
+await vi.mock("@/lib/platform", () => ({ isMac: () => true }))
+await vi.mock("../browser-pane", () => ({
   BrowserPane: ({ request, active }: { request?: { url: string }; active: boolean }) => (
     <div data-active={active}>
       <input aria-label={request?.url ?? "manual draft"} />

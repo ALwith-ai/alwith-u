@@ -1,11 +1,12 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { openPlatformAccount, openPlatformTopUp } from "../open-account"
 import { authClient } from "../store"
 
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }))
-vi.mock("../store", () => ({ authClient: { getSsoOtp: vi.fn() } }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }))
+await vi.mock("../store", () => ({ authClient: { getSsoOtp: vi.fn() } }))
 
 beforeEach(() => {
   vi.mocked(openUrl).mockReset().mockResolvedValue()

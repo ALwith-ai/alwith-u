@@ -1,10 +1,9 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { createFileTreeController, FileTree, type FileTreeController } from "@alwith/module-file-tree"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const scrollToIndex = vi.hoisted(() => vi.fn())
 await mock.module("@tanstack/react-virtual", () => ({

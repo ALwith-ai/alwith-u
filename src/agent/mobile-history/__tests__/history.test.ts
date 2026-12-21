@@ -1,8 +1,7 @@
+import { afterEach, expect, it, vi } from "bun:test"
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-
-import { afterEach, expect, it, vi } from "vitest"
 
 import { ContentCache, TTL } from "../cache"
 import { NativeBudgetError, NativeError, type ObjectValue } from "../native"

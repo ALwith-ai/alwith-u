@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { act, renderHook } from "@testing-library/react"
-import { expect, test } from "vitest"
 
 import { useVoiceHandoff } from "../use-voice-handoff"
 

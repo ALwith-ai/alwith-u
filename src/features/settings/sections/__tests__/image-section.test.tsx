@@ -1,12 +1,13 @@
+import { beforeAll, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { toast } from "sonner"
-import { beforeAll, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { ImageSection } from "../image-section"
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const host = vi.hoisted(() => ({
   read: vi.fn(),
@@ -16,8 +17,8 @@ const host = vi.hoisted(() => ({
   testKey: vi.fn(),
   changed: new Set<() => void>()
 }))
-vi.mock("@/lib/open", () => ({ openExternal: host.open }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@/lib/open", () => ({ openExternal: host.open }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: async (_event: string, handler: () => void) => {
     host.changed.add(handler)
     return () => host.changed.delete(handler)
@@ -26,7 +27,7 @@ vi.mock("@tauri-apps/api/event", () => ({
     for (const handler of host.changed) handler()
   }
 }))
-vi.mock("@alwith/module-media/commands", () => ({
+await vi.mock("@alwith/module-media/commands", () => ({
   commands: {
     imagesReadSettings: host.read,
     imagesSaveSettings: host.save,
@@ -85,11 +86,11 @@ test("image credentials are saved and removed through the native settings bounda
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
     expect(host.save).toHaveBeenCalledWith({
-        provider: "seedream",
-        baseUrl: "https://gateway.example/v1/",
-        apiKey: "image-test-key",
-        expectedRevision: 1
-      })
+      provider: "seedream",
+      baseUrl: "https://gateway.example/v1/",
+      apiKey: "image-test-key",
+      expectedRevision: 1
+    })
   )
   await waitFor(() => expect(input).toHaveValue(""))
   expect(input).toHaveAttribute("placeholder", "A key is saved; enter a new one to replace it")
@@ -98,7 +99,12 @@ test("image credentials are saved and removed through the native settings bounda
   fireEvent.change(baseUrl, { target: { value: "https://gateway.example/api/v3" } })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenLastCalledWith({ provider: "seedream", baseUrl: "https://gateway.example/api/v3", apiKey: null, expectedRevision: 2 })
+    expect(host.save).toHaveBeenLastCalledWith({
+      provider: "seedream",
+      baseUrl: "https://gateway.example/api/v3",
+      apiKey: null,
+      expectedRevision: 2
+    })
   )
   await waitFor(() => expect(input).toBeEnabled())
   fireEvent.click(form.getByRole("button", { name: "Remove" }))
@@ -132,7 +138,13 @@ test("MiniMax uses its own credential configuration", async () => {
   fireEvent.change(input, { target: { value: "minimax-test-key" } })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenCalledWith({ provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-test-key", expectedRevision: 1 })
+    expect(host.save).toHaveBeenCalledWith({
+      provider: "minimax",
+      region: "cn",
+      baseUrl: "",
+      apiKey: "minimax-test-key",
+      expectedRevision: 1
+    })
   )
 })
 
@@ -157,7 +169,13 @@ test("a stale provider save keeps its draft and can retry with the current share
   expect(input).toHaveValue("minimax-key")
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenLastCalledWith({ provider: "minimax", region: "cn", baseUrl: "", apiKey: "minimax-key", expectedRevision: 2 })
+    expect(host.save).toHaveBeenLastCalledWith({
+      provider: "minimax",
+      region: "cn",
+      baseUrl: "",
+      apiKey: "minimax-key",
+      expectedRevision: 2
+    })
   )
 })
 
@@ -203,7 +221,13 @@ test("MiniMax region changes its default endpoint and is saved with the connecti
   })
   fireEvent.click(form.getByRole("button", { name: "Save" }))
   await waitFor(() =>
-    expect(host.save).toHaveBeenCalledWith({ provider: "minimax", region: "intl", baseUrl: "", apiKey: "international-key", expectedRevision: 1 })
+    expect(host.save).toHaveBeenCalledWith({
+      provider: "minimax",
+      region: "intl",
+      baseUrl: "",
+      apiKey: "international-key",
+      expectedRevision: 1
+    })
   )
   await waitFor(() => expect(form.getByRole("button", { name: "Save" })).toBeDisabled())
   expect(region).toHaveTextContent("International")

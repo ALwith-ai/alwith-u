@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import { Effect } from "effect"
-import { expect, test, vi } from "vitest"
 
 import { openWorkspaceScope, workspaceTask } from "../workspace-lifecycle"
 

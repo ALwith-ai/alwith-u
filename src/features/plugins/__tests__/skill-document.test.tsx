@@ -1,9 +1,8 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { SkillDocument, skillDocuments, skillMarkdownBody } from "@alwith/module-chat/plugins"
 import * as core from "@tauri-apps/api/core"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -20,7 +19,7 @@ function serve(text: string): void {
   vi.stubGlobal("fetch", () => Promise.resolve(new Response(text)))
 }
 
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
 
 beforeEach(async () => {
   skillDocuments.clear()
@@ -28,17 +27,18 @@ beforeEach(async () => {
 })
 afterEach(() => {
   cleanup()
+  vi.clearAllMocks()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
 test("reads the actual skill file through the shared filesystem plugin", async () => {
-  const invoke = vi.mocked(core.invoke).mockImplementation((command) => {
+  const invoke = vi.mocked(core.invoke).mockImplementation(((command) => {
     if (command === "plugin:alwith-fs|workspace_open") return Promise.resolve("/skills/research")
     if (command === "plugin:alwith-fs|workspace_create_url") return Promise.resolve("token")
     if (command === "plugin:alwith-fs|workspace_revoke_url") return Promise.resolve(null)
     return Promise.reject(new Error("Unexpected command"))
-  })
+  }) as typeof core.invoke)
   // The file is read by fetching the address the plugin gave it, then the address is given back.
   const fetched = vi.fn((_url: string) => Promise.resolve(new Response("# Instructions\nUse evidence.")))
   vi.stubGlobal("fetch", fetched)
@@ -65,12 +65,12 @@ test("removes only leading frontmatter, preserving Markdown separators and fence
 
 test("shows read errors and retries into rendered Markdown", async () => {
   let failed = true
-  vi.mocked(core.invoke).mockImplementation((command) => {
+  vi.mocked(core.invoke).mockImplementation(((command) => {
     if (failed) return Promise.reject(new Error("File unavailable"))
     if (command === "plugin:alwith-fs|workspace_open") return Promise.resolve("/skills")
     if (command === "plugin:alwith-fs|workspace_create_url") return Promise.resolve("token")
     return Promise.resolve(null)
-  })
+  }) as typeof core.invoke)
   serve("---\nname: hidden-metadata\n---\n# Instructions\n\nUse **evidence**.")
   const view = render(<SkillDocument path="/skills/SKILL.md" />, { wrapper: PluginsHostProvider })
   expect(await view.findByRole("alert")).toHaveTextContent("File unavailable")
@@ -82,11 +82,11 @@ test("shows read errors and retries into rendered Markdown", async () => {
 })
 
 test("reopening a skill uses the cached document and invalidation reloads its content", async () => {
-  const invoke = vi.mocked(core.invoke).mockImplementation((command) => {
+  const invoke = vi.mocked(core.invoke).mockImplementation(((command) => {
     if (command === "plugin:alwith-fs|workspace_open") return Promise.resolve("/skills/research")
     if (command === "plugin:alwith-fs|workspace_create_url") return Promise.resolve("token")
     return Promise.resolve(null)
-  })
+  }) as typeof core.invoke)
   serve("# Cached instructions")
   const view = render(<SkillDocument path="/skills/research/SKILL.md" />, { wrapper: PluginsHostProvider })
   expect(await view.findByRole("heading", { name: "Cached instructions" })).toBeVisible()

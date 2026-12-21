@@ -1,12 +1,13 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { addPrompt, applyUpdate, createSession } from "@alwith/module-chat/client"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"
 
-vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {} }))
+await vi.mock("@tauri-apps/plugin-log", () => ({ info: async () => {} }))
 const { ChatTimeline } = await import("./timeline-host")
 await initI18n("en")
 const initialState = client.state

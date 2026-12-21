@@ -1,8 +1,9 @@
+import { afterEach, describe, expect, test, vi } from "bun:test"
+
 import { commands } from "@alwith/module-chat/commands"
 import { desktopLoadImage } from "@alwith/module-chat/desktop"
 import { CodexMarkdownRenderer, type MarkdownHost } from "@alwith/module-chat/markdown"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { ChatWorkerStub } from "./chat-worker-stub"
 
@@ -98,7 +99,7 @@ describe("Desktop Markdown through the shared chat package", () => {
     view.rerender(<CodexMarkdownRenderer text={`${prefix}ing |`} streaming host={host} />)
     await waitFor(() => expect(view.container.querySelectorAll(selector)).toHaveLength(2))
     const fragments = view.container.querySelectorAll(selector)
-    expect(fragments[0]).toBe(original)
+    expect(fragments[0]).toBe<unknown>(original)
     expect(fragments[1]).toHaveTextContent("ing")
   })
 

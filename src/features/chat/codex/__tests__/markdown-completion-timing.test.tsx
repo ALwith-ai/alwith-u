@@ -1,9 +1,10 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { CodexMarkdownRenderer } from "@alwith/module-chat/markdown"
 import type { MarkdownWorkerRequest } from "@alwith/module-chat/markdown-parser"
 import { createStreamingMarkdownLexer } from "@alwith/module-chat/streaming-markdown"
 import { act, cleanup, render } from "@testing-library/react"
 import { flushSync } from "react-dom"
-import { afterEach, expect, test, vi } from "vitest"
 
 class DelayedWorker {
   static instance: DelayedWorker

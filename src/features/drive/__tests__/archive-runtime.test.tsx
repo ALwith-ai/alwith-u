@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { CONTRACT_VERSION, type DriveRequest, type DriveResponse, type Snapshot } from "@alwith/module-drive"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
@@ -9,8 +10,8 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   request: vi.fn<(request: DriveRequest) => Promise<DriveResponse>>()
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: (name: string, callback: () => void) => {
     return Promise.try(() => {
       mocks.callbacks.set(name, callback)
@@ -18,8 +19,8 @@ vi.mock("@tauri-apps/api/event", () => ({
     })
   }
 }))
-vi.mock("sonner", () => ({ toast: { error: mocks.error } }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("sonner", () => ({ toast: { error: mocks.error } }))
+await vi.mock("@/lib/client", () => ({
   client: {
     state: { connection: "ready" },
     store: {
@@ -32,7 +33,7 @@ vi.mock("@/lib/client", () => ({
     exportHistory: vi.fn()
   }
 }))
-vi.mock("../controller", async () => {
+await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
   return { drive: createDriveController({ request: mocks.request, subscribe: () => Promise.resolve(() => {}) }) }
 })

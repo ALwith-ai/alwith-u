@@ -1,3 +1,5 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { addPrompt, CodexClient, createSession } from "@alwith/module-chat/client"
 import { filterSlashCommands } from "@alwith/module-chat/completion-filter"
 import {
@@ -12,7 +14,6 @@ import { CodexMarkdownRenderer } from "@alwith/module-chat/markdown"
 import { SessionTimeline } from "@alwith/module-chat/session-timeline"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import i18next from "i18next"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { pluginCreatorDraft, pluginCreatorPrompt } from "@/features/plugins/plugin-creator"
 import { skillCreatorDraft } from "@/features/plugins/skill-creator"

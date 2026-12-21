@@ -1,10 +1,11 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 const boundary = vi.hoisted(() => ({ request: vi.fn(), writeText: vi.fn(), error: vi.fn(), language: "en" }))
-vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: boundary.writeText }))
-vi.mock("../controller", () => ({ drive: { request: boundary.request } }))
-vi.mock("@alwith/module-drive/react", () => ({
+await vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: boundary.writeText }))
+await vi.mock("../controller", () => ({ drive: { request: boundary.request } }))
+await vi.mock("@alwith/module-drive/react", () => ({
   useDriveSelector: (_controller: unknown, select: (state: unknown) => unknown) =>
     select({
       snapshot: {
@@ -18,16 +19,16 @@ vi.mock("@alwith/module-drive/react", () => ({
   isPinned: () => false,
   togglePinned: vi.fn()
 }))
-vi.mock("@alwith/module-drive/content", () => ({
+await vi.mock("@alwith/module-drive/content", () => ({
   resolveDriveRoot: () => ({ root: { canWrite: true } }),
   resolveCondenseScope: () => ({ scopePath: "file.txt" }),
   driveFileDeepLink: () => "alwith://file/42",
   driveFileWebUrl: () => "https://web.test/file/42"
 }))
-vi.mock("../pinned", () => ({ useDrivePins: () => [], saveDrivePins: vi.fn() }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: boundary.language } }) }))
-vi.mock("sonner", () => ({ toast: { error: boundary.error, success: vi.fn() } }))
-vi.mock("@/components/ui/context-menu", () => ({
+await vi.mock("../pinned", () => ({ useDrivePins: () => [], saveDrivePins: vi.fn() }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: boundary.language } }) }))
+await vi.mock("sonner", () => ({ toast: { error: boundary.error, success: vi.fn() } }))
+await vi.mock("@/components/ui/context-menu", () => ({
   ContextMenuItem: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
     <button onClick={onClick}>{children}</button>
   )

@@ -1,20 +1,21 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { DesktopExtensionControlsContext as WindowsExtensionControlsContext } from "@alwith/module-desktop-shell/react"
 import { setZoomLevel } from "@alwith/module-desktop-shell/zoom"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { type ReactElement, useContext } from "react"
 import { createPortal } from "react-dom"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { WindowsMainWindowShell } from "../windows-main-window-shell"
 
 const native = vi.hoisted(() => ({ os: "windows", tauri: true }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => native.tauri }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => native.tauri }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({ setZoom: vi.fn(async () => {}) })
 }))
-vi.mock("@tauri-apps/api/event", () => ({ emit: vi.fn(async () => {}) }))
-vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => native.os }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string): string => key }) }))
+await vi.mock("@tauri-apps/api/event", () => ({ emit: vi.fn(async () => {}) }))
+await vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => native.os }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string): string => key }) }))
 
 beforeEach(async () => {
   native.os = "windows"
@@ -80,7 +81,9 @@ test("plugin titlebar height follows page zoom", async () => {
   )
   expect(screen.getByRole("banner")).toHaveStyle({ height: "16px" })
   expect(screen.getByRole("img", { name: "app.name" })).toHaveStyle({ width: "12px", height: "12px" })
-  expect(document.documentElement.style.getPropertyValue("--tauri-plugin-window-decorations-titlebar-height")).toBe("16px")
+  expect(document.documentElement.style.getPropertyValue("--tauri-plugin-window-decorations-titlebar-height")).toBe(
+    "16px"
+  )
 })
 
 test.each(["macos", "linux"])("%s keeps the original content without a custom title bar", (os) => {

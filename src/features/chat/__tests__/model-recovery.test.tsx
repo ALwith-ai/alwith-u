@@ -1,7 +1,8 @@
+import { expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { ModelRecovery } from "@alwith/module-chat/desktop"
 import { act, fireEvent, render } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { client } from "@/lib/client"
@@ -11,7 +12,7 @@ import { openSettingsWindow } from "@/lib/window-manager"
 
 import { ChatHostProvider } from "../chat-host"
 
-vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: vi.fn() }))
+await vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: vi.fn() }))
 await initI18n("en")
 
 test("model recovery retries the original session automatically and exposes model settings", async () => {

@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -14,12 +15,15 @@ const ports = vi.hoisted(() => ({
   refresh: vi.fn(),
   serviceError: null as string | null
 }))
-vi.mock("@/bindings", () => ({ commands: { extensionPrepareInstall: ports.prepare } }))
-vi.mock("../install-service", () => ({ executePreparedInstall: ports.install }))
-vi.mock("../startup-import-control", () => ({ refreshExtensions: ports.refresh, updateAndReloadExtension: vi.fn() }))
-vi.mock("sonner", () => ({ toast: { success: ports.success } }))
-vi.mock("../runtime", () => ({ reportExtensionError: ports.report }))
-vi.mock("../use-extensions", () => ({
+await vi.mock("@/bindings", () => ({ commands: { extensionPrepareInstall: ports.prepare } }))
+await vi.mock("../install-service", () => ({ executePreparedInstall: ports.install }))
+await vi.mock("../startup-import-control", () => ({
+  refreshExtensions: ports.refresh,
+  updateAndReloadExtension: vi.fn()
+}))
+await vi.mock("sonner", () => ({ toast: { success: ports.success } }))
+await vi.mock("../runtime", () => ({ reportExtensionError: ports.report }))
+await vi.mock("../use-extensions", () => ({
   useExtensions: () => ({
     runtime: { refresh: ports.refresh },
     state: {

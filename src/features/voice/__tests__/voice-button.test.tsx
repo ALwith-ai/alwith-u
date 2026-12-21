@@ -1,3 +1,5 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import type { VoiceEvent, VoiceState } from "@alwith/module-voice"
 import { prepareCapture } from "@alwith/module-voice/audio"
 import { RevisionDraft } from "@alwith/module-voice/chat"
@@ -5,7 +7,6 @@ import { useVoiceInteraction } from "@alwith/module-voice/react"
 import { createTauriTransport } from "@alwith/module-voice/tauri"
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 
@@ -28,7 +29,7 @@ const fake = vi.hoisted(() => ({
   voiceEnabled: true,
   cancelCapture: vi.fn(async () => {})
 }))
-vi.mock("@alwith/module-voice/tauri", () => ({
+await vi.mock("@alwith/module-voice/tauri", () => ({
   createTauriTransport: () => ({
     start: (options: { recordingId: string }, receive: (event: VoiceEvent) => void) => {
       return Promise.try(() => {
@@ -57,7 +58,7 @@ vi.mock("@alwith/module-voice/tauri", () => ({
     }
   })
 }))
-vi.mock("@alwith/module-voice/audio", () => ({
+await vi.mock("@alwith/module-voice/audio", () => ({
   prepareCapture: () =>
     Promise.resolve({
       start: (consume: (bytes: Uint8Array) => void) => {
@@ -67,19 +68,19 @@ vi.mock("@alwith/module-voice/audio", () => ({
       cancel: fake.cancelCapture
     })
 }))
-vi.mock("@alwith/module-chat/composer-context", () => ({ usePromptInputSubmission: () => fake.submit }))
-vi.mock("@/features/chat/composer/prompt-input", () => ({
+await vi.mock("@alwith/module-chat/composer-context", () => ({ usePromptInputSubmission: () => fake.submit }))
+await vi.mock("@/features/chat/composer/prompt-input", () => ({
   PromptInputButton: (props: ComponentProps<"button">) => <button {...props} />
 }))
-vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: fake.openSettings }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("sonner", () => ({ toast: { error: fake.report, info: vi.fn() } }))
-vi.mock("../settings", () => ({
+await vi.mock("@/lib/window-manager", () => ({ openSettingsWindow: fake.openSettings }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("sonner", () => ({ toast: { error: fake.report, info: vi.fn() } }))
+await vi.mock("../settings", () => ({
   loadVoiceSettings: fake.load,
   voiceProfiles: fake.profiles,
   hotwordsFor: () => []
 }))
-vi.mock("../use-voice-enabled", () => ({ useVoiceEnabled: () => fake.voiceEnabled }))
+await vi.mock("../use-voice-enabled", () => ({ useVoiceEnabled: () => fake.voiceEnabled }))
 const settings: VoiceSettings = {
   provider: "doubao",
   deviceId: "",

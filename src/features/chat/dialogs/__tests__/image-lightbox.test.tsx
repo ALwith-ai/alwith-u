@@ -1,19 +1,20 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { commands as chatCommands } from "@alwith/module-chat/commands"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { WorkspaceContext } from "@/features/workspace/context"
 import { openPathInApp } from "@/lib/open-with-app"
 
 import * as files from "../../file-actions"
 
-vi.mock("@/lib/open-with-app", () => ({
+await vi.mock("@/lib/open-with-app", () => ({
   externalAppCandidates: () => ["File Explorer"],
   readAppsInfo: () => Promise.resolve([{ name: "Preview", bundle_id: "com.apple.Preview", icon: null }]),
   openPathInApp: vi.fn().mockResolvedValue(undefined)
 }))
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+await vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
 
 import { initI18n } from "@/lib/i18n"
 

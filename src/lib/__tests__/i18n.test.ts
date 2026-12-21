@@ -1,6 +1,7 @@
+import { expect, test } from "bun:test"
+
 import { chatLocales } from "@alwith/module-chat/locales"
 import { gamepadResources } from "@alwith/module-gamepad/locales"
-import { expect, test } from "vitest"
 
 import i18n, { initI18n, LANGUAGES } from "@/lib/i18n"
 import en from "@/locales/en.json"
@@ -65,7 +66,7 @@ test.each(LANGUAGES)("$code loads application, chat and gamepad catalogs", async
   const source = new Map(resourceContract(en))
   for (const [key, placeholders] of resourceContract(catalog)) {
     expect(source.has(key), `${code}: unknown key ${key}`).toBe(true)
-    expect(placeholders, `${code}: placeholders for ${key}`).toEqual(source.get(key))
+    expect(placeholders, `${code}: placeholders for ${key}`).toEqual<unknown>(source.get(key))
   }
   for (const key of ["settings.title", "sidebar.newChat", "welcome.title", "composer.hint", "chatWindow.open"]) {
     expect(i18n.getResource(code, "translation", key), `${code}: ${key}`).toBeTruthy()

@@ -1,15 +1,16 @@
+import { expect, test, vi } from "bun:test"
+
 import { error as logError } from "@tauri-apps/plugin-log"
 import { renderHook } from "@testing-library/react"
 import { toast } from "sonner"
-import { expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 import { useChatHost } from "../chat-host"
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
-vi.mock("../codex/activity-host", () => ({ useChatActivityHost: () => ({}) }))
+await vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+await vi.mock("../codex/activity-host", () => ({ useChatActivityHost: () => ({}) }))
 
 await initI18n("en")
 

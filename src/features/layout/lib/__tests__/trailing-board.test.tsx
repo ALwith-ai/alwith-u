@@ -1,32 +1,33 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { TrailingBoard } from "../../components/trailing-board"
 
 const open = vi.hoisted(() => vi.fn(() => Promise.resolve()))
-vi.mock("@/lib/chat-window", () => ({ openChatWindow: vi.fn() }))
-vi.mock("@/features/vibemon/transport", () => ({ requestVibemon: vi.fn() }))
-vi.mock("@alwith/module-installed-apps/commands", () => ({ commands: { openAppById: open } }))
-vi.mock("@alwith/module-browser/commands", () => ({
+await vi.mock("@/lib/chat-window", () => ({ openChatWindow: vi.fn() }))
+await vi.mock("@/features/vibemon/transport", () => ({ requestVibemon: vi.fn() }))
+await vi.mock("@alwith/module-installed-apps/commands", () => ({ commands: { openAppById: open } }))
+await vi.mock("@alwith/module-browser/commands", () => ({
   commands: {
     extensionInstalled: () => Promise.resolve(false),
     bridgeInstalled: () => Promise.resolve(false),
     setBridgeEnabled: () => Promise.resolve(null)
   }
 }))
-vi.mock("@/features/auth/store", () => ({ usePlatformAuth: () => null }))
-vi.mock("@/features/vibemon/main-host", () => ({ initializeVibemonMain: vi.fn() }))
-vi.mock("@/features/vibemon/use-lounge-drop", () => ({ useLoungeDrop: () => false }))
-vi.mock("../use-running-apps", () => ({
+await vi.mock("@/features/auth/store", () => ({ usePlatformAuth: () => null }))
+await vi.mock("@/features/vibemon/main-host", () => ({ initializeVibemonMain: vi.fn() }))
+await vi.mock("@/features/vibemon/use-lounge-drop", () => ({ useLoungeDrop: () => false }))
+await vi.mock("../use-running-apps", () => ({
   useRunningApps: () => [{ name: "Google Chrome", bundle_id: "com.google.Chrome", icon: null }]
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: { getAll: () => Promise.resolve([]) },
   getCurrentWebviewWindow: () => ({ onFocusChanged: () => Promise.resolve(() => {}) })
 }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()

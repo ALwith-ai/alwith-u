@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { invoke } from "@tauri-apps/api/core"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { client } from "@/lib/client"
 import { mockOf } from "@/test/mock-of"
@@ -7,9 +8,9 @@ import { mockOf } from "@/test/mock-of"
 import { prepareBrowserChat } from "../quick-chat-session"
 import { useBrowserQuickChat } from "../quick-chat-state"
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }))
-vi.mock("@/lib/providers", () => ({ applyProvidersWhenIdle: vi.fn(async () => {}) }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }))
+await vi.mock("@/lib/providers", () => ({ applyProvidersWhenIdle: vi.fn(async () => {}) }))
+await vi.mock("@/lib/client", () => ({
   client: {
     connect: vi.fn(async () => {}),
     stopSession: vi.fn(async () => {}),

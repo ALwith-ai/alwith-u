@@ -1,17 +1,18 @@
 import "./language"
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { StrictMode } from "react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { BrowserPane } from "../browser-pane"
 
 const invoke = vi.hoisted(() => vi.fn())
 const tabUpdates = vi.hoisted(() => vi.fn<(payload: { label: string; url: string }) => void>())
 // Extension buttons have their own suite; here they would only add calls to count.
-vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
-vi.mock("../page-pointer", () => ({ PagePointer: () => <input aria-label="批注" /> }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
+await vi.mock("../page-pointer", () => ({ PagePointer: () => <input aria-label="批注" /> }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: async (event: string, handler: (event: { payload: { label: string; url: string } }) => void) => {
     if (event === "browser-tab-updated") tabUpdates.mockImplementation((payload) => handler({ payload }))
     return () => {}

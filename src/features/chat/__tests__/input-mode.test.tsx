@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import type { SessionInputConfig } from "@alwith/module-chat/client"
 import { drafts } from "@alwith/module-chat/conversation"
@@ -5,7 +7,6 @@ import { DEFAULT_IMAGE_SELECTION, type ImageSelection } from "@alwith/module-cha
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import type { ComponentProps } from "react"
 import { toast } from "sonner"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { useImagePreferences } from "@/features/images/preferences"
 import { client } from "@/lib/client"
@@ -34,15 +35,15 @@ const savedModes = vi.hoisted(() => ({
   read: vi.fn<(id: string) => Promise<"chat" | "image">>(),
   save: vi.fn<(id: string, mode: "chat" | "image", config: SessionInputConfig["config"]) => Promise<void>>()
 }))
-vi.mock("../composer/input-mode-config", () => ({
+await vi.mock("../composer/input-mode-config", () => ({
   configureSessionInputConfig: () => {},
   readSessionInputMode: savedModes.read,
   saveSessionInputMode: savedModes.save,
   readSessionImageSelection: savedModes.readImage,
   saveSessionImageSelection: savedModes.saveImage
 }))
-vi.mock("@/features/images/availability", () => ({ useImageAvailability: () => availability }))
-vi.mock("@/features/images/preferences", async (importOriginal) => {
+await vi.mock("@/features/images/availability", () => ({ useImageAvailability: () => availability }))
+await vi.mock("@/features/images/preferences", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/images/preferences")>()
   return {
     ...actual,

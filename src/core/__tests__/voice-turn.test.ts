@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { createSession, type Session } from "@alwith/module-chat/client"
-import { expect, test } from "vitest"
 
 import { observeVoiceTurn } from "../voice-turn"
 function fixture() {

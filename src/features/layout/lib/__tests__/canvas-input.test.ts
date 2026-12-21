@@ -1,8 +1,7 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { createAtlas } from "@nyssance/atlas/dom"
 import type { EmblaCarouselType } from "embla-carousel"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import type { TrackpadGesture } from "@/bindings"
 

@@ -1,6 +1,7 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { cleanup, fireEvent, render } from "@testing-library/react"
 import { useState } from "react"
-import { afterEach, expect, test } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

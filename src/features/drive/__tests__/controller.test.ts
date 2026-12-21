@@ -1,8 +1,7 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { DriveRequest, DriveResponse, Snapshot } from "@alwith/module-drive"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn<(command: string, args: { request: DriveRequest }) => Promise<DriveResponse>>(),
@@ -10,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 }))
 await mock.module("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }))
 await mock.module("@tauri-apps/api/event", () => ({ emitTo: async () => {}, listen: () => Promise.resolve(() => {}) }))
-vi.mock("sonner", () => ({ toast: { success: mocks.success } }))
+await vi.mock("sonner", () => ({ toast: { success: mocks.success } }))
 
 import { drive } from "../controller"
 

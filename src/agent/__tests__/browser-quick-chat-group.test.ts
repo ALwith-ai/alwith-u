@@ -1,19 +1,20 @@
+import { expect, test, vi } from "bun:test"
+
 import { CodexClient, sessionGroup } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { invoke } from "@tauri-apps/api/core"
-import { expect, test, vi } from "vitest"
 
 import { prepareBrowserChat } from "@/features/browser/quick-chat-session"
 import { useBrowserQuickChat } from "@/features/browser/quick-chat-state"
 
 const connection = vi.hoisted(() => ({ current: null as CodexClient | null }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@/lib/client", () => ({
   get client() {
     if (!connection.current) throw Error("Browser test client is not connected")
     return connection.current
   }
 }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }))
 
 test.each([false, true])(
   "browser creation stays in quick chats with a registered default directory (replace=%s)",

@@ -1,11 +1,12 @@
+import { expect, test, vi } from "bun:test"
+
 import { createFileSystem, type FileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { expect, test, vi } from "vitest"
 
 import { createHtmlPreviewHost } from "../html-preview"
 
-vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: vi.fn() }))
+await vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: vi.fn() }))
 
 function filesystem(): FileSystem {
   return createFileSystem({

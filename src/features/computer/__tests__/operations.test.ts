@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 const native = vi.hoisted(() => ({
   computerStart: vi.fn(),
   computerReconnect: vi.fn(),
@@ -7,7 +7,7 @@ const native = vi.hoisted(() => ({
   computerStatus: vi.fn()
 }))
 const settings = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
-vi.mock("@alwith/module-computer/commands", () => ({
+await vi.mock("@alwith/module-computer/commands", () => ({
   commands: {
     start: native.computerStart,
     reconnect: native.computerReconnect,
@@ -15,7 +15,7 @@ vi.mock("@alwith/module-computer/commands", () => ({
     status: native.computerStatus
   }
 }))
-vi.mock("@/lib/settings-store", () => ({
+await vi.mock("@/lib/settings-store", () => ({
   settingsStore: { get: settings.get },
   updateSettings: settings.update
 }))

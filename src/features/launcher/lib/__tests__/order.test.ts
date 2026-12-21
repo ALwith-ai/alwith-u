@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
 import { browse, type Entry, index, rank } from "../order"
 import { liveTerms, pruned, score, type Usage, visited } from "../usage"

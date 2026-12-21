@@ -1,8 +1,7 @@
-import { CodexClient, isSelectOption } from "@alwith/module-chat/client"
-import { afterEach, expect, test } from "vitest"
+import { afterEach, expect, test } from "bun:test"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import { CodexClient, isSelectOption } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 
 const clients: CodexClient[] = []
 afterEach(() => {

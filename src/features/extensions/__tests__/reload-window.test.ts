@@ -1,12 +1,12 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 const transport = vi.hoisted(() => ({
   label: "settings",
   listeners: new Map<string, (event: { payload: unknown }) => void>(),
   emit: vi.fn<(target: string, name: string, payload: { requestId: string }) => Promise<void>>()
 }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: transport.label }) }))
-vi.mock("@tauri-apps/api/event", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: transport.label }) }))
+await vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn((name: string, listener: (event: { payload: unknown }) => void) => {
     return Promise.try(() => {
       transport.listeners.set(name, listener)

@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { CodexActivityGroup } from "@alwith/module-chat/activity"
 import { type ActivityHost, ActivityHostProvider } from "@alwith/module-chat/activity-host"
 import type { CodexActivityBlock, ToolUseBlock } from "@alwith/module-chat/group-blocks"
 import { cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(cleanup)
 

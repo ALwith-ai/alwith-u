@@ -1,5 +1,6 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 const native = vi.hoisted(() => ({
@@ -14,11 +15,11 @@ const native = vi.hoisted(() => ({
   accessibility: false,
   screenCapture: false
 }))
-vi.mock("@alwith/module-computer/commands", () => ({
+await vi.mock("@alwith/module-computer/commands", () => ({
   commands: { requestPermissions: native.permission }
 }))
-vi.mock("@/lib/platform", () => ({ isMac: () => true }))
-vi.mock("@/features/computer/computer-control", () => ({
+await vi.mock("@/lib/platform", () => ({ isMac: () => true }))
+await vi.mock("@/features/computer/computer-control", () => ({
   useComputerStatus: () => ({
     status: {
       available: true,
@@ -36,12 +37,12 @@ vi.mock("@/features/computer/computer-control", () => ({
     error: null
   })
 }))
-vi.mock("@/features/computer/operations", () => ({
+await vi.mock("@/features/computer/operations", () => ({
   enableComputer: native.enable,
   stopComputer: native.stop,
   reconnectComputer: native.reconnect
 }))
-vi.mock("react-i18next", () => ({
+await vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
 import { ComputerSection } from "../computer-section"
@@ -63,18 +64,14 @@ test("each permission shows only its current action", async () => {
   expect(screen.getAllByRole("button", { name: "computer.grantPermissions" })).toHaveLength(2)
   expect(screen.queryByRole("button", { name: "computer.openSettings" })).toBeNull()
   fireEvent.click(must(screen.getAllByRole("button", { name: "computer.grantPermissions" })[0], "permission request"))
-  await waitFor(() =>
-    expect(native.permission).toHaveBeenLastCalledWith("accessibility", true)
-  )
+  await waitFor(() => expect(native.permission).toHaveBeenLastCalledWith("accessibility", true))
   native.accessibility = true
   native.screenCapture = true
   view.rerender(<ComputerSection />)
   expect(screen.queryByRole("button", { name: "computer.grantPermissions" })).toBeNull()
   expect(screen.getAllByRole("button", { name: "computer.openSettings" })).toHaveLength(2)
   fireEvent.click(must(screen.getAllByRole("button", { name: "computer.openSettings" })[1], "screen settings"))
-  await waitFor(() =>
-    expect(native.permission).toHaveBeenLastCalledWith("screenCapture", false)
-  )
+  await waitFor(() => expect(native.permission).toHaveBeenLastCalledWith("screenCapture", false))
 })
 
 test.each(["accessibility", "screenCapture"] as const)(

@@ -1,8 +1,7 @@
-import { type SessionRunState } from "@alwith/api"
-import { createSession } from "@alwith/module-chat/client"
-import { expect, test } from "vitest"
+import { expect, test } from "bun:test"
 
-import { type AppState, CodexClient } from "@alwith/module-chat/client"
+import { type SessionRunState } from "@alwith/api"
+import { type AppState, CodexClient, createSession } from "@alwith/module-chat/client"
 
 import { recentMainActivity } from "../recent-main-activity"
 

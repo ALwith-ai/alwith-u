@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { createFileTreeController } from "@alwith/module-file-tree/core"
 import { createFileSystem, type FileChange } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
-import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(() => vi.useRealTimers())
 

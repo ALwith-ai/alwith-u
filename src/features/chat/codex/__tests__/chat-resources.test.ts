@@ -1,6 +1,7 @@
+import { expect, test } from "bun:test"
+
 import { withChatResources } from "@alwith/module-chat/locales"
 import { createInstance } from "i18next"
-import { expect, test } from "vitest"
 
 test("adding chat translations does not replace application strings", async () => {
   const instance = createInstance()

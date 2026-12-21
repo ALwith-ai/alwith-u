@@ -1,11 +1,12 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { guideLocationKey } from "../guide-location"
 import { GuidePage } from "../guide-page"
 
-vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
-vi.mock("@alwith/module-chat/markdown", () => ({
+await vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }))
+await vi.mock("@alwith/module-chat/markdown", () => ({
   CodexMarkdownRenderer: ({ text }: { text: string }) => <div>{text}</div>
 }))
 afterEach(() => {

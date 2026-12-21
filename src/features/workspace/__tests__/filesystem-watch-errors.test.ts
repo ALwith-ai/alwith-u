@@ -1,8 +1,7 @@
-import { mock } from "bun:test"
+import { expect, mock, test, vi } from "bun:test"
 
 import { commands } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
-import { expect, test, vi } from "vitest"
 
 const native = vi.hoisted(() => ({ listen: vi.fn() }))
 const actualApiEvent = await vi.importActual<object>("@tauri-apps/api/event")

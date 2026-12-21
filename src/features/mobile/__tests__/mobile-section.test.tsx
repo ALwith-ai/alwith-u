@@ -1,5 +1,6 @@
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -10,7 +11,7 @@ const host = vi.hoisted(() => ({
   revoke: vi.fn(),
   enable: vi.fn()
 }))
-vi.mock("@alwith/module-mobile/commands", () => ({
+await vi.mock("@alwith/module-mobile/commands", () => ({
   commands: {
     mobileBridgeStatus: host.status,
     bridgeTrustedList: host.devices,
@@ -18,14 +19,14 @@ vi.mock("@alwith/module-mobile/commands", () => ({
     bridgeTrustedRevoke: host.revoke
   }
 }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
-vi.mock("@/lib/settings-store", () => ({ settingsStore: { subscribe: () => () => {} } }))
-vi.mock("../bridge", () => ({
+await vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
+await vi.mock("@/lib/settings-store", () => ({ settingsStore: { subscribe: () => () => {} } }))
+await vi.mock("../bridge", () => ({
   mobileEnabled: () => true,
   setMobileEnabled: host.enable,
   MOBILE_RELAY_URL: "wss://relay.test"
 }))
-vi.mock("../phone-login-view", () => ({ PhoneLoginView: () => <div>Sign-in flow</div> }))
+await vi.mock("../phone-login-view", () => ({ PhoneLoginView: () => <div>Sign-in flow</div> }))
 import { MobileSection } from "../mobile-section"
 
 beforeAll(() => initI18n("en"))

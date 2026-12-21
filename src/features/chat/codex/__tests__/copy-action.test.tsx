@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { type ActivityHost, ActivityHostProvider } from "@alwith/module-chat/activity-host"
 import { CodexMessageActions } from "@alwith/module-chat/assistant-message"
 import { CodexUserMessage, CopyAction } from "@alwith/module-chat/user-message"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 afterEach(cleanup)
 
@@ -67,5 +68,5 @@ test("both user and assistant copy actions reach the supplied host clipboard", a
   const buttons = view.getAllByRole("button", { name: "actions.copy" })
   fireEvent.click(buttons[0])
   fireEvent.click(buttons[1])
-  await waitFor(() => expect(copyText.mock.calls).toEqual([["User text"], ["Assistant text"]]))
+  await waitFor(() => expect(copyText.mock.calls).toEqual<unknown>([["User text"], ["Assistant text"]]))
 })

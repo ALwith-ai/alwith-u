@@ -1,10 +1,11 @@
+import { afterAll, expect, test, vi } from "bun:test"
+
 import { applyUpdate, createSession } from "@alwith/module-chat/client"
 import { timelineRegistry } from "@alwith/module-chat/timeline-registry"
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import * as opener from "@tauri-apps/plugin-opener"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { createRef } from "react"
-import { afterAll, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 import { client } from "@/lib/client"
@@ -15,7 +16,7 @@ import { ChatSearch } from "../dialogs/chat-search"
 import * as projectApps from "../open-in-editor"
 
 // Package exports are frozen ESM namespaces; mock the module so the export can be spied on.
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({
+await vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   openPath: vi.fn()
 }))

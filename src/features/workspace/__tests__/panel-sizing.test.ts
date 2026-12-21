@@ -1,5 +1,6 @@
+import { expect, test } from "bun:test"
+
 import { resolveSplitWidths as resolvePanelWidths } from "@nyssance/atlas/layout"
-import { expect, test } from "vitest"
 
 test("visible panels share the viewport equally by default", () => {
   expect(resolvePanelWidths(1200, true, 0)).toEqual({ chat: 600, preview: 600 })

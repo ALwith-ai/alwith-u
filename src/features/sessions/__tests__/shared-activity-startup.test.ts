@@ -1,7 +1,8 @@
+import { expect, test } from "bun:test"
+
 import type { SessionRunState } from "@alwith/api"
 import { CodexClient } from "@alwith/module-chat/client"
 import { sessionNavigationStore } from "@alwith/module-chat/session-list"
-import { expect, test } from "vitest"
 
 function record(sessionId: string, reusableDraft = false): SessionRunState {
   return {

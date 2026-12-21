@@ -1,10 +1,11 @@
+import { afterEach, beforeAll, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeAll, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 const request = vi.hoisted(() => vi.fn<(path: string, method: string, body?: unknown) => Promise<unknown>>())
-vi.mock("@/features/auth/store", () => ({ platformApiRequest: request }))
+await vi.mock("@/features/auth/store", () => ({ platformApiRequest: request }))
 import { PhoneLoginView } from "../phone-login-view"
 
 beforeAll(() => initI18n("en"))

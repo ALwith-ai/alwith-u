@@ -1,6 +1,7 @@
+import { expect, test, vi } from "bun:test"
+
 import { nativeTurnId } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
-import { expect, test, vi } from "vitest"
 
 import { RemoteChatClient } from "../chat-window-client"
 import { DesktopCodexClient } from "../desktop-client"

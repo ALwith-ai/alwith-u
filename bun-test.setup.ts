@@ -1,16 +1,21 @@
+import { expect, vi } from "bun:test"
+
 /**
  * Shared test setup. Browser-only stubs apply when the project runs under jsdom;
  * the engine project (node environment) only gets the matcher extension.
  */
 import * as matchers from "@testing-library/jest-dom/matchers"
-import { expect, vi } from "vitest"
+import type { TestingLibraryMatchers } from "@testing-library/jest-dom/matchers"
 
-// Extend the Vitest instance of this worker explicitly; under Bun the jest-dom/vitest entry can
-// resolve to a different instance.
+// jest-dom ships these typings for bun:test but does not export them.
+declare module "bun:test" {
+  interface Matchers<T> extends TestingLibraryMatchers<AsymmetricMatcher, T> {}
+}
+
 expect.extend(matchers)
 
 // No test window has focus unless a test says so: nothing is acknowledged as read by accident.
-vi.mock("@/lib/window-focus", async (original) => ({
+await vi.mock("@/lib/window-focus", async (original) => ({
   ...(await original<typeof import("@/lib/window-focus")>()),
   windowFocus: { current: async () => false, subscribe: async () => () => {} }
 }))

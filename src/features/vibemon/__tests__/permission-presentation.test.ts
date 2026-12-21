@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import type { VibemonObservation } from "@alwith/module-auth/vibemon/core"
-import { expect, test, vi } from "vitest"
 
 import { createVibemonPermissionPresentation } from "../permission-presentation"
 

@@ -45,7 +45,7 @@ for (const suite of SUITES) {
       "--root=.",
       "--parallel",
       `--environment=${suite.environment}`,
-      "--preload=./vitest.setup.ts",
+      "--preload=./bun-test.setup.ts",
       ...Object.entries(defines).map(([name, value]) => `--define=${name}=${value as string}`),
       // Each suite is its own run, so a report file is written once per suite: `name.xml` becomes `name-frontend.xml`.
       ...flags.map((flag) =>

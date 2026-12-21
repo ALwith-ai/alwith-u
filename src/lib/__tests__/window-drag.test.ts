@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "bun:test"
 
 import script from "../../../src-tauri/patches/tauri/src/window/scripts/drag.js?raw"
 

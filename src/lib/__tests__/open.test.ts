@@ -1,16 +1,17 @@
+import { afterEach, expect, type Mock, test, vi } from "bun:test"
+
 import * as opener from "@tauri-apps/plugin-opener"
-import { afterEach, expect, type MockInstance, test, vi } from "vitest"
 
 import { openExternal, openHtmlInBrowser, openLocalPath, revealInFileManager } from "../open"
 
-vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
+await vi.mock("@tauri-apps/plugin-opener", async (importOriginal) => ({ ...(await importOriginal<object>()) }))
 
 afterEach(() => {
   path.mockRestore()
   url.mockRestore()
 })
-let path: MockInstance<typeof opener.openPath>
-let url: MockInstance<typeof opener.openUrl>
+let path: Mock<typeof opener.openPath>
+let url: Mock<typeof opener.openUrl>
 
 function spies(): void {
   path = vi.spyOn(opener, "openPath").mockResolvedValue()

@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { error, info } from "@tauri-apps/plugin-log"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { logEnterpriseError, logEnterpriseResponse, traceEnterprise } from "../enterprise-diagnostics"
 

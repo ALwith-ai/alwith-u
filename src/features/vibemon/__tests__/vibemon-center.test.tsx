@@ -1,16 +1,17 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { observeResourceSync, syncVibemonResources } from "@alwith/module-auth/vibemon/core"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { VibemonCenter } from "../vibemon-center"
 
-vi.mock("@alwith/module-auth/vibemon/core", async (importOriginal) => ({
+await vi.mock("@alwith/module-auth/vibemon/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@alwith/module-auth/vibemon/core")>()),
   syncVibemonResources: vi.fn(async () => {})
 }))
-vi.mock("@alwith/module-auth/vibemon/react", () => ({ VibemonCenter: () => <div>Vibemon</div> }))
-vi.mock("@/features/auth/store", () => ({ usePlatformAuth: () => ({ user_uuid: "account" }) }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("@alwith/module-auth/vibemon/react", () => ({ VibemonCenter: () => <div>Vibemon</div> }))
+await vi.mock("@/features/auth/store", () => ({ usePlatformAuth: () => ({ user_uuid: "account" }) }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 afterEach(() => {
   cleanup()
   observeResourceSync("idle")

@@ -1,8 +1,9 @@
+import { expect, test, vi } from "bun:test"
+
 import type { EditorController, EditorDocument } from "@alwith/module-editor"
 import { createMonacoEngine } from "@alwith/module-editor/monaco"
 import { render } from "@testing-library/react"
 import type * as Monaco from "monaco-editor"
-import { expect, test, vi } from "vitest"
 
 test("line navigation applies on mount and repeat clicks without resetting a restored tab", () => {
   const position = { lineNumber: 2, column: 3 }

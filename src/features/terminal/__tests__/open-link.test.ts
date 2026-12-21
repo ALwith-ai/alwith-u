@@ -1,10 +1,10 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
 import { openTerminalLink } from "../open-link"
 const mocks = vi.hoisted(() => ({ capabilities: vi.fn(), invoke: vi.fn(), external: vi.fn() }))
-vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }))
-vi.mock("@/lib/runtime-capabilities", () => ({ runtimeCapabilities: mocks.capabilities }))
-vi.mock("@/lib/open", () => ({ openExternal: mocks.external }))
+await vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }))
+await vi.mock("@/lib/runtime-capabilities", () => ({ runtimeCapabilities: mocks.capabilities }))
+await vi.mock("@/lib/open", () => ({ openExternal: mocks.external }))
 test("CEF opens a session-bound live guest while Wry uses the explicit external browser action", async () => {
   mocks.capabilities.mockResolvedValueOnce({ embeddedBrowser: true })
   await openTerminalLink("a", "http://localhost:3000")

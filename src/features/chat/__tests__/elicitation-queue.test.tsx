@@ -1,15 +1,15 @@
+import { expect, test, vi } from "bun:test"
+
+import { type AppState, CodexClient } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 import { useStore } from "zustand"
 
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
-import { type AppState, CodexClient } from "@alwith/module-chat/client"
 import { ThemeProvider } from "@/components/theme-provider"
 import { initI18n } from "@/lib/i18n"
 
 const owner = vi.hoisted(() => ({ current: null as CodexClient | null }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("@/lib/client", () => ({
   get client() {
     if (owner.current === null) throw new Error("Test client is unavailable")
     return owner.current
@@ -19,10 +19,10 @@ vi.mock("@/lib/client", () => ({
     return useStore(owner.current.store, selector)
   }
 }))
-vi.mock("../chat-actions-menu", () => ({ ChatActionsMenu: () => null }))
-vi.mock("../composer", () => ({ ChatComposer: () => null }))
-vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
-vi.mock("../dialogs/image-lightbox", () => ({
+await vi.mock("../chat-actions-menu", () => ({ ChatActionsMenu: () => null }))
+await vi.mock("../composer", () => ({ ChatComposer: () => null }))
+await vi.mock("../dialogs/chat-search", () => ({ ChatSearch: () => null }))
+await vi.mock("../dialogs/image-lightbox", () => ({
   ImageLightbox: () => null,
   openImageLightbox: vi.fn(),
   openImageGallery: vi.fn()

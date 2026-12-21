@@ -1,3 +1,5 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import {
   createVibemonAssets,
   type GachaPoolDetailResponse,
@@ -7,7 +9,6 @@ import {
 import { configureVibemon, initializeSettings, type VibemonHost } from "@alwith/module-auth/vibemon/core"
 import { VibemonCenter } from "@alwith/module-auth/vibemon/react"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 

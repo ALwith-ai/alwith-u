@@ -1,3 +1,5 @@
+import { expect, type Mock, test, vi } from "bun:test"
+
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type {
   DriveController,
@@ -11,7 +13,6 @@ import type {
 import { ChatCondenseEntry, type CondenseSnoozeHost } from "@alwith/module-drive/content"
 import type { DriveControls } from "@alwith/module-drive/react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { expect, type Mock, test, vi } from "vitest"
 
 const root: RootInfo = {
   projectId: 7,

@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 const native = vi.hoisted(() => ({
   deviceContext: vi.fn(),
@@ -6,12 +6,12 @@ const native = vi.hoisted(() => ({
   tauri: vi.fn(() => true)
 }))
 
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: native.tauri }))
-vi.mock("@/features/drive/session-context", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: native.tauri }))
+await vi.mock("@/features/drive/session-context", () => ({
   driveSessionContext: () => Promise.resolve({ mcpServers: [], appendSystemPrompt: "Workspace knowledge" })
 }))
-vi.mock("@/features/web-automation/session-context", () => ({ browserSessionContext: native.browserContext }))
-vi.mock("@/features/device/session-context", () => ({ deviceSessionContext: native.deviceContext }))
+await vi.mock("@/features/web-automation/session-context", () => ({ browserSessionContext: native.browserContext }))
+await vi.mock("@/features/device/session-context", () => ({ deviceSessionContext: native.deviceContext }))
 
 import { hostSessionContext } from "../session-context"
 

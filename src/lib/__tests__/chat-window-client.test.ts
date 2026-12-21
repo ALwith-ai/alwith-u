@@ -1,10 +1,11 @@
+import { expect, test, vi } from "bun:test"
+
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { CodexClient } from "@alwith/module-chat/client"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { commands as computer } from "@alwith/module-computer/commands"
 import type { EventCallback, EventName } from "@tauri-apps/api/event"
-import { expect, test, vi } from "vitest"
 
 import {
   computerPreviewSessions,
@@ -19,9 +20,9 @@ import { type ChatEvents, RemoteChatClient, serveChatClient } from "../chat-wind
 import { DesktopCodexClient } from "../desktop-client"
 
 const initialFiles = vi.hoisted(() => vi.fn())
-vi.mock("../initial-file-results", () => ({ initialFileResults: initialFiles }))
+await vi.mock("../initial-file-results", () => ({ initialFileResults: initialFiles }))
 const inputModes = vi.hoisted(() => ({ delete: vi.fn<(id: string) => Promise<void>>() }))
-vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: inputModes.delete }))
+await vi.mock("@/features/chat/composer/input-mode-config", () => ({ deleteSessionInputMode: inputModes.delete }))
 
 test("floating cancellation provenance is assigned by the receiving surface", async () => {
   const fake = createFakeAgent()
@@ -405,7 +406,9 @@ test("floating file completion delegates both empty and typed queries to the mai
   initialFiles.mockResolvedValue([file])
   try {
     await remote.connect()
-    expect(await remote.fuzzyFileSearch({ query: "", roots: ["/selected-project"], cancellationToken: null })).toEqual({
+    expect(
+      await remote.fuzzyFileSearch({ query: "", roots: ["/selected-project"], cancellationToken: null })
+    ).toEqual<unknown>({
       files: [file]
     })
     expect(initialFiles).toHaveBeenCalledWith("/selected-project", "")

@@ -1,7 +1,7 @@
-import { DEFAULT_IMAGE_SELECTION, type ImageSelection } from "@alwith/module-chat/image"
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 import type { SessionInputConfig, SessionInputConfigSnapshot } from "@alwith/module-chat/client"
+import { DEFAULT_IMAGE_SELECTION, type ImageSelection } from "@alwith/module-chat/image"
 
 import {
   configureSessionInputConfig,
@@ -13,7 +13,7 @@ import {
 } from "../input-mode-config"
 
 const local = vi.hoisted(() => ({ values: new Map<string, unknown>(), get: vi.fn(), set: vi.fn(), delete: vi.fn() }))
-vi.mock("@/lib/store", () => ({ openStore: () => local }))
+await vi.mock("@/lib/store", () => ({ openStore: () => local }))
 const codex = new Map<string, SessionInputConfigSnapshot>()
 const read = vi.fn<(id: string) => Promise<SessionInputConfigSnapshot>>()
 const write = vi.fn<(id: string, value: SessionInputConfig) => Promise<SessionInputConfigSnapshot>>()

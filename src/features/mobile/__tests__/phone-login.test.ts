@@ -1,6 +1,7 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
+
 import { usePhoneLoginTicket as useSharedPhoneLoginTicket } from "@alwith/module-auth/phone-login"
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = {
   createMobileQrTicket: vi.fn<() => Promise<{ qr_ticket: string; qr_content: string; expires_in: number }>>(),
   getMobileQrTicketStatus:

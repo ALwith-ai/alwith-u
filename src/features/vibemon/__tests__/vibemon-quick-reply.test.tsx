@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { configureVibemon, type VibemonHost, type VibemonObservation } from "@alwith/module-auth/vibemon/core"
 import { VibemonModeButton, VibemonQuickReply } from "@alwith/module-auth/vibemon/react"
 import { SessionStateDot } from "@alwith/module-chat/session-list"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
@@ -351,7 +352,7 @@ test("opening a hidden task panel measures populated content without resize or a
     expect(f.call).toHaveBeenCalledWith("bubble-size", { width: 340, height: 180 })
     expect(f.call).toHaveBeenCalledWith(
       "bubble-blur",
-      expect.objectContaining<Record<string, unknown>>({ enabled: true, radius: 0, path: expect.any(Array) })
+      expect.objectContaining({ enabled: true, radius: 0, path: expect.any(Array) })
     )
     f.call.mockClear()
     await f.update({ taskFeed: { tasks: [task], panel: "hidden", mainMinimized: false } })

@@ -1,13 +1,14 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { createSession } from "@alwith/module-chat/client"
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const host = vi.hoisted(() => ({ getByLabel: vi.fn(), open: vi.fn(), request: vi.fn() }))
-vi.mock("@tauri-apps/api/webviewWindow", async (original) => ({
+await vi.mock("@tauri-apps/api/webviewWindow", async (original) => ({
   ...(await original<object>()),
   WebviewWindow: { getByLabel: host.getByLabel }
 }))
-vi.mock("@/lib/chat-window", () => ({ openChatWindow: host.open, requestChatSurface: host.request }))
+await vi.mock("@/lib/chat-window", () => ({ openChatWindow: host.open, requestChatSurface: host.request }))
 
 import { useChatWindowSurface } from "@/lib/chat-window-state"
 import { client } from "@/lib/client"

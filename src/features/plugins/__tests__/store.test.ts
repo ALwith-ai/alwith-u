@@ -1,3 +1,5 @@
+import { beforeEach, describe, expect, test, vi } from "bun:test"
+
 import type { PluginDetail, PluginMarketplaceEntry, PluginSummary, SkillMetadata } from "@alwith/module-chat/client"
 import {
   createPluginsStore as createStore,
@@ -6,12 +8,11 @@ import {
   type PluginsApi
 } from "@alwith/module-chat/plugins"
 import { toast } from "sonner"
-import { beforeEach, describe, expect, test, vi } from "vitest"
 
 import { must } from "@/lib/__tests__/must"
 import i18n from "@/lib/i18n"
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }))
+await vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }))
 
 function createPluginsStore(api: ReturnType<typeof fakeApi>) {
   // U shows what the store reports as toasts.

@@ -1,5 +1,5 @@
 import "./language"
-import { beforeEach, expect, test } from "vitest"
+import { beforeEach, expect, test } from "bun:test"
 
 import { resolveAddress } from "../address"
 import { type Library, loadLibrary, recordVisit, searchProviders, suggest, topSites } from "../library"

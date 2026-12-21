@@ -1,28 +1,29 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { fireEvent, render } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { ErrorBoundary } from "@/components/error-boundary"
 
 import { VibemonCenter } from "../vibemon-center"
 
 const state = vi.hoisted(() => ({ broken: false, account: "first" }))
-vi.mock("@alwith/module-auth/vibemon/react", () => ({
+await vi.mock("@alwith/module-auth/vibemon/react", () => ({
   VibemonCenter: () => {
     if (state.broken) throw new Error("Unexpected Vibemon render failure")
     return <p>Vibemon content</p>
   }
 }))
-vi.mock("@alwith/module-auth/vibemon/core", () => ({
+await vi.mock("@alwith/module-auth/vibemon/core", () => ({
   resourceSyncStatus: () => "idle",
   subscribeResourceSync: () => () => {},
   syncVibemonResources: vi.fn()
 }))
-vi.mock("@/features/auth/store", () => ({
+await vi.mock("@/features/auth/store", () => ({
   usePlatformAuth: (select: (value: unknown) => unknown) => select({ user: { user_uuid: state.account } })
 }))
-vi.mock("@tauri-apps/plugin-log", () => ({ error: vi.fn(() => Promise.resolve()) }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock("@/lib/i18n", () => ({ default: { on: vi.fn(), off: vi.fn(), t: (key: string) => key } }))
+await vi.mock("@tauri-apps/plugin-log", () => ({ error: vi.fn(() => Promise.resolve()) }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("@/lib/i18n", () => ({ default: { on: vi.fn(), off: vi.fn(), t: (key: string) => key } }))
 
 beforeEach(() => {
   state.broken = true

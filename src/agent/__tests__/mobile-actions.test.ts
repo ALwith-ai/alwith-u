@@ -1,10 +1,9 @@
-import { afterEach, expect, test, vi } from "vitest"
-
-import { respondMobilePermission, sendMobilePrompt } from "@/features/mobile/actions"
+import { afterEach, expect, test, vi } from "bun:test"
 
 import { CodexClient } from "@alwith/module-chat/client"
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
+
+import { respondMobilePermission, sendMobilePrompt } from "@/features/mobile/actions"
 
 const clients: CodexClient[] = []
 afterEach(() => {

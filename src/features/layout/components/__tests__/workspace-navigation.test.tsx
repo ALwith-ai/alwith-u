@@ -1,9 +1,8 @@
-import { mock } from "bun:test"
+import { afterEach, expect, mock, test, vi } from "bun:test"
 
 import { type DesktopCanvas, DesktopWorkspace, useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import type { AtlasController, AtlasOptions } from "@nyssance/atlas/dom"
 import { act, cleanup, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 const observed = vi.hoisted(() => ({ api: null as AtlasController | null, options: {} as AtlasOptions }))
 // The mock replaces the module's live exports, so the real ones are copied first.

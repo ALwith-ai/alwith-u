@@ -1,8 +1,7 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test, vi } from "bun:test"
 
 import { setZoomLevel } from "@alwith/module-desktop-shell/zoom"
 import { act, cleanup, render } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { MainSidebarLayout } from "@/features/layout/components/main-sidebar-layout"
 import { initI18n } from "@/lib/i18n"

@@ -1,8 +1,9 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import type { SessionRunState } from "@alwith/api"
 import { createSession } from "@alwith/module-chat/client"
 import { SessionRow } from "@alwith/module-chat/session-list"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { client } from "@/lib/client"
 import { initI18n } from "@/lib/i18n"

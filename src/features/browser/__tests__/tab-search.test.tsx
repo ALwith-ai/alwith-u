@@ -1,6 +1,7 @@
 import "./language"
+import { expect, test, vi } from "bun:test"
+
 import { fireEvent, render, screen } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { matchTabs, TabSearch } from "../tab-search"
 

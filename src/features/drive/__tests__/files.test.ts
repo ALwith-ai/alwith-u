@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 const mocks = vi.hoisted(() => ({
   prepare: vi.fn((_controller: unknown, path: string) => Promise.resolve(path as string | null)),
@@ -9,12 +9,14 @@ const mocks = vi.hoisted(() => ({
   stat: vi.fn(),
   info: vi.fn()
 }))
-vi.mock("@alwith/module-drive", () => ({ prepareDriveFile: mocks.prepare }))
-vi.mock("../controller", () => ({ drive: { request: mocks.request, getSnapshot: mocks.snapshot } }))
-vi.mock("../filesystem", () => ({ driveFileSystem: () => Promise.resolve({ readFile: mocks.read, stat: mocks.stat }) }))
-vi.mock("@/lib/open", () => ({ openExternal: mocks.external }))
-vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: vi.fn() }))
-vi.mock("sonner", () => ({ toast: { info: mocks.info } }))
+await vi.mock("@alwith/module-drive", () => ({ prepareDriveFile: mocks.prepare }))
+await vi.mock("../controller", () => ({ drive: { request: mocks.request, getSnapshot: mocks.snapshot } }))
+await vi.mock("../filesystem", () => ({
+  driveFileSystem: () => Promise.resolve({ readFile: mocks.read, stat: mocks.stat })
+}))
+await vi.mock("@/lib/open", () => ({ openExternal: mocks.external }))
+await vi.mock("@tauri-apps/plugin-dialog", () => ({ confirm: vi.fn() }))
+await vi.mock("sonner", () => ({ toast: { info: mocks.info } }))
 
 import { prepareWorkspaceFile } from "../files"
 

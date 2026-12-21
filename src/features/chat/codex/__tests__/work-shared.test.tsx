@@ -1,8 +1,9 @@
+import { afterEach, expect, test } from "bun:test"
+
 import { CodexWorkSection } from "@alwith/module-chat/activity"
 import { type ActivityHost, ActivityHostProvider } from "@alwith/module-chat/activity-host"
 import { CodexPlan } from "@alwith/module-chat/plan"
 import { fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test } from "vitest"
 
 const mounted: Array<ReturnType<typeof render>> = []
 afterEach(() => {

@@ -1,5 +1,6 @@
+import { beforeEach, expect, test } from "bun:test"
+
 import type { AppState } from "@alwith/module-chat/client"
-import { beforeEach, expect, test } from "vitest"
 
 import {
   computerPreviewSessions,

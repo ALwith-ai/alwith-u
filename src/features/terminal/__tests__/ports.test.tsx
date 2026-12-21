@@ -1,17 +1,18 @@
+import { afterEach, beforeEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { mergeListeningPorts, useTerminalPorts } from "../ports"
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), native: true, log: vi.fn() }))
-vi.mock("@alwith/module-terminal/tauri", () => ({
+await vi.mock("@alwith/module-terminal/tauri", () => ({
   terminalClient: { subscribePorts: mocks.read }
 }))
 const stop = vi.fn()
 let push: (rows: { sessionId: string; ports: number[] }[]) => void
 let fail: (error: Error) => void
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => mocks.native }))
-vi.mock("@/lib/background-errors", () => ({ logBackgroundError: mocks.log }))
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => mocks.native }))
+await vi.mock("@/lib/background-errors", () => ({ logBackgroundError: mocks.log }))
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers()

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
 
 import { createAccountTransition, createManagedProviders } from "../managed-providers"
 
@@ -87,7 +87,7 @@ test("logout waits for an in-flight login and the next login runs after a failed
   saving.resolve()
   await Promise.all([login, failed, next])
   expect(writes).toEqual(["login-a", "logout", "login-b"])
-  expect(identity).toBe("b")
+  expect(identity).toBe<unknown>("b")
 })
 
 test("logout during profile validation prevents binding and requires validation again", async () => {

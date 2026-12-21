@@ -1,3 +1,5 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import {
   CONTRACT_VERSION,
   createDriveController,
@@ -9,20 +11,19 @@ import {
 import { DriveBadge, DrivePanel, useDriveSelector } from "@alwith/module-drive/react"
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { Profiler } from "react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { initI18n } from "@/lib/i18n"
 
 const bridge = vi.hoisted(() => ({
   request: vi.fn<(request: DriveRequest) => Promise<DriveResponse>>()
 }))
-vi.mock("../controller", async () => {
+await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
   const transport = { request: bridge.request, subscribe: async () => () => {} }
   return { drive: createDriveController(transport), driveTransport: transport }
 })
-vi.mock("../use-drive-visible", () => ({ useDriveVisible: () => true }))
-vi.mock("@/features/chat/project-session-popover", () => ({ ProjectSessionPopover: () => null }))
+await vi.mock("../use-drive-visible", () => ({ useDriveVisible: () => true }))
+await vi.mock("@/features/chat/project-session-popover", () => ({ ProjectSessionPopover: () => null }))
 
 import { drive } from "../controller"
 import { driveControls } from "../controls"

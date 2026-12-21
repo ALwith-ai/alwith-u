@@ -1,3 +1,5 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { extensionApiVersion, type ExtensionManifest } from "@alwith/module-extension"
 import { ExtensionHost } from "@alwith/module-extension/host"
 import { createMemoryData } from "@alwith/module-extension/testing"
@@ -5,7 +7,6 @@ import { emit } from "@tauri-apps/api/event"
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { toast, Toaster } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { createLegacyHost } from "../legacy/host"
 import { legacyModule } from "../legacy/module"

@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, expect, type Mock, test, vi } from "bun:test"
+
 import { useSidebarOverlay } from "@alwith/module-chat/session-list"
 import {
   DesktopTitleBarContext as WindowsTitleBarContext,
@@ -7,7 +9,6 @@ import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { useContext, useState } from "react"
 import { createPortal } from "react-dom"
-import { afterEach, beforeEach, expect, type MockInstance, test, vi } from "vitest"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -20,12 +21,12 @@ import * as preferences from "@/lib/preferences"
 import { type MainScreen, MainSidebarLayout } from "../main-sidebar-layout"
 
 const capabilities = vi.hoisted(() => ({ embeddedBrowser: false }))
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
-vi.mock("@/lib/runtime-capabilities", () => ({ useRuntimeCapabilities: () => capabilities }))
+await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("@/lib/runtime-capabilities", () => ({ useRuntimeCapabilities: () => capabilities }))
 
 await initI18n("en")
 
-let save: MockInstance<typeof preferences.savePreference>
+let save: Mock<typeof preferences.savePreference>
 beforeEach(() => {
   capabilities.embeddedBrowser = false
   useBrowserQuickChat.setState({ revealSessionId: null })

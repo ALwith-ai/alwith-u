@@ -1,15 +1,16 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { defaultPreferences, type Provider } from "@alwith/module-voice"
 import { commands } from "@alwith/module-voice/commands"
 import { VoiceSettingsForm, type VoiceSettingsHost, type VoiceSettingsSlots } from "@alwith/module-voice/react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { VoiceSection } from "@/features/settings/sections/voice-section"
 import { settingsFixture } from "@/lib/__tests__/settings-fixture"
 import { mockOf } from "@/test/mock-of"
 const notice = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }))
-vi.mock("sonner", () => ({ toast: notice }))
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+await vi.mock("sonner", () => ({ toast: notice }))
+await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 const slots: VoiceSettingsSlots = {
   Group: ({ children }) => <div>{children}</div>,
   Row: ({ title, children }) => (

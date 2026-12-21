@@ -1,9 +1,9 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 import { listenForEditHistory, routeFind, routeHistory, routeReplace } from "../editor-shortcuts"
 
 const { listen } = vi.hoisted(() => ({ listen: vi.fn<(event: string, handle: () => void) => Promise<() => void>>() }))
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ listen }) }))
+await vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ listen }) }))
 
 afterEach(() => {
   document.body.innerHTML = ""

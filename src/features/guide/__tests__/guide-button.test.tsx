@@ -1,6 +1,7 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { toast } from "sonner"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { SessionListHostProvider } from "@/features/sessions/session-list-host"
 import { initI18n } from "@/lib/i18n"
@@ -8,7 +9,7 @@ import { initI18n } from "@/lib/i18n"
 import { GuideButton } from "../guide-button"
 import { openGuideWindow } from "../guide-window"
 
-vi.mock("../guide-window", () => ({ openGuideWindow: vi.fn() }))
+await vi.mock("../guide-window", () => ({ openGuideWindow: vi.fn() }))
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()

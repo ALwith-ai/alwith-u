@@ -1,7 +1,7 @@
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
 const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
-vi.mock("@tauri-apps/plugin-log", () => log)
+await vi.mock("@tauri-apps/plugin-log", () => log)
 
 import { showStartupFailure, startupStep } from "../startup-step"
 

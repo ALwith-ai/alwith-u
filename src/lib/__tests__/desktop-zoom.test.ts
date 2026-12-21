@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "bun:test"
 
 import { initializeZoom } from "../desktop-zoom"
 
@@ -7,11 +7,11 @@ const { initialize, get, update } = vi.hoisted(() => ({
   get: vi.fn<() => number | undefined>(),
   update: vi.fn(async (_changes: Record<string, unknown>) => {})
 }))
-vi.mock("@alwith/module-desktop-shell/zoom", async (original) => ({
+await vi.mock("@alwith/module-desktop-shell/zoom", async (original) => ({
   ...(await original<typeof import("@alwith/module-desktop-shell/zoom")>()),
   initializeDesktopZoom: initialize
 }))
-vi.mock("../settings-store", () => ({ settingsStore: { get }, updateSettings: update }))
+await vi.mock("../settings-store", () => ({ settingsStore: { get }, updateSettings: update }))
 
 beforeEach(() => {
   vi.clearAllMocks()

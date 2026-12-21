@@ -1,7 +1,8 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { PromptInputProvider } from "@alwith/module-chat/composer-context"
 import { PromptInputTextarea } from "@alwith/module-chat/composer-textarea"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 let frames: Map<number, FrameRequestCallback>
 let notify: ResizeObserverCallback

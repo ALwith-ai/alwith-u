@@ -1,11 +1,10 @@
+import { expect, test, vi } from "bun:test"
+
 import { CodexClient } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { TerminalClient, type TerminalSnapshot } from "@alwith/module-terminal"
-import { expect, test, vi } from "vitest"
 
 import { createTerminalTools } from "@/features/terminal/tools"
-
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
 
 test("application terminals bind native actions to the requesting chat across turns and reject foreign arguments", async () => {
   const native = vi.fn((method: string, params: Record<string, unknown>) => {
@@ -49,7 +48,9 @@ test("application terminals bind native actions to the requesting chat across tu
     expect(await call(b, "terminal_list", {})).not.toHaveProperty("result.isError")
     expect(native).toHaveBeenLastCalledWith("list", { sessionId: b })
     const count = native.mock.calls.length
-    expect(await call(a, "terminal_start", { sessionId: b, command: "wrong" })).toMatchObject({ result: { isError: true } })
+    expect(await call(a, "terminal_start", { sessionId: b, command: "wrong" })).toMatchObject({
+      result: { isError: true }
+    })
     expect(native).toHaveBeenCalledTimes(count)
     expect(await call(a, "read_thread_terminal", {})).toMatchObject({
       result: { content: [{ type: "text", text: "No application terminal is attached to this chat." }] }

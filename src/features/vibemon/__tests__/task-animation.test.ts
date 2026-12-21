@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { configureVibemon, createSpriteConfig, VibemonEngine, type VibemonHost } from "@alwith/module-auth/vibemon/core"
-import { afterEach, expect, test, vi } from "vitest"
 
 let engine: VibemonEngine | undefined
 let dispose = () => {}

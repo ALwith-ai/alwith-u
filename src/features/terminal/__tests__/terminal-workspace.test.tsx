@@ -1,5 +1,6 @@
+import { beforeEach, expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, expect, test, vi } from "vitest"
 
 import { DeviceWorkspaceMenu } from "@/features/device/device-workspace"
 import { WorkspaceContext } from "@/features/workspace/context"
@@ -20,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   restore: vi.fn(),
   remember: vi.fn()
 }))
-vi.mock("@alwith/module-terminal/tauri", () => ({
+await vi.mock("@alwith/module-terminal/tauri", () => ({
   terminalClient: {
     directory: mocks.directory,
     subscribeSession: mocks.subscribeSession,
@@ -32,29 +33,29 @@ vi.mock("@alwith/module-terminal/tauri", () => ({
     close: mocks.close
   }
 }))
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
-vi.mock("@/features/device/window-routing", () => ({
+await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
+await vi.mock("@/features/device/window-routing", () => ({
   deviceSelections: new Map<string, string>(),
   sendDeviceRemark: vi.fn()
 }))
-vi.mock("@/features/pointing/point-remark-input", () => ({
+await vi.mock("@/features/pointing/point-remark-input", () => ({
   PointRemarkInput: () => null
 }))
-vi.mock("@/lib/client", () => ({ client: {} }))
-vi.mock("@/components/theme-provider", () => ({
+await vi.mock("@/lib/client", () => ({ client: {} }))
+await vi.mock("@/components/theme-provider", () => ({
   useTheme: () => ({ resolvedTheme: "dark" })
 }))
-vi.mock("react-i18next", () => ({
+await vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
-vi.mock("@tauri-apps/api/window", () => ({
+await vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ label: "main" })
 }))
-vi.mock("../view-preferences", () => ({
+await vi.mock("../view-preferences", () => ({
   rememberTerminalViews: mocks.remember,
   restoreTerminalViews: mocks.restore
 }))
-vi.mock("@alwith/module-terminal/react", () => ({
+await vi.mock("@alwith/module-terminal/react", () => ({
   TerminalView: ({ snapshot, autoFocus }: { snapshot: { terminalId: string }; autoFocus: boolean }) => (
     <div data-testid="terminal-view" data-focus={autoFocus}>
       {snapshot.terminalId}

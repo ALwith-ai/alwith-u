@@ -1,5 +1,6 @@
+import { afterEach, expect, test, vi } from "bun:test"
+
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
 
 import { commands } from "@/bindings"
 
@@ -7,11 +8,11 @@ import { type ProviderSnapshot } from "../providers"
 import { useProviders } from "../use-providers"
 
 const native = vi.hoisted(() => ({ read: vi.fn(), onChanged: vi.fn(), listen: vi.fn() }))
-vi.mock("@alwith/module-chat/settings", async (original) => ({
+await vi.mock("@alwith/module-chat/settings", async (original) => ({
   ...(await original<object>()),
   createProvidersPort: () => ({ read: native.read, onChanged: native.onChanged })
 }))
-vi.mock("@tauri-apps/api/event", () => ({ listen: native.listen }))
+await vi.mock("@tauri-apps/api/event", () => ({ listen: native.listen }))
 
 afterEach(() => vi.restoreAllMocks())
 

@@ -1,7 +1,6 @@
+import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-
-import { expect, test } from "vitest"
 
 const styles = readFileSync(
   join(__dirname, "../../../../../node_modules/@alwith/module-desktop-shell/styles.css"),

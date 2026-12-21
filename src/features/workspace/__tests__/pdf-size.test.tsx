@@ -1,8 +1,9 @@
+import { expect, test, vi } from "bun:test"
+
 import { createEditorController, EditorWorkbench } from "@alwith/module-editor"
 import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { render } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 test.each([16 * 1024 * 1024 + 1, 40 * 1024 * 1024 + 1, 4 * 1024 * 1024 * 1024])(
   "a PDF of any size opens by its address without being read: %s bytes",

@@ -1,12 +1,12 @@
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "bun:test"
+
+import { CodexClient } from "@alwith/module-chat/client"
+import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 
 import metadata from "../../../guide/catalog.json"
 import content from "../../../guide/index.md?raw"
 import { parseGuide } from "../../core/docs"
-import { CodexClient } from "@alwith/module-chat/client"
 import { createDocsTools, docsToolSet } from "../docs-tools"
-import { createFakeAgent } from "@alwith/module-chat/testing"
-import { FakeHubPort } from "@alwith/module-chat/testing"
 
 const chapters = parseGuide(content, metadata)
 function fixture(images = false) {

@@ -1,5 +1,6 @@
+import { expect, test, vi } from "bun:test"
+
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
 
 import { ProjectPathAction } from "@/features/sessions/project-path-action"
 import { must } from "@/lib/__tests__/must"

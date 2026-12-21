@@ -1,19 +1,20 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "bun:test"
 
-import { projectContext } from "@alwith/module-chat/testing"
 import type { AppState } from "@alwith/module-chat/client"
+import { projectContext } from "@alwith/module-chat/testing"
+import { act, cleanup, fireEvent, render } from "@testing-library/react"
+
 import { initI18n } from "@/lib/i18n"
 
 import { ChatWelcome } from "../chat-welcome"
 
 const state = vi.hoisted(() => ({ mode: "chat", openPath: vi.fn().mockResolvedValue(undefined) }))
 let context: AppState["projectContext"] = projectContext()
-vi.mock("../composer/input-mode", () => ({ useInputMode: () => ({ mode: state.mode }) }))
-vi.mock("@/lib/client", () => ({
+await vi.mock("../composer/input-mode", () => ({ useInputMode: () => ({ mode: state.mode }) }))
+await vi.mock("@/lib/client", () => ({
   useApp: (select: (value: Pick<AppState, "projectContext">) => unknown) => select({ projectContext: context })
 }))
-vi.mock("@tauri-apps/plugin-opener", () => ({ openPath: state.openPath }))
+await vi.mock("@tauri-apps/plugin-opener", () => ({ openPath: state.openPath }))
 
 afterEach(() => {
   cleanup()
