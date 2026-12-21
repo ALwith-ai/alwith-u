@@ -84,8 +84,10 @@ await mock.module("@tauri-apps/api/event", () => ({ listen: native.listen, emit:
 await vi.mock("@/features/chat/codex/markdown-renderer", () => ({
   CodexMarkdownRenderer: ({ text }: { text: string }) => <article>{text}</article>
 }))
+const editorRender = vi.hoisted(() => vi.fn())
 await vi.mock("../monaco-editor", () => ({
   default: function CodeEditor(props: TextEditorProps) {
+    editorRender()
     useEffect(() => {
       if (editorFailure.current) throw new Error("The file tab's Monaco editor is missing")
     }, [])
@@ -1936,6 +1938,39 @@ function Unified({
     </CanvasContext.Provider>
   )
 }
+
+test("divider width changes do not render the open file again", async () => {
+  const slot = document.createElement("div")
+  document.body.append(slot)
+  const canvas = canvasContext({ visibleRegions: ["chat", "preview"] })
+  const workspace = (
+    <PreviewPaneContext.Provider value={{ slot, show: vi.fn() }}>
+      <Surface cwd="/a">
+        <NavigationProbe />
+      </Surface>
+    </PreviewPaneContext.Provider>
+  )
+  const frame = (restoreSplit = new Map<string, () => void>()) => (
+    <CanvasContext.Provider value={{ ...canvas, restoreSplit }}>{workspace}</CanvasContext.Provider>
+  )
+  try {
+    const view = render(frame())
+    fireEvent.click(screen.getByRole("button", { name: "Open linked file" }))
+    const code = await screen.findByRole("textbox", { name: "Code" })
+    editorRender.mockClear()
+    view.rerender(frame())
+    view.rerender(frame())
+    expect(editorRender).not.toHaveBeenCalled()
+    expect(screen.getByRole("textbox", { name: "Code" })).toBe(code)
+    const restore = vi.fn()
+    view.rerender(frame(new Map([["preview", restore]])))
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }))
+    expect(restore).toHaveBeenCalledOnce()
+    view.unmount()
+  } finally {
+    slot.remove()
+  }
+})
 
 test("choosing an open simulator from the browser returns to it instead of closing it", () => {
   native.nativeMode = true

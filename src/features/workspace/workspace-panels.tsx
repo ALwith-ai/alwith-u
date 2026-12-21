@@ -10,6 +10,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState
 } from "react"
@@ -75,20 +76,26 @@ export function WorkspacePanels({
   const restoreSplit = unified ? canvas.restoreSplit?.get("preview") : undefined
   const expanded =
     maximized || !!restoreSplit || (!unified && visible && budget > 0 && widths.chat + widths.preview > budget)
-  const toggleExpanded = (): void => {
-    if (expanded) {
-      restoreSplit?.()
-      setPreviewWidth(0)
-      setManuallySeparated(false)
-      onMaximizedChange(false)
-      canvas?.navigate("chat")
-    } else {
-      onMaximizedChange(true)
-    }
-  }
-  useImperativeHandle(controlsRef, () => ({ expanded, toggleExpanded }))
-  const showPreviewPane = previewPane?.show
   const navigate = canvas?.navigate
+  const controls = useMemo<PanelControls>(
+    () => ({
+      expanded,
+      toggleExpanded() {
+        if (expanded) {
+          restoreSplit?.()
+          setPreviewWidth(0)
+          setManuallySeparated(false)
+          onMaximizedChange(false)
+          navigate?.("chat")
+        } else {
+          onMaximizedChange(true)
+        }
+      }
+    }),
+    [expanded, restoreSplit, onMaximizedChange, navigate]
+  )
+  useImperativeHandle(controlsRef, () => controls, [controls])
+  const showPreviewPane = previewPane?.show
   useLayoutEffect(() => {
     showPreviewPane?.({ hidden: !visible, maximized: visible && maximized })
   }, [showPreviewPane, visible, maximized])
@@ -154,14 +161,14 @@ export function WorkspacePanels({
   // In the main window the shell's Atlas canvas owns the preview pane, its divider and every gutter.
   if (unified)
     return (
-      <PanelControlsContext.Provider value={{ expanded, toggleExpanded }}>
+      <PanelControlsContext.Provider value={controls}>
         <div className="file-workspace-chat">{chat}</div>
         {previewPane.slot && createPortal(panel, previewPane.slot)}
       </PanelControlsContext.Provider>
     )
 
   return (
-    <PanelControlsContext.Provider value={{ expanded, toggleExpanded }}>
+    <PanelControlsContext.Provider value={controls}>
       <div
         ref={root}
         className="file-workspace-layout"

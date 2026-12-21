@@ -55,7 +55,7 @@ import { openExternal, openExternalEntry, openHtmlInBrowser, openLocalPath, reve
 import { isMac } from "@/lib/platform"
 import "@alwith/module-file-tree/styles.css"
 import "@alwith/module-editor/styles.css"
-import { DesktopCanvasContext as CanvasContext } from "@alwith/module-desktop-shell/react"
+import { type DesktopCanvas, useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import { createFileTabs, type FileTabsController } from "@alwith/module-editor/tabs/core"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
@@ -63,6 +63,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 import { open as openDialog } from "@tauri-apps/plugin-dialog"
 import {
   lazy,
+  memo,
   type ReactNode,
   Suspense,
   useCallback,
@@ -151,18 +152,32 @@ const noEditorSubscription = (): (() => void) => () => {}
 function report(error: unknown): void {
   reportActionError("workspace", error)
 }
-export function FileWorkspace({
-  cwd,
-  children,
-  chatRevealRequest = 0,
-  onChatInFolder,
-  revealFolder
-}: {
+interface FileWorkspaceProps {
   cwd: string | null
   children: ReactNode
   chatRevealRequest?: number
   onChatInFolder?: (target: FolderChatTarget) => void
   revealFolder?: FolderChatTarget | null
+}
+
+// Divider motion changes the canvas context every frame. Only navigation and visibility affect files.
+export function FileWorkspace(props: FileWorkspaceProps) {
+  const navigateCanvas = useDesktopCanvas()?.navigate
+  const previewOnPage = useCanvasPaneVisible("preview")
+  return <FileWorkspaceContent {...props} navigateCanvas={navigateCanvas} previewOnPage={previewOnPage} />
+}
+
+const FileWorkspaceContent = memo(function FileWorkspaceContent({
+  cwd,
+  children,
+  chatRevealRequest = 0,
+  onChatInFolder,
+  revealFolder,
+  navigateCanvas,
+  previewOnPage
+}: FileWorkspaceProps & {
+  navigateCanvas: DesktopCanvas["navigate"] | undefined
+  previewOnPage: boolean
 }) {
   const fileReference = useRef<WorkspaceFileReference | null>(null)
   const registerFileReference = useCallback((target: WorkspaceFileReference) => {
@@ -281,9 +296,6 @@ export function FileWorkspace({
   currentPaneSession.current = paneSessionId
   const currentPane = useRef(pane)
   currentPane.current = pane
-  const previewOnPage = useCanvasPaneVisible("preview")
-  const canvas = useContext(CanvasContext)
-  const navigateCanvas = canvas?.navigate
   const previousChatRevealRequest = useRef(chatRevealRequest)
   useEffect(() => {
     if (previousChatRevealRequest.current === chatRevealRequest) return
@@ -1643,4 +1655,4 @@ export function FileWorkspace({
       <DriveSharingDialog path={sharingPath} onClose={() => setSharingPath(null)} />
     </WorkspaceContext.Provider>
   )
-}
+})

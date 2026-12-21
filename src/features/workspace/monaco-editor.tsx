@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { useTheme } from "@/components/theme-provider"
 
 import type { FilePosition } from "./context"
+import { deferEditorResize } from "./editor-resize"
 import type { EditorSettings } from "./editor-settings"
 
 self.MonacoEnvironment = {
@@ -66,7 +67,12 @@ export default function CodeEditor(
   useEffect(() => {
     const editor = monaco.editor.getEditors().find((editor) => element.current?.contains(editor.getContainerDomNode()))
     if (!editor) throw new Error("The file tab's Monaco editor is missing")
-    return preserveFileTabView(props.controller, editor, () => props.document.path, props.position)
+    const releaseView = preserveFileTabView(props.controller, editor, () => props.document.path, props.position)
+    const releaseResize = deferEditorResize(editor.getContainerDomNode())
+    return () => {
+      releaseResize()
+      releaseView()
+    }
   }, [props.controller, props.document.id, props.document.path, props.position])
   useEffect(() => {
     const run = (event: Event): void => {
@@ -94,7 +100,7 @@ export default function CodeEditor(
     }
   }, [engine, props.onError])
   return (
-    <div ref={element} data-code-editor className="h-full">
+    <div ref={element} data-code-editor className="h-full overflow-clip">
       <engine.Editor {...props} theme={resolvedTheme} options={options} />
     </div>
   )
