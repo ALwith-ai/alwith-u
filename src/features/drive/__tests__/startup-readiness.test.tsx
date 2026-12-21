@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "bun:test"
 
 import { CONTRACT_VERSION } from "@alwith/module-drive"
 import type { DriveRequest, DriveResponse, Snapshot } from "@alwith/module-drive"
-import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
@@ -187,6 +187,19 @@ test("integration settings stay pending until attachment and then enable control
   await waitFor(() => {
     for (const control of screen.getAllByRole("switch")) expect(control).not.toHaveAttribute("aria-disabled", "true")
   })
+})
+
+test.each([true, false])("manual sync belongs to the archive row when archiving is %s", async (enabled) => {
+  await drive.attach()
+  mock.request.mockResolvedValueOnce({
+    type: "preferences",
+    data: { sessionArchive: enabled, knowledgeInject: false }
+  })
+  render(<DriveIntegrations />)
+  const row = within(screen.getByRole("group", { name: "AI session archive" }))
+  await waitFor(() => expect(row.getByRole("switch")).not.toHaveAttribute("aria-disabled", "true"))
+  if (enabled) expect(row.getByRole("button", { name: "Sync now" })).toBeVisible()
+  else expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull()
 })
 
 test("failed upload status waits for attachment even when startup has failures", async () => {

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
+import { SettingGroup, SettingRow } from "@/features/settings/sections/shared"
 
 import { drive } from "./controller"
 
@@ -76,62 +77,72 @@ export function DriveIntegrations(): ReactNode {
       .finally(() => setBusy(false))
   }
   return (
-    <section>
+    <section className="py-4">
       <h3>{t("ai.title")}</h3>
       {error && (
-        <p role="alert" className="text-destructive">
+        <div role="alert" className="text-sm text-destructive">
           {error}
-        </p>
-      )}
-      <div className="alwith-drive-setting">
-        <div>
-          <strong>{t("archive.title")}</strong>
-          <p>
-            {zh
-              ? "经同意后每五分钟归档 Codex 的用户消息和助手文字回复。不保留本地会话副本；可在会话菜单中排除私密会话。"
-              : "Opt in to archive Codex prompts and assistant text replies every five minutes. No second local history is stored. Exclude private conversations in the chat menu."}
-          </p>
-          {archive && (
-            <p>
-              {t("archive.synced", { count: archive.synced })} ·{" "}
-              {t("archive.lastUpload", {
-                time: archive.lastUploadAt
-                  ? new Date(archive.lastUploadAt).toLocaleString(i18n.language)
-                  : t("archive.never")
-              })}
-            </p>
-          )}
-          {archive?.lastError && <p role="alert">{archive.lastError}</p>}
         </div>
-        <Switch
-          aria-label={t("archive.title")}
-          checked={preferences?.sessionArchive ?? false}
-          disabled={!connected || busy || !preferences}
-          onCheckedChange={(value) => change("sessionArchive", value)}
-        />
-      </div>
-      {preferences?.sessionArchive && (
-        <Button
-          variant="outline"
-          onClick={() => {
-            void emitTo("main", "drive:archive-sync").catch((cause: unknown) => setError(String(cause)))
-          }}
+      )}
+      <SettingGroup>
+        <SettingRow
+          title={t("archive.title")}
+          desc={
+            <div className="space-y-1">
+              <span className="block">
+                {zh
+                  ? "经同意后每五分钟归档 Codex 的用户消息和助手文字回复。不保留本地会话副本；可在会话菜单中排除私密会话。"
+                  : "Opt in to archive Codex prompts and assistant text replies every five minutes. No second local history is stored. Exclude private conversations in the chat menu."}
+              </span>
+              {archive && (
+                <span className="block">
+                  {t("archive.synced", { count: archive.synced })} ·{" "}
+                  {t("archive.lastUpload", {
+                    time: archive.lastUploadAt
+                      ? new Date(archive.lastUploadAt).toLocaleString(i18n.language)
+                      : t("archive.never")
+                  })}
+                </span>
+              )}
+              {archive?.lastError && (
+                <span role="alert" className="block text-destructive">
+                  {archive.lastError}
+                </span>
+              )}
+            </div>
+          }
         >
-          {t("archive.syncNow")}
-        </Button>
-      )}
-      <div className="alwith-drive-setting">
-        <div>
-          <strong>{t("knowledge.title")}</strong>
-          <p>{t("knowledge.desc")}</p>
-        </div>
-        <Switch
-          aria-label={t("knowledge.title")}
-          checked={preferences?.knowledgeInject ?? false}
-          disabled={!connected || busy || !preferences}
-          onCheckedChange={(value) => change("knowledgeInject", value)}
-        />
-      </div>
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex h-[30px] items-center">
+              <Switch
+                aria-label={t("archive.title")}
+                checked={preferences?.sessionArchive ?? false}
+                disabled={!connected || busy || !preferences}
+                onCheckedChange={(value) => change("sessionArchive", value)}
+              />
+            </div>
+            {preferences?.sessionArchive && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void emitTo("main", "drive:archive-sync").catch((cause: unknown) => setError(String(cause)))
+                }}
+              >
+                {t("archive.syncNow")}
+              </Button>
+            )}
+          </div>
+        </SettingRow>
+        <SettingRow title={t("knowledge.title")} desc={t("knowledge.desc")}>
+          <Switch
+            aria-label={t("knowledge.title")}
+            checked={preferences?.knowledgeInject ?? false}
+            disabled={!connected || busy || !preferences}
+            onCheckedChange={(value) => change("knowledgeInject", value)}
+          />
+        </SettingRow>
+      </SettingGroup>
     </section>
   )
 }

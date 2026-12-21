@@ -19,7 +19,7 @@ export function SettingRow({
   aligned = false
 }: {
   title: string
-  desc?: string
+  desc?: ReactNode
   children?: ReactNode
   aligned?: boolean
 }) {
