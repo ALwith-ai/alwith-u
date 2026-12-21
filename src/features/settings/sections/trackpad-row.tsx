@@ -20,7 +20,6 @@ export function TrackpadRow() {
   }
   return (
     <SettingGroup>
-      <SettingRow title={t("settings.trackpad")} />
       <SettingRow
         title={t("settings.threeFingerSwipe")}
         desc={

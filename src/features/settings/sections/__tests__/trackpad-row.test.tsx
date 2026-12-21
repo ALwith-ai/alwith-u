@@ -36,6 +36,7 @@ test("defaults off, persists an enabled value and follows cross-window settings"
   expect(toggle).not.toBeChecked()
   expect(view.getByRole("status")).toHaveTextContent("false")
   expect(view.getAllByRole("switch")).toHaveLength(1)
+  expect(view.queryByText("Trackpad")).not.toBeInTheDocument()
   fireEvent.click(toggle)
   await waitFor(() => expect(toggle).toBeChecked())
   expect(fixture.values.get("appearance.threeFingerSwipe")).toBe(true)
