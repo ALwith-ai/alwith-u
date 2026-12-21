@@ -98,13 +98,23 @@ export const DirectoryListing = meta.story({
     await expectFade()
     await expect(getComputedStyle(viewport).overscrollBehaviorY).toBe("none")
     const writeScrollTop = spyOn(viewport, "scrollTop", "set")
+    const twoFrames = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     try {
+      // Late layout can restart the follow animation after the snap. Wheel writes are observed once it has gone quiet.
+      await waitFor(async () => {
+        const writes = writeScrollTop.mock.calls.length
+        await twoFrames()
+        await expect(writeScrollTop.mock.calls.length).toBe(writes)
+        await expect(viewport.scrollTop).toBe(viewport.scrollHeight - viewport.clientHeight)
+      })
+      writeScrollTop.mockClear()
       const bottom = viewport.scrollTop
       const last = canvasElement.querySelector<HTMLElement>("[data-codex-turn]")!
       const lastBottom = last.getBoundingClientRect().bottom
       for (let i = 0; i < 6; i++) {
         viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: 160 }))
-        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        await twoFrames()
       }
       await expect(writeScrollTop).not.toHaveBeenCalled()
       await expect(viewport.scrollTop).toBe(bottom)
