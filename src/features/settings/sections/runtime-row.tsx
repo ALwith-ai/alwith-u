@@ -35,7 +35,7 @@ export function RuntimeRow() {
             if (value === "cef" || value === "wry") setChoice(value)
           }}
         >
-          <SelectTrigger aria-label="渲染后端">
+          <SelectTrigger className="min-w-0 flex-1" aria-label="渲染后端">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -47,6 +47,7 @@ export function RuntimeRow() {
         </Select>
         <Button
           variant="outline"
+          size="sm"
           disabled={pending || backend === capabilities.backend}
           onClick={() => {
             setPending(true)

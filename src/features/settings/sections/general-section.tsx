@@ -68,7 +68,7 @@ export function GeneralSection() {
           />
           <Button
             variant="outline"
-            size="default"
+            size="sm"
             disabled={savingShortcut}
             onClick={() => {
               setSavingShortcut(true)

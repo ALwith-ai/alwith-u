@@ -93,7 +93,7 @@ export function AppearanceSection() {
         </Select>
       </SettingRow>
       <SettingRow title={t("settings.navigationInstrument")} aligned>
-        <div className="grid grid-cols-2 items-center gap-2">
+        <div className="settings-instrument grid min-w-0 gap-2">
           <Select
             value={navigationInstrumentGroup.id}
             onValueChange={(value) => {

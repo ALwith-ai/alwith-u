@@ -185,12 +185,13 @@ export function EnterpriseSection() {
       <SettingRow title={t("enterprise.title")} desc={label}>
         <div className="flex gap-2">
           {pending !== null ? (
-            <Button variant="outline" disabled={busy} onClick={() => void run("cancel")}>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void run("cancel")}>
               {t("enterprise.cancel")}
             </Button>
           ) : (
             <Button
               variant="outline"
+              size="sm"
               disabled={busy || !account || (!error && status === null) || status?.enabled === false}
               onClick={() => (authorized ? setConfirm(true) : void run("login"))}
             >
@@ -199,7 +200,7 @@ export function EnterpriseSection() {
             </Button>
           )}
           {error && error !== "signIn" && (
-            <Button variant="outline" disabled={busy} onClick={() => setRevision((value) => value + 1)}>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => setRevision((value) => value + 1)}>
               {t("actions.retry")}
             </Button>
           )}

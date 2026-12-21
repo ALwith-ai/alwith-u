@@ -20,7 +20,7 @@ export function AccountSection({ onOpenMobile }: { onOpenMobile: () => void }) {
       <SettingGroup>
         <SettingRow title={user.nickname} desc={user.login_email}>
           <Button
-            className="rounded-sm"
+            size="sm"
             variant="outline"
             disabled={busy}
             onClick={() => {
@@ -38,7 +38,7 @@ export function AccountSection({ onOpenMobile }: { onOpenMobile: () => void }) {
       <SettingGroup>
         <SettingRow title={t("mobile.login.title")} desc={t("mobile.login.subtitle")}>
           {!loggingIn && (
-            <Button className="rounded-sm" variant="outline" onClick={() => setLoggingIn(true)}>
+            <Button size="sm" variant="outline" onClick={() => setLoggingIn(true)}>
               {t("mobile.login.action")}
             </Button>
           )}

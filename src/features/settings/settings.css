@@ -11,6 +11,28 @@
   line-height: 1.5;
 }
 
+/* Reset rows have their own padding, and the card supplies the bottom inset. */
+.settings-content section[aria-label="Codex"] + section > div.border-t {
+  margin-block-end: 0;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+/* The heading already separates the provider tabs from the preceding content. */
+.settings-group h2 + .grid.py-4 {
+  padding-block-start: 0;
+}
+
+.settings-voice [role="alert"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
 /* Desktop settings keep the same control typography below the mobile breakpoint. */
 .settings-content :is(input, textarea, select) {
   font-size: 0.875rem;
@@ -32,7 +54,7 @@
   border-bottom: 0;
 }
 
-.settings-row:has(.settings-row-description) {
+.settings-row:has(.settings-row-description, .settings-instrument) {
   align-items: start;
 }
 
@@ -87,6 +109,15 @@
 
 .settings-row-description {
   overflow-wrap: anywhere;
+}
+
+/* Keep the theme previews together when the label no longer fits beside them. */
+.settings-row:has(> .settings-row-control > [role="radiogroup"]) {
+  flex-wrap: wrap;
+}
+
+.settings-row-control:has(> [role="radiogroup"]) {
+  margin-inline-start: auto;
 }
 
 /* Shared modules and extension SDK settings inherit the same host typography and spacing. */
@@ -153,7 +184,7 @@
   flex: 1;
 }
 .settings-content .alwith-legacy .setting-item-control {
-  flex: 0 0 min(18rem, 50%);
+  flex: 0 0 var(--settings-control-width);
   min-width: 0;
   gap: 0.5rem;
 }
@@ -217,13 +248,22 @@
   height: 30px;
   min-height: 30px;
 }
+
+/* Allow long instrument names to wrap without shrinking the category selector. */
+.settings-content .settings-row .settings-instrument button[data-slot="select-trigger"] {
+  height: auto;
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .settings-content :is([class~="space-y-6"], [class~="space-y-4"], [class~="space-y-3"]) > :not(:last-child) {
   margin-block-end: 8px;
 }
 .settings-content .alwith-drive-settings > header {
   display: none;
 }
-.settings-content .alwith-drive-setting:first-of-type,
+.settings-content .alwith-drive-settings > .alwith-drive-setting:first-of-type,
 .settings-content .alwith-legacy .setting-item:first-child {
   padding-block-start: 0;
 }
@@ -307,13 +347,29 @@
   display: none;
 }
 
-/* Signed-in rows give their description the available width and anchor actions to the edge. */
-.settings-content
-  .alwith-drive-settings
-  > section.alwith-drive-setting:nth-of-type(-n + 2):not(:has(> .alwith-drive-form, > .alwith-drive-actions > input)) {
+/* Align controls with the title even when the description spans several lines. */
+.settings-content .alwith-drive-settings > section.alwith-drive-setting {
   align-items: start;
-  column-gap: 16px;
 }
+
+.settings-content .alwith-drive-settings > .alwith-drive-setting > [data-slot="switch"] {
+  margin-block-start: 6px;
+}
+
+.settings-content .alwith-drive-setting > .alwith-drive-actions:has(> .number-input) {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.settings-content .alwith-drive-setting .number-input {
+  width: 10rem;
+}
+
+.settings-content .alwith-drive-setting .number-input input[type="number"] {
+  width: 100%;
+  min-width: 0;
+}
+
 .settings-content
   .alwith-drive-settings
   > section.alwith-drive-setting:nth-of-type(-n + 2)

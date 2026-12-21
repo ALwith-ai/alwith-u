@@ -21,19 +21,19 @@ const slots: VoiceSettingsSlots = {
   Input,
   Textarea,
   Switch,
-  Button,
-  RemoveKeyButton: (props) => (
+  Button: (props) => (
     <Button
       {...props}
-      variant="link"
-      className="h-auto p-0 text-sm font-normal text-muted-foreground hover:text-foreground"
+      size="sm"
+      className="in-[[role=alert]]:border-border in-[[role=alert]]:bg-background in-[[role=alert]]:text-foreground in-[[role=alert]]:shadow-xs in-[[role=alert]]:hover:bg-muted"
     />
   ),
+  RemoveKeyButton: (props) => <Button {...props} variant="destructive" size="sm" className="font-normal" />,
   KeyLink: ({ href, children, ...props }) => (
     <a
       {...props}
       href={href}
-      className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
       onClick={(event) => {
         event.preventDefault()
         // The shell plugin also intercepts _blank links on body, ignoring defaultPrevented.
@@ -113,13 +113,15 @@ export function VoiceSection(): ReactNode {
           <Kbd>{t("voice.shortcutKey")}</Kbd>
         </SettingRow>
       </SettingGroup>
-      <VoiceSettingsForm
-        host={host}
-        slots={slots}
-        text={(key, values) => t(`voice.${key}`, values ?? {})}
-        onError={(error) => toast.error(error instanceof Error ? error.message : String(error))}
-        onSaved={() => void onSaved()}
-      />
+      <div className="settings-voice">
+        <VoiceSettingsForm
+          host={host}
+          slots={slots}
+          text={(key, values) => t(`voice.${key}`, values ?? {})}
+          onError={(error) => toast.error(error instanceof Error ? error.message : String(error))}
+          onSaved={() => void onSaved()}
+        />
+      </div>
     </>
   )
 }
