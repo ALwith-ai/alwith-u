@@ -7,27 +7,27 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { BrowserPane, type BrowserPaneHandle } from "../browser-pane"
 
 const { invoke, listeners } = vi.hoisted(() => ({
-  invoke: vi.fn(),
+  invoke: vi.fn<(command: string, args?: Record<string, unknown>) => Promise<unknown>>(),
   listeners: new Map<string, (event: { payload: unknown }) => void>()
 }))
 // Extension buttons have their own suite; here they would only add calls to count.
 await vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
 await mock.module("@tauri-apps/api/core", () => ({ invoke }))
 await mock.module("@tauri-apps/api/event", () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
+  listen: (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
-    return () => listeners.delete(name)
+    return Promise.resolve(() => listeners.delete(name))
   }
 }))
 const props = { active: true }
 const emit = (payload: Record<string, unknown>) =>
   act(() => listeners.get("browser-tab-updated")!({ payload: { label: "browser-test", ...payload } }))
 async function mount(extra: Record<string, unknown> = {}) {
-  invoke.mockImplementation(async (command: string) => {
-    if (command === "cef_open_guest") return { label: "browser-test", token: "opaque-token" }
+  invoke.mockImplementation((command: string) => {
+    if (command === "cef_open_guest") return Promise.resolve({ label: "browser-test", token: "opaque-token" })
     // The website panel lists what it reads; nothing has been answered or saved here.
-    if (command === "cef_guest_site_permissions" || command === "cef_guest_logins") return []
-    return undefined
+    if (command === "cef_guest_site_permissions" || command === "cef_guest_logins") return Promise.resolve([])
+    return Promise.resolve(undefined)
   })
   const view = render(<BrowserPane {...props} {...extra} />)
   await waitFor(() => expect(listeners.has("browser-tab-updated")).toBe(true))
@@ -101,12 +101,14 @@ test("a website whose certificate was refused is never called secure, however th
 })
 
 test("state reported before the tab subscribed is recovered from the snapshot", async () => {
-  invoke.mockImplementation(async (command: string) =>
-    command === "cef_open_guest"
-      ? { label: "browser-test", token: "opaque-token" }
-      : command === "cef_guest_metadata"
-        ? { label: "browser-test", url: "https://early.example/", canGoBack: true, loading: true, progress: 0.3 }
-        : undefined
+  invoke.mockImplementation((command: string) =>
+    Promise.resolve(
+      command === "cef_open_guest"
+        ? { label: "browser-test", token: "opaque-token" }
+        : command === "cef_guest_metadata"
+          ? { label: "browser-test", url: "https://early.example/", canGoBack: true, loading: true, progress: 0.3 }
+          : undefined
+    )
   )
   render(<BrowserPane {...props} initialUrl="https://early.example/" />)
   await waitFor(() => expect(screen.getByRole("button", { name: "后退" })).toBeEnabled())
@@ -167,7 +169,7 @@ test("find searches as the user types, steps through matches and clears on close
     forward: true,
     next: true
   })
-  const steps = () => invoke.mock.calls.filter(([command, args]) => command === "cef_guest_find" && args.next).length
+  const steps = () => invoke.mock.calls.filter(([command, args]) => command === "cef_guest_find" && args?.next).length
   expect(steps()).toBe(1)
   // The count and the highlighted match arrive in separate native updates.
   emit({ find: { count: 3, active: null, final: false } })

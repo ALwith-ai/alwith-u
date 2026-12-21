@@ -333,12 +333,13 @@ test("group order follows the selected timestamp while quick chats stays first",
     fireEvent.click(view.getByRole("button", { name: "Filter" }))
     fireEvent.click(await view.findByRole("menuitemradio", { name: "Sort by creation time" }))
     expect(order()).toEqual(["quick", "b-new", "a-new", "a-active", "unknown"])
-    await act(async () => {
+    await act(() => {
       client.store.setState({
         sessionList: rows.map((row) =>
           row.sessionId === "a-active" ? { ...row, updatedAt: "2026-07-01T00:00:00Z" } : row
         )
       })
+      return Promise.resolve()
     })
     expect(order()).toEqual(["quick", "b-new", "a-new", "a-active", "unknown"])
     fireEvent.click(view.getByRole("menuitemradio", { name: "Sort by update time" }))

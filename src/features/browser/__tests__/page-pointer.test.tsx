@@ -60,8 +60,9 @@ function clickPage(layer: HTMLElement, position: { clientX: number; clientY: num
 beforeEach(() => {
   vi.clearAllMocks()
   invoke.mockResolvedValue(button)
-  prepare.mockImplementation(async () => {
+  prepare.mockImplementation(() => {
     useBrowserQuickChat.setState({ sessionId: "browser-chat" })
+    return Promise.resolve()
   })
   prompt.mockResolvedValue("message-1")
   useBrowserQuickChat.setState({ sessionId: null, revealSessionId: null, expanded: false })
@@ -107,7 +108,7 @@ test("a remark goes to the browser's conversation and leaves pointing active", a
     ])
   )
   expect(sendButton.querySelector(".animate-spin")).toBeInTheDocument()
-  await act(async () => acceptance.resolve("message-1"))
+  await act(() => Promise.resolve(acceptance.resolve("message-1")))
   expect(box).not.toBeInTheDocument()
   expect(useBrowserQuickChat.getState()).toMatchObject({ expanded: false, revealSessionId: null })
   expect(onClose).not.toHaveBeenCalled()
@@ -231,7 +232,7 @@ test("a draft is preserved until a different target is resolved", async () => {
   invoke.mockReturnValueOnce(failed.promise)
   clickPage(layer, { clientX: 350, clientY: 125 })
   expect(box).toHaveValue("旧草稿")
-  await act(async () => failed.reject(new Error("Lookup failed")))
+  await act(() => Promise.resolve(failed.reject(new Error("Lookup failed"))))
   expect(box).toHaveValue("旧草稿")
   clickPage(layer, { clientX: 350, clientY: 125 })
   await waitFor(() => expect(box).not.toBeInTheDocument())
@@ -251,7 +252,7 @@ test("closing pointing does not cancel a message already submitted during chat p
   fireEvent.submit(box.closest("form")!)
   expect(prepare).toHaveBeenCalledOnce()
   view.unmount()
-  await act(async () => resolve())
+  await act(() => Promise.resolve(resolve()))
   expect(prompt).toHaveBeenCalledOnce()
 })
 

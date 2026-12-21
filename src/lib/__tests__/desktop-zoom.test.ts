@@ -21,9 +21,10 @@ beforeEach(() => {
 
 test("migrates the legacy level before shell initialization, then removes the old override", async () => {
   get.mockReturnValue(1.2)
-  initialize.mockImplementationOnce(async () => {
+  initialize.mockImplementationOnce(() => {
     expect(localStorage.getItem("alwith-desktop-shell.zoom")).toBe("1.25")
     expect(update).not.toHaveBeenCalled()
+    return Promise.resolve()
   })
   await initializeZoom()
   expect(update).toHaveBeenCalledWith({ "appearance.zoomLevel": null })

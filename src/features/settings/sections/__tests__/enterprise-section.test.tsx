@@ -14,11 +14,11 @@ const host = vi.hoisted(() => ({
   open: vi.fn()
 }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: vi.fn(async (_name, callback) => {
+  listen: vi.fn((_name: string, callback: NonNullable<typeof host.onEvent>) => {
     host.onEvent = callback
-    return () => {
+    return Promise.resolve(() => {
       host.onEvent = null
-    }
+    })
   })
 }))
 await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
@@ -80,7 +80,7 @@ test("account replacement while preparing login cannot open the old callback", a
   await screen.findByText("enterprise.signedOut")
   fireEvent.click(screen.getByRole("button", { name: "enterprise.login" }))
   host.user = { user_uuid: "alice" }
-  await act(async () => finish())
+  await act(() => Promise.resolve(finish()))
   expect(host.begin).not.toHaveBeenCalled()
   expect(host.open).not.toHaveBeenCalled()
 })
@@ -97,7 +97,7 @@ test("a failed native callback releases the pending login so it can be retried",
   await screen.findByText("enterprise.signedOut")
   fireEvent.click(screen.getByRole("button", { name: "enterprise.login" }))
   await screen.findByRole("button", { name: "enterprise.cancel" })
-  await act(async () => {
+  await act(() => {
     host.onEvent?.({
       payload: {
         type: "enterpriseLoginCompleted",
@@ -106,6 +106,7 @@ test("a failed native callback releases the pending login so it can be retried",
         error: { code: "cancelled", message: "enterprise_login_cancelled" }
       }
     })
+    return Promise.resolve()
   })
   expect(screen.queryByRole("button", { name: "enterprise.cancel" })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "enterprise.login" })).toBeInTheDocument()
@@ -142,7 +143,7 @@ test("switching accounts during a pending sign-in unlocks the new account contro
   host.user = { user_uuid: "bob" }
   view.rerender(<EnterpriseSection />)
   await waitFor(() => expect(screen.getByRole("button", { name: "enterprise.login" })).toBeEnabled())
-  await act(async () => release())
+  await act(() => Promise.resolve(release()))
   expect(host.begin).not.toHaveBeenCalled()
   expect(screen.getByRole("button", { name: "enterprise.login" })).toBeEnabled()
 })

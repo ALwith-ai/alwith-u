@@ -4,8 +4,8 @@ import { beforeEach, expect, test, vi } from "bun:test"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 const { invoke, open } = vi.hoisted(() => ({
-  invoke: vi.fn(async (_command: string, _args?: unknown): Promise<unknown> => undefined),
-  open: vi.fn(async (): Promise<string | null> => null)
+  invoke: vi.fn((_command: string, _args?: unknown): Promise<unknown> => Promise.resolve(undefined)),
+  open: vi.fn((): Promise<string | null> => Promise.resolve(null))
 }))
 await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 await vi.mock("@tauri-apps/plugin-dialog", () => ({ open }))
@@ -70,7 +70,7 @@ test("saved logins are listed without their passwords and forgotten one at a tim
     { origin: "https://shop.example", username: "ada@example.com", used: 2 },
     { origin: "https://mail.example", username: "", used: 1 }
   ]
-  invoke.mockImplementation(async (command) => (command === "cef_logins" ? saved : undefined))
+  invoke.mockImplementation((command) => Promise.resolve(command === "cef_logins" ? saved : undefined))
   const onOpen = vi.fn()
   render(<LibraryPanel onOpen={onOpen} onClose={vi.fn()} />)
   await act(async () => {})
@@ -88,16 +88,16 @@ test("saved logins are listed without their passwords and forgotten one at a tim
   })
   await act(async () => {})
   expect(within(panel).getAllByRole("listitem")).toHaveLength(1)
-  invoke.mockImplementation(async () => undefined)
+  invoke.mockImplementation(() => Promise.resolve(undefined))
 })
 
 test("a password file is handed over by its path and the list is read again", async () => {
   let saved = [{ origin: "https://shop.example", username: "ada@example.com", used: 2 }]
-  invoke.mockImplementation(async (command) => {
-    if (command === "cef_logins") return saved
-    if (command !== "cef_import_logins") return undefined
+  invoke.mockImplementation((command) => {
+    if (command === "cef_logins") return Promise.resolve(saved)
+    if (command !== "cef_import_logins") return Promise.resolve(undefined)
     saved = [...saved, { origin: "https://mail.example", username: "grace", used: 3 }]
-    return 1
+    return Promise.resolve(1)
   })
   render(<LibraryPanel onOpen={vi.fn()} onClose={vi.fn()} />)
   await act(async () => {})
@@ -113,7 +113,7 @@ test("a password file is handed over by its path and the list is read again", as
   await act(async () => {})
   expect(invoke).toHaveBeenCalledWith("cef_import_logins", { path: "/Users/demo/Downloads/passwords.csv" })
   expect(within(panel).getAllByRole("listitem")).toHaveLength(2)
-  invoke.mockImplementation(async () => undefined)
+  invoke.mockImplementation(() => Promise.resolve(undefined))
 })
 
 test("cookies and cache are cleared only after the user confirms", async () => {
@@ -123,8 +123,9 @@ test("cookies and cache are cleared only after the user confirms", async () => {
   const dialog = await screen.findByRole("alertdialog")
   expect(within(dialog).getByText("所有网站都会退出登录。")).toBeInTheDocument()
   expect(invoke).not.toHaveBeenCalledWith("cef_clear_browsing_data")
-  await act(async () => {
+  await act(() => {
     fireEvent.click(within(dialog).getByRole("button", { name: "清除 Cookie 和缓存" }))
+    return Promise.resolve()
   })
   expect(invoke).toHaveBeenCalledWith("cef_clear_browsing_data")
 })

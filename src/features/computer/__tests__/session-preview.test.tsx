@@ -161,7 +161,7 @@ test("stopping between calls dismisses the preview until the next turn", async (
   const button = screen.getByRole("button", { name: "computer.preview.stop" })
   fireEvent.click(button)
   expect(button).toBeDisabled()
-  await act(async () => stop.resolve())
+  await act(() => Promise.resolve(stop.resolve()))
   expect(button).not.toBeInTheDocument()
   expect(runs.getState().runStates.a?.state).toBe("running")
 

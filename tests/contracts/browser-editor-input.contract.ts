@@ -24,8 +24,8 @@ const editors: Editor[] = [
     name: "CodeMirror 5",
     page: `<link rel="stylesheet" href="/editor.css"><script src="/editor.js"></script><script>CodeMirror(document.querySelector('#editor'),{value:'Original draft',lineWrapping:true});</script>`,
     assets: {
-      "/editor.js": async () => new Response(Bun.file(join(codeMirror5, "lib/codemirror.js"))),
-      "/editor.css": async () => new Response(Bun.file(join(codeMirror5, "lib/codemirror.css")))
+      "/editor.js": () => Promise.resolve(new Response(Bun.file(join(codeMirror5, "lib/codemirror.js")))),
+      "/editor.css": () => Promise.resolve(new Response(Bun.file(join(codeMirror5, "lib/codemirror.css"))))
     },
     editor: "#editor .CodeMirror",
     content: "#editor .CodeMirror-code"
@@ -73,8 +73,9 @@ test.each(editors)(
         const { conversations, ipc, requireBrowserFixture } = await import("./lib/app")
         await requireBrowserFixture()
         const sessions = conversations(`editor-input-${fixture.name.replaceAll(/\W+/g, "-").toLowerCase()}`)
-        run = await sessions.agent()
-        target = (await run("browser_open", { url: server.url.href })).target
+        const agent = await sessions.agent()
+        run = agent
+        target = (await agent<{ target: string }>("browser_open", { url: server.url.href })).target
         close = async () => {
           await sessions.close()
           await ipc("cef_close_guest", { label: target })
@@ -85,17 +86,17 @@ test.each(editors)(
         const page = await context.newPage()
         await page.goto(server.url.href)
         run = createBrowserTools(
-          async () => {
-            throw Error("Unexpected native command")
-          },
-          async () => ({ contexts: () => [context], on() {}, close: () => context.close() }) as unknown as Browser
+          () => Promise.reject(Error("Unexpected native command")),
+          () =>
+            Promise.resolve({ contexts: () => [context], on() {}, close: () => context.close() } as unknown as Browser)
         )
         close = () => run.close()
       }
-      const call = (name: string, args: Record<string, unknown>) => run(name, { target, ...args })
+      const call = <T = unknown>(name: string, args: Record<string, unknown>) =>
+        run(name, { target, ...args }) as Promise<T>
       await call("browser_wait", { selector: fixture.editor })
       if (fixture.name === "CodeMirror 5") {
-        const proxy = await call("browser_evaluate", {
+        const proxy = await call<{ result: unknown }>("browser_evaluate", {
           expression: "document.querySelector('#editor textarea').parentElement.getBoundingClientRect().height"
         })
         assert.equal(proxy.result, 0)

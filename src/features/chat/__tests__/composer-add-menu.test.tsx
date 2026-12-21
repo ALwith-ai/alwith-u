@@ -56,8 +56,9 @@ const session = {
   ]
 }
 async function open() {
-  await act(async () => {
+  await act(() => {
     fireEvent.click(screen.getByRole("button", { name: "添加附件、命令或应用" }))
+    return Promise.resolve()
   })
   await screen.findByRole("listbox", { name: "添加附件、命令或应用" })
 }
@@ -68,7 +69,7 @@ test("the installed shared composer exposes one grouped picker", async () => {
       { id: "sites", runtimeName: "Sites", enabled: true, callable: true },
       { id: "blocked", runtimeName: "Blocked", enabled: true, callable: false }
     ]
-  } as Awaited<ReturnType<typeof client.installedApps>>)
+  })
   render(<Composer session={session} />)
   expect(screen.queryByRole("button", { name: "命令" })).toBeNull()
   expect(screen.queryByRole("button", { name: "应用" })).toBeNull()
@@ -101,13 +102,13 @@ test("choosing a skill preserves its dollar marker and the draft without sending
 test("app selection still submits a structured reference from the same picker", async () => {
   vi.spyOn(client, "installedApps").mockResolvedValue({
     apps: [{ id: "sites", runtimeName: "Sites", enabled: true, callable: true }]
-  } as Awaited<ReturnType<typeof client.installedApps>>)
+  })
   const submit = vi.fn(async () => {})
   render(<Composer session={session} onSubmit={submit} />)
   await open()
   fireEvent.click(await screen.findByRole("option", { name: "Sites" }))
   expect(screen.getByRole("textbox")).toHaveValue(" ")
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).selectionStart).toBe(1)
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox").selectionStart).toBe(1)
   await waitFor(() => expect(screen.queryByRole("listbox", { name: "添加附件、命令或应用" })).toBeNull())
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
   await waitFor(() =>
@@ -124,8 +125,9 @@ test("the Plugin Creator draft selects the inline chip and submits its plugin on
   render(
     <Composer
       session={session}
-      onSubmit={async (prompt) => {
+      onSubmit={(prompt) => {
         send(pluginCreatorPrompt(prompt))
+        return Promise.resolve()
       }}
     />
   )
@@ -198,7 +200,7 @@ test.each(["plain", "inline"])(
       await waitFor(() =>
         expect(screen.getByRole("textbox").querySelector('[data-inline-skill="$deploy"]')).toBeTruthy()
       )
-      const input = screen.getByRole("textbox") as HTMLTextAreaElement
+      const input = screen.getByRole<HTMLTextAreaElement>("textbox")
       input.setSelectionRange(0, input.value.length)
       fireEvent.keyDown(input, { key: "Backspace" })
     }
@@ -222,7 +224,7 @@ test.each(["plain", "inline"])(
       fireEvent.click(screen.getByRole("option", { name: /deploy/ }))
       await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("oneXtwo $deploy "))
     }
-    const input = screen.getByRole("textbox") as HTMLTextAreaElement
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox")
     input.setSelectionRange(3, 4)
     fireEvent.keyDown(input, { key: "Enter", altKey: true })
     expect(input).toHaveValue(editor === "inline" ? "one\ntwo $deploy " : "one\ntwo")
@@ -314,7 +316,7 @@ test("all entries are present immediately without search, separators or expansio
 test("opening the add menu replaces slash suggestions and Escape keeps the draft focused", async () => {
   vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
   render(<Composer session={session} />)
-  const input = screen.getByRole("textbox") as HTMLTextAreaElement
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox")
   fireEvent.change(input, { target: { value: "/" } })
   act(() => {
     input.focus()
@@ -334,7 +336,7 @@ test("slash shortcuts still filter and insert commands without submitting", asyn
   vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
   const submit = vi.fn(async () => {})
   render(<Composer session={session} onSubmit={submit} />)
-  const input = screen.getByRole("textbox") as HTMLTextAreaElement
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox")
   fireEvent.change(input, { target: { value: "/rev" } })
   act(() => {
     input.focus()
@@ -349,7 +351,7 @@ test("slash shortcuts still filter and insert commands without submitting", asyn
 })
 
 async function slash(query = "/") {
-  const input = screen.getByRole("textbox") as HTMLTextAreaElement
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox")
   fireEvent.change(input, { target: { value: query } })
   act(() => {
     input.focus()
@@ -421,7 +423,7 @@ test.each(["https://example.com/rev", "src/rev", "/tmp/rev", "帮我/rev", "(/re
   "command completion requires the beginning of the draft or whitespace before the slash: %s",
   (text) => {
     render(<Composer session={session} />)
-    const input = screen.getByRole("textbox") as HTMLTextAreaElement
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox")
     fireEvent.change(input, { target: { value: text } })
     act(() => {
       input.focus()
@@ -472,7 +474,7 @@ test("sent skill and application projections share the editor's reference appear
   expect(input.querySelectorAll("svg")).toHaveLength(1)
   fireEvent.click(screen.getByRole("button", { name: "发送" }))
   await waitFor(() => expect(submit).toHaveBeenCalledOnce())
-  const content = submit.mock.calls[0]![0]
+  const content = submit.mock.calls[0][0]
   view.unmount()
   const sent = addPrompt(session, content, "sent")
   const timeline = render(
@@ -607,7 +609,9 @@ test("a late app catalog cannot reopen a slash menu after typing ordinary text",
     input.setSelectionRange(4, 4)
     fireEvent.select(input)
   })
-  await act(async () => resolve({ apps: [{ id: "sites", runtimeName: "Sites", enabled: true, callable: true }] }))
+  await act(() =>
+    Promise.resolve(resolve({ apps: [{ id: "sites", runtimeName: "Sites", enabled: true, callable: true }] }))
+  )
   expect(screen.queryByRole("listbox")).toBeNull()
   expect(input).toHaveValue("keep")
 })
@@ -634,7 +638,7 @@ test.each(["button", "slash"])(
     expect(submit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "发送" }))
     await waitFor(() => expect(submit).toHaveBeenCalledWith([{ type: "text", text: "/review" }]))
-    const content = submit.mock.calls[0]![0]
+    const content = submit.mock.calls[0][0]
     view.unmount()
     const sent = addPrompt(session, content, "sent-command")
     const timeline = render(
@@ -682,7 +686,7 @@ test("file completion shows the filename and keeps only one resource reference",
   const submit = vi.fn(async () => {})
   try {
     render(<Composer session={session} onSubmit={submit} />)
-    const input = screen.getByRole("textbox") as HTMLTextAreaElement
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox")
     act(() => input.focus())
     fireEvent.change(input, { target: { value: "Read @aaaaa" } })
     act(() => {

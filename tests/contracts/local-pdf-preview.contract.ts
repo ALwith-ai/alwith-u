@@ -46,7 +46,7 @@ test("an addressed PDF exposes its length and serves bytes beyond 16 MiB to the 
       script.remove();
     })()`)
     const result = await waitFor(
-      () => ui("document.documentElement.dataset.pdfRangeContract"),
+      () => ui<string>("document.documentElement.dataset.pdfRangeContract"),
       "The PDF request did not finish"
     )
     expect(JSON.parse(result)).toEqual({

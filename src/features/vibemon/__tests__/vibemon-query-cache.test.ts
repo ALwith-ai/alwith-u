@@ -6,7 +6,7 @@ const account = { apiHost: "test.example", userId: "one", revision: 0 }
 afterEach(() => vi.restoreAllMocks())
 
 test("concurrent entries share reads and a successful draw invalidates only transaction data", async () => {
-  const request = vi.fn(async (path: string) => (path.endsWith("/draw") ? { results: [] } : []))
+  const request = vi.fn((path: string) => Promise.resolve(path.endsWith("/draw") ? { results: [] } : []))
   const client = createVibemonClient({ account: () => account, request: request as VibemonAssetsHost["request"] })
   await Promise.all([client.getMyVibemons(), client.getMyVibemons(), client.getMyVibemons()])
   expect(request).toHaveBeenCalledTimes(1)
@@ -72,12 +72,12 @@ test("inventory metadata never waits for package downloads or local resource ins
     resource_version: 1,
     resource_url: "https://example.test/pet.zip"
   }
-  const request = vi.fn(async () => [item])
+  const request = vi.fn(() => Promise.resolve([item]))
   const io = vi.fn(() => new Promise<never>(() => {}))
   const host: VibemonAssetsHost = {
     account: () => account,
     request: request as VibemonAssetsHost["request"],
-    storage: { get: async () => undefined, set: async () => {} },
+    storage: { get: () => Promise.resolve(undefined), set: async () => {} },
     resources: { read: io, exists: io, write: io, replace: io, remove: io },
     download: io
   }

@@ -16,7 +16,7 @@ const ROUNDS = 6
 const TERMINALS = 4
 const sessionId = `terminal-browser-contract-${crypto.randomUUID()}`
 const call = <T>(method: string, params: Record<string, unknown> = {}) =>
-  ipc("plugin:alwith-terminal|request", { method, params: { sessionId, ...params } }) as Promise<T>
+  ipc<T>("plugin:alwith-terminal|request", { method, params: { sessionId, ...params } })
 type Snapshot = { state: string; text: string; exitCode: number | null; error: string | null }
 
 describe("terminals beside the embedded browser", () => {
@@ -55,7 +55,7 @@ describe("terminals beside the embedded browser", () => {
     for (let round = 0; round < ROUNDS; round++) {
       const ids = Array.from({ length: TERMINALS }, (_, index) => `round-${round}-${index}`)
       const [tab] = await Promise.all([
-        browser("browser_open", { url: `${origin}/${round}` }),
+        browser<{ target: string }>("browser_open", { url: `${origin}/${round}` }),
         ...ids.map((terminalId, index) =>
           call("start", {
             terminalId,
@@ -79,7 +79,10 @@ describe("terminals beside the embedded browser", () => {
         assert.ok(done.text.includes(`mark-${terminalId}`), `${terminalId} printed ${JSON.stringify(done.text)}`)
       }
       // The tab that opened meanwhile is a live page.
-      const title = await browser("browser_evaluate", { target: tab.target, expression: "document.title" })
+      const title = await browser<{ result: unknown }>("browser_evaluate", {
+        target: tab.target,
+        expression: "document.title"
+      })
       assert.equal(title.result, `Round ${round}`)
     }
   })
@@ -103,9 +106,12 @@ describe("terminals beside the embedded browser", () => {
         ),
       "the terminal's server did not start"
     )
-    const tab = await browser("browser_open", { url: `http://127.0.0.1:${port}/` })
+    const tab = await browser<{ target: string }>("browser_open", { url: `http://127.0.0.1:${port}/` })
     targets.push(tab.target)
-    const title = await browser("browser_evaluate", { target: tab.target, expression: "document.title" })
+    const title = await browser<{ result: unknown }>("browser_evaluate", {
+      target: tab.target,
+      expression: "document.title"
+    })
     assert.match(String(title.result), /Directory listing/)
     await call("stop", { terminalId: "server", generation: 1 })
   })

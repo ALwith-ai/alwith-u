@@ -63,10 +63,11 @@ test.each([
 ])("%s waits for an uploading placeholder to receive its cloud id", async (label, url) => {
   vi.useFakeTimers()
   let reads = 0
-  boundary.request.mockImplementation(async ({ type }) => {
-    if (type === "fileRemoteId") return { type: "id", data: ++reads === 1 ? null : "42" }
-    if (type === "file") return { type: "file", data: { projectId: 1, path: "file.txt", state: "uploading" } }
-    return { type: "done" }
+  boundary.request.mockImplementation(({ type }) => {
+    if (type === "fileRemoteId") return Promise.resolve({ type: "id", data: ++reads === 1 ? null : "42" })
+    if (type === "file")
+      return Promise.resolve({ type: "file", data: { projectId: 1, path: "file.txt", state: "uploading" } })
+    return Promise.resolve({ type: "done" })
   })
   boundary.writeText.mockResolvedValue(undefined)
   renderFile("/drive/file.txt.yupcloud")
@@ -89,12 +90,15 @@ test.each([
   ["error", "Error: This file failed to upload: Locked by another application"],
   ["forbidden", "Error: This file failed to upload: Locked by another application"]
 ])("copying a %s file reports the shared failure reason", async (state, message) => {
-  boundary.request.mockImplementation(async ({ type }) => {
-    if (type === "fileRemoteId") return { type: "id", data: null }
-    if (type === "file") return { type: "file", data: { projectId: 1, path: "file.txt", state } }
+  boundary.request.mockImplementation(({ type }) => {
+    if (type === "fileRemoteId") return Promise.resolve({ type: "id", data: null })
+    if (type === "file") return Promise.resolve({ type: "file", data: { projectId: 1, path: "file.txt", state } })
     if (type === "failedUploads")
-      return { type: "failedUploads", data: [{ path: "file.txt", message: "Locked by another application" }] }
-    throw new Error(`Unexpected request: ${type}`)
+      return Promise.resolve({
+        type: "failedUploads",
+        data: [{ path: "file.txt", message: "Locked by another application" }]
+      })
+    return Promise.reject(new Error(`Unexpected request: ${type}`))
   })
   renderFile()
   fireEvent.click(screen.getByText("Copy web link"))
@@ -105,11 +109,12 @@ test.each([
 test("an upload that does not finish reports the shared localized waiting message", async () => {
   vi.useFakeTimers()
   boundary.language = "zh-CN"
-  boundary.request.mockImplementation(async ({ type }) => {
-    if (type === "fileRemoteId") return { type: "id", data: null }
-    if (type === "file") return { type: "file", data: { projectId: 1, path: "file.txt", state: "pending" } }
-    if (type === "failedUploads") return { type: "failedUploads", data: [] }
-    return { type: "done" }
+  boundary.request.mockImplementation(({ type }) => {
+    if (type === "fileRemoteId") return Promise.resolve({ type: "id", data: null })
+    if (type === "file")
+      return Promise.resolve({ type: "file", data: { projectId: 1, path: "file.txt", state: "pending" } })
+    if (type === "failedUploads") return Promise.resolve({ type: "failedUploads", data: [] })
+    return Promise.resolve({ type: "done" })
   })
   renderFile()
   await act(async () => {

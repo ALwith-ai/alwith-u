@@ -348,7 +348,7 @@ test("floating project replacement does not report a disconnected session before
     expect(env.real.session(replacement).cwd).toBe("/tmp/window-replacement")
     expect(view.queryByRole("button", { name: "Reconnect" })).toBeNull()
     expect(view.getByTestId("model-trigger")).toBe(model)
-    expect(model).toHaveTextContent(modelLabel!)
+    expect(model).toHaveTextContent(modelLabel)
     expect(model).toBeDisabled()
     expect(view.getByRole("textbox")).toBe(editor)
     expect(view.getByRole("textbox")).toHaveValue("Keep this question")
@@ -402,18 +402,20 @@ test.each([
     const view = render(<ChatWindow preferences={windowPreferences} />)
     try {
       await waitFor(() => expect(Object.values(env.real.state.draftProjectIds)).toEqual(["a"]))
-      await act(async () =>
-        env.real.store.setState({
-          sessionListLoaded: true,
-          sessionList: ["a", "b", null].map((projectId) => ({
-            sessionId: `history-${projectId}`,
-            cwd: projectId === null ? context.chatDirectory : `/tmp/project-${projectId}`,
-            projectId,
-            title: `${projectId?.toUpperCase() ?? "Quick"} history`,
-            updatedAt: null,
-            archived: false
-          }))
-        })
+      await act(() =>
+        Promise.resolve(
+          env.real.store.setState({
+            sessionListLoaded: true,
+            sessionList: ["a", "b", null].map((projectId) => ({
+              sessionId: `history-${projectId}`,
+              cwd: projectId === null ? context.chatDirectory : `/tmp/project-${projectId}`,
+              projectId,
+              title: `${projectId?.toUpperCase() ?? "Quick"} history`,
+              updatedAt: null,
+              archived: false
+            }))
+          })
+        )
       )
       disconnect.mockClear()
       if (phase === "creating") {
@@ -444,13 +446,13 @@ test.each([
       ).toBeVisible()
       expect(view.queryByRole("button", { name: "A history" })).toBeNull()
       fireEvent.click(await view.findByRole("button", { name: "New chat" }))
-      await act(async () => pending.resolve())
+      await act(() => Promise.resolve(pending.resolve()))
       await waitFor(() => expect(env.fake.opened.length).toBeGreaterThanOrEqual(3))
       await waitFor(() =>
         expect(view.container.querySelector(".chat-project-picker")).toHaveAttribute("aria-busy", "false")
       )
       await waitFor(() => expect(Object.keys(env.real.state.draftSessions)).toHaveLength(1))
-      const id = Object.keys(env.real.state.draftSessions)[0]!
+      const id = Object.keys(env.real.state.draftSessions)[0]
       expect(env.real.session(id).cwd).toBe(targetProject === null ? context.chatDirectory : "/tmp/project-b")
       expect(env.real.state.draftProjectIds[id]).toBe(targetProject)
       expect(env.fake.opened.at(-1)?.meta).toMatchObject({ codex: { projectId: targetProject } })
@@ -458,7 +460,7 @@ test.each([
       expect(chatWindow.serveChatSurface).toHaveBeenCalledTimes(1)
     } finally {
       pending.resolve()
-      await act(async () => view.unmount())
+      await act(() => Promise.resolve(view.unmount()))
       disconnect.mockRestore()
       env.restore()
     }
@@ -708,7 +710,6 @@ test("floating project menus switch from a draft to another conversation and exc
           }
         ]
       })
-
       return Promise.resolve()
     })
     const header = within(must(view.container.querySelector("header"), "the floating window header"))
@@ -970,14 +971,14 @@ test.each(["main", "chat"] as const)("%s first send shows its message before acc
     await waitFor(() => expect(view.getByRole("button", { name: "Send" })).toBeEnabled())
     fireEvent.click(view.getByRole("button", { name: "Send" }))
     await waitFor(() => expect(view.getByText("Show this message immediately")).toBeVisible())
-    expect(sending.mock.calls.map(([, pending]) => pending)).toEqual([true])
+    expect(sending.mock.calls.map(([, pending]: unknown[]) => pending)).toEqual([true])
     expect(view.getByRole("textbox")).toBe(input)
     expect(input).toHaveValue("")
     expect(input.closest("[inert]")).toBeNull()
     fireEvent.change(input, { target: { value: "Keep typing while acceptance is pending" } })
     expect(input).toHaveValue("Keep typing while acceptance is pending")
     await act(() => Promise.try(release))
-    await waitFor(() => expect(sending.mock.calls.map(([, pending]) => pending)).toEqual([true, false]))
+    await waitFor(() => expect(sending.mock.calls.map(([, pending]: unknown[]) => pending)).toEqual([true, false]))
     expect(input).toHaveValue("Keep typing while acceptance is pending")
   } finally {
     release()
@@ -1452,7 +1453,7 @@ test.each([false, true])(
       baseUrl: "https://example.test",
       models: [{ api_id: "recovery-model", label: "Recovery model" }]
     }
-    const model = gatewayModelId(provider.id, provider.models[0]!.api_id)
+    const model = gatewayModelId(provider.id, provider.models[0].api_id)
     fake.gateways.set(provider.id, {
       providerId: "openai",
       apiType: "openai",
@@ -2161,7 +2162,9 @@ test.each([false, true])(
         }
       ]
     }
-    const env = await environment(false, async (model, purpose) => resolveSessionModel(model, snapshot, purpose))
+    const env = await environment(false, (model, purpose) =>
+      Promise.resolve(resolveSessionModel(model, snapshot, purpose))
+    )
     env.fake.gateways.set("finture-enterprise", {
       providerId: "openai",
       apiType: "openai",
@@ -2231,7 +2234,7 @@ test("project drafts keep the selected project at the default directory across r
     await waitFor(() => expect(env.fake.opened).toHaveLength(1))
     expect(env.fake.opened[0]?.meta).toMatchObject({ codex: { projectId: "alwith-project" } })
     await waitFor(() => expect(Object.values(env.real.state.draftProjectIds)).toEqual(["alwith-project"]))
-    const id = Object.keys(env.real.state.draftSessions)[0]!
+    const id = Object.keys(env.real.state.draftSessions)[0]
     view.unmount()
     view = render(<DraftChat {...props} />)
     await waitFor(() => expect(view.container.querySelector('[aria-busy="true"]')).toBeNull())
@@ -2255,14 +2258,14 @@ test("the floating window restores project intent before a draft session exists"
     await waitFor(() => expect(env.fake.opened).toHaveLength(1))
     expect(env.fake.opened[0]?.meta).toMatchObject({ codex: { projectId: "alwith-project" } })
     await waitFor(() => expect(env.ready()).toBe(true))
-    const id = Object.keys(env.real.state.draftSessions)[0]!
+    const id = Object.keys(env.real.state.draftSessions)[0]
     let transfer: chatWindow.ChatTransfer | null = null
     await act(async () => {
       transfer = await env.release(id)
     })
     expect(transfer).toMatchObject({ sessionId: id, cwd, projectId: "alwith-project" })
   } finally {
-    await act(async () => view.unmount())
+    await act(() => Promise.resolve(view.unmount()))
     env.restore()
   }
 })
@@ -2280,7 +2283,7 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
   }
   const original = gatewayModelId(provider.id, "original")
   const replacement = gatewayModelId(provider.id, "replacement")
-  const runtimeId = original.split(":")[1]!
+  const runtimeId = original.split(":")[1]
   const gateway = {
     providerId: "openai",
     apiType: "openai",
@@ -2290,7 +2293,7 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
   let snapshot = { ...providers, managedProviders: [provider] }
   const env = await environment(
     false,
-    async (model, purpose) => resolveSessionModel(model, snapshot, purpose),
+    (model, purpose) => Promise.resolve(resolveSessionModel(model, snapshot, purpose)),
     DesktopCodexClient
   )
   const real = env.real as DesktopCodexClient
@@ -2299,7 +2302,7 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
   const command = env.port.acpRequest.bind(env.port)
   const open = vi.spyOn(client, "open").mockImplementation((...args) => real.open(...args))
   const resume = vi.spyOn(client, "resumeModel").mockImplementation((...args) => real.resumeModel(...args))
-  const read = vi.spyOn(providersPort, "read").mockImplementation(async () => snapshot)
+  const read = vi.spyOn(providersPort, "read").mockImplementation(() => Promise.resolve(snapshot))
   const subscribe = vi.spyOn(providersPort, "onChanged").mockResolvedValue(() => {})
   env.fake.persistedModels.set(id, original)
   env.fake.gateways.set(runtimeId, gateway)
@@ -2314,12 +2317,13 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
       await real.open(id, "/tmp/enterprise-history")
     })
     expect(real.session(id).attached).toBe(true)
-    await act(async () => {
+    await act(() => {
       snapshot = { ...snapshot, managedProviders: [] }
       env.fake.gateways.delete(runtimeId)
       real.observeEnterpriseRevocations([revoked])
       snapshot = { ...snapshot, managedProviders: [provider] }
       env.fake.gateways.set(runtimeId, gateway)
+      return Promise.resolve()
     })
     expect(real.session(id).attached).toBe(false)
     vi.spyOn(env.port, "acpRequest").mockImplementation((async (...args) => {
@@ -2349,7 +2353,7 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
       })
       expect(env.fake.modelHints.get(id)).toBe(original)
     }
-    await act(async () => real.observeEnterpriseRevocations([revoked]))
+    await act(() => Promise.resolve(real.observeEnterpriseRevocations([revoked])))
     expect(real.session(id)).toMatchObject({ id, attached: true, readOnly: false })
     expect(real.state.modelRecovery[id]).toBeUndefined()
     expect(real.session(id).items.length).toBeGreaterThan(0)

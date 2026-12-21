@@ -10,8 +10,8 @@ if (!socketPath) throw new Error("TAURI_HASGARD_SOCKET is required: contracts ru
 let nextId = 0
 
 /** One Hasgard call; the reply is whatever the application answered. */
-export function rpc(method: string, params: unknown): Promise<any> {
-  return new Promise((resolve, reject) => {
+export function rpc<T = unknown>(method: string, params: unknown): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
     const socket = connect(socketPath!)
     let buffer = ""
     const timeout = setTimeout(() => {
@@ -28,17 +28,18 @@ export function rpc(method: string, params: unknown): Promise<any> {
       if (!buffer.includes("\n")) return
       clearTimeout(timeout)
       socket.end()
-      const reply = JSON.parse(buffer.split("\n")[0]!)
+      const reply = JSON.parse(buffer.split("\n")[0]) as { error?: unknown; result: T }
       reply.error ? reject(new Error(JSON.stringify(reply.error))) : resolve(reply.result)
     })
   })
 }
 
 /** A command of the application, called as its own main window calls it. */
-export const ipc = (command: string, args: unknown = {}) => rpc("ipc", { window: "main", command, args })
+export const ipc = <T = unknown>(command: string, args: unknown = {}) =>
+  rpc<T>("ipc", { window: "main", command, args })
 
 /** A script evaluated in the application's main window. */
-export const ui = (script: string) => rpc("eval", { window: "main", script })
+export const ui = <T = unknown>(script: string) => rpc<T>("eval", { window: "main", script })
 
 /** Polls until `check` answers something truthy, and fails with the last answer otherwise. */
 export async function waitFor<T>(check: () => Promise<T>, message: string, ms = 10000) {
@@ -58,8 +59,15 @@ export async function requireBrowserFixture() {
   if (!page.includes("browser-fixture.html")) throw new Error(`Use the isolated browser workspace fixture (at ${page})`)
 }
 
-/** The web automation tools bound to a conversation of their own, as an AI conversation has them. */
-export type BrowserTools = ReturnType<typeof createBrowserTools>
+/**
+ * The web automation tools bound to a conversation of their own, as an AI conversation has them.
+ * A tool's answer has the shape its caller names.
+ */
+export interface BrowserTools {
+  <T = unknown>(name: string, args?: Record<string, unknown>): Promise<T>
+  release: ReturnType<typeof createBrowserTools>["release"]
+  close: ReturnType<typeof createBrowserTools>["close"]
+}
 
 /**
  * Conversations for one contract. Each `agent()` is a separate conversation with the bundled
@@ -70,15 +78,13 @@ export function conversations(prefix: string) {
   const runs: BrowserTools[] = []
   return {
     async agent(): Promise<BrowserTools> {
-      const descriptor = await ipc("cef_browser_context")
+      const descriptor = await ipc<{ token: string; env: { name: string; value: string }[] }>("cef_browser_context")
       const sessionId = `${prefix}-${crypto.randomUUID()}`
       sessions.push(sessionId)
       await ipc("cef_browser_bind", { token: descriptor.token, sessionId })
-      const env = Object.fromEntries(
-        descriptor.env.map((value: { name: string; value: string }) => [value.name, value.value])
-      )
+      const env = Object.fromEntries(descriptor.env.map((value) => [value.name, value.value]))
       const headers = { Authorization: `Bearer ${env.ALWITH_BROWSER_TOKEN}` }
-      const call = async (body: unknown) => {
+      const call = async (body: unknown): Promise<unknown> => {
         const response = await fetch(env.ALWITH_BROWSER_ENDPOINT, {
           method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
@@ -87,7 +93,7 @@ export function conversations(prefix: string) {
         if (!response.ok) throw Error(`${response.status}: ${await response.text()}`)
         return response.json()
       }
-      const run = createBrowserTools(
+      const run: BrowserTools = createBrowserTools(
         call,
         (target) => {
           const url = new URL(env.ALWITH_BROWSER_ENDPOINT)

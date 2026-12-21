@@ -9,7 +9,9 @@ import { saveTabs } from "../tab-store"
 await vi.mock("../browser-quick-chat", () => ({
   BrowserQuickChat: ({ active }: { active: boolean }) => <div data-testid="quick-chat" data-active={active} />
 }))
-await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ onFocusChanged: () => Promise.resolve(() => {}) })
+}))
 // The chords under test are the macOS ones.
 await vi.mock("@/lib/platform", () => ({ isMac: () => true }))
 await vi.mock("../browser-pane", () => ({

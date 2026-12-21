@@ -13,7 +13,7 @@ export function instanceArguments(args: string[]) {
   const rest: string[] = []
   let instance: number | undefined
   for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!
+    const arg = args[index]
     if (arg === "--instance" || arg.startsWith("--instance=")) {
       if (instance !== undefined) throw Error("Specify --instance once")
       const value = arg === "--instance" ? args[++index] : arg.slice(11)

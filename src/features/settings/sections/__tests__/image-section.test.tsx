@@ -19,12 +19,13 @@ const host = vi.hoisted(() => ({
 }))
 await vi.mock("@/lib/open", () => ({ openExternal: host.open }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (_event: string, handler: () => void) => {
+  listen: (_event: string, handler: () => void) => {
     host.changed.add(handler)
-    return () => host.changed.delete(handler)
+    return Promise.resolve(() => host.changed.delete(handler))
   },
-  emit: async () => {
+  emit: () => {
     for (const handler of host.changed) handler()
+    return Promise.resolve()
   }
 }))
 await vi.mock("@alwith/module-media/commands", () => ({
@@ -53,9 +54,9 @@ beforeEach(() => {
     minimax: { region: "cn", baseUrl: "", defaultBaseUrl: "https://api.minimax.cn/v1", configured: false }
   }
   type Provider = keyof typeof connections
-  host.read.mockImplementation(async (provider: Provider) => ({ ...connections[provider], revision }))
+  host.read.mockImplementation((provider: Provider) => Promise.resolve({ ...connections[provider], revision }))
   host.save.mockImplementation(
-    async (input: { provider: Provider; baseUrl: string; apiKey: string | null; region?: string }) => {
+    (input: { provider: Provider; baseUrl: string; apiKey: string | null; region?: string }) => {
       const current = connections[input.provider]
       const next = {
         ...current,
@@ -64,7 +65,7 @@ beforeEach(() => {
         configured: input.apiKey === null ? current.configured : input.apiKey !== ""
       }
       Object.assign(current, next)
-      return { ...next, revision: ++revision }
+      return Promise.resolve({ ...next, revision: ++revision })
     }
   )
 })
@@ -268,14 +269,16 @@ test("key visibility and Enter save follow provider settings and lock both panel
   const minimax = within(screen.getByRole("form", { name: "MiniMax" }))
   expect(minimax.getByLabelText("MiniMax API key", { selector: "input" })).toBeDisabled()
   expect(minimax.getByRole("combobox", { name: "Region" })).toBeDisabled()
-  await act(async () =>
-    receipt.resolve({
-      revision: 2,
-      region: null,
-      configured: true,
-      baseUrl: "",
-      defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3"
-    })
+  await act(() =>
+    Promise.resolve(
+      receipt.resolve({
+        revision: 2,
+        region: null,
+        configured: true,
+        baseUrl: "",
+        defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3"
+      })
+    )
   )
   fireEvent.click(screen.getByRole("button", { name: "Seedream" }))
   expect(key).toHaveValue("")
@@ -295,8 +298,9 @@ test("provider change events update status without overwriting an unsaved draft"
     baseUrl: "https://new.example/v1",
     defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3"
   })
-  await act(async () => {
+  await act(() => {
     for (const handler of host.changed) handler()
+    return Promise.resolve()
   })
   expect(screen.getByTestId("image-seedream-status")).toHaveAttribute("data-configured", "true")
   expect(
@@ -372,7 +376,9 @@ test("image connection testing is explicit, uses saved credentials, and reports 
   const saveButton = form.getByRole("button", { name: "Save" })
   expect(saveButton).toHaveAttribute("aria-busy", "false")
   expect(saveButton.querySelector("[data-icon='inline-start']")).toBeNull()
-  await act(async () => pendingTest.resolve({ ok: true, code: "ok", message: "", status: 200, latencyMs: 10 }))
+  await act(() =>
+    Promise.resolve(pendingTest.resolve({ ok: true, code: "ok", message: "", status: 200, latencyMs: 10 }))
+  )
   await waitFor(() => expect(testButton).toHaveAttribute("aria-busy", "false"))
   expect(form.getByText("2 models available. Select them in each chat's model picker.")).toBeInTheDocument()
   expect(await form.findByRole("status")).toHaveTextContent("Connected in 10 ms")

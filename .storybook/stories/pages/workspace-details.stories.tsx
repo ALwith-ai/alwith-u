@@ -14,14 +14,14 @@ import type { SharedMeta } from "../page-meta"
 
 const commentHost: DriveContentHost = {
   transport: {
-    request: async (request) => {
+    request: (request) => {
       if (request.type === "commentContext")
-        return { type: "commentContext", data: { fileId: 1, currentUserId: 1, isOwner: true } }
-      if (request.type === "comments") return { type: "comments", data: [] }
-      if (request.type === "commentWatch") return { type: "done" }
-      throw new Error(`Unexpected comment request: ${request.type}`)
+        return Promise.resolve({ type: "commentContext", data: { fileId: 1, currentUserId: 1, isOwner: true } })
+      if (request.type === "comments") return Promise.resolve({ type: "comments", data: [] })
+      if (request.type === "commentWatch") return Promise.resolve({ type: "done" })
+      return Promise.reject(new Error(`Unexpected comment request: ${request.type}`))
     },
-    subscribe: async () => () => {}
+    subscribe: () => Promise.resolve(() => {})
   },
   userName: "Reviewer",
   language: "en",
@@ -38,7 +38,7 @@ const commentHost: DriveContentHost = {
     },
     success: () => {}
   },
-  searchUsers: async () => [],
+  searchUsers: () => Promise.resolve([]),
   controls: {
     Button: ({ variant: _variant, size: _size, ...props }) => <button {...props} />,
     Input: (props) => <input {...props} />,

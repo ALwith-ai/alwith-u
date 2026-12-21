@@ -84,11 +84,11 @@ async function requestSignOut(): Promise<void> {
   await resetAccount(false)
 }
 async function requestActionResponse(): Promise<void> {}
-async function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
+function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<ResetCreditOutcome> {
   if (mode === "resetAvailable" && attempt.accountKey === accountPreview.getState().account?.resetCredits?.accountKey) {
     const current = accountPreview.getState().account
     const limits = current?.rateLimits
-    if (!current || !limits) return "nothingToReset"
+    if (!current || !limits) return Promise.resolve("nothingToReset")
     mode = "ready"
     accountPreview.setState({
       account: {
@@ -102,9 +102,9 @@ async function requestResetRateLimits(attempt: ResetCreditAttempt): Promise<Rese
         }
       }
     })
-    return "reset"
+    return Promise.resolve("reset")
   }
-  return "noCredit"
+  return Promise.resolve("noCredit")
 }
 export const settingsBridge: SettingsBridgeClient = {
   useSettingsAccount,

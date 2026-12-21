@@ -144,7 +144,7 @@ test("floating model recovery automatically resumes only the requested original 
   const owner = new CodexClient(() => Promise.resolve(port), {
     agentId: "codex",
     launch: { engine: "codex" },
-    resolveModel: async (model) => model ?? configured
+    resolveModel: (model) => Promise.resolve(model ?? configured)
   })
   const transport = eventBus()
   const stop = await serveChatClient(owner, transport)
@@ -644,7 +644,7 @@ test.each([
         })
       ])
       await vi.advanceTimersByTimeAsync(180_000)
-      expect(remote.session(id).items).toEqual(
+      expect(remote.session(id).items).toEqual<unknown>(
         expect.arrayContaining([expect.objectContaining({ kind: "compaction", status: "in_progress" })])
       )
       if (!acknowledge) {
@@ -688,7 +688,7 @@ test("an unanswered floating request records its method and request identity", a
     expect(error).toMatchObject({
       message: "Main window did not answer the chat request (connect)",
       method: "connect",
-      data: { requestId: expect.any(String), timeoutMs: 120_000 }
+      data: { requestId: expect.any(String) as string, timeoutMs: 120_000 }
     })
     expect(log).toHaveBeenCalledWith("chat-window/request-timeout", error)
   } finally {

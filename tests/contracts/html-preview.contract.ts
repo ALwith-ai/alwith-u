@@ -8,7 +8,7 @@ import { ipc, requireBrowserFixture, rpc, ui, waitFor } from "./lib/app"
 
 test("opens an HTML file from the file tree and renders its relative stylesheet", async () => {
   await requireBrowserFixture()
-  const { backend } = await ipc("runtime_capabilities")
+  const { backend } = await ipc<{ backend: string }>("runtime_capabilities")
   const original = String(await ui("location.href"))
   const directory = await mkdtemp(join(tmpdir(), "alwith-html-preview-"))
   const file = "示例 & #1.html"
@@ -49,7 +49,7 @@ test("opens an HTML file from the file tree and renders its relative stylesheet"
     })()`)
     await rpc("dblclick", { window: "main", selector: row })
     const result = await waitFor(
-      () => ui("document.documentElement.dataset.htmlPreviewResult"),
+      () => ui<string>("document.documentElement.dataset.htmlPreviewResult"),
       `${backend} did not render the HTML preview`
     )
     expect(JSON.parse(result)).toMatchObject({ text: "HTML preview contract", style: "loaded" })

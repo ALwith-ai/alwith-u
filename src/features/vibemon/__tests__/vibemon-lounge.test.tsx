@@ -164,7 +164,7 @@ test("releasing capture during desktop handoff keeps the send preview until the 
   fireEvent.pointerUp(window, { pointerId: 1, clientX: 300, clientY: 550 })
   expect(view.send).toHaveBeenCalledOnce()
   expect(view.getByTestId("vibemon-lounge-preview")).toBeInTheDocument()
-  await act(async () => finish())
+  await act(() => Promise.resolve(finish()))
   expect(view.queryByTestId("vibemon-lounge-preview")).not.toBeInTheDocument()
 })
 

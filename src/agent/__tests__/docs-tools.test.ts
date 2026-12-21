@@ -35,13 +35,13 @@ function fixture(images = false) {
   return { client, fake, requests, generateExternal }
 }
 
-function payload(outcome: unknown) {
+function payload<T = unknown>(outcome: unknown): { version: string; data: T } {
   const { result } = outcome as { result: { isError?: boolean; content: { type: string; text: string }[] } }
   expect(result.isError).toBeUndefined()
-  return JSON.parse(result.content[0].text)
+  return JSON.parse(result.content[0].text) as { version: string; data: T }
 }
 
-const declared = { mcpServers: [{ type: "acp", name: "alwith", serverId: expect.any(String) }] }
+const declared = { mcpServers: [{ type: "acp", name: "alwith", serverId: expect.any(String) as unknown }] }
 
 test("ordinary sessions declare and execute all three documentation tools through the application channel", async () => {
   const { client, fake, requests } = fixture()
@@ -57,10 +57,10 @@ test("ordinary sessions declare and execute all three documentation tools throug
         name,
         arguments: args
       })
-    const found = payload(await call("alwith_docs_search", { query: "怎么配置模型供应商" }))
+    const found = payload<{ id: string }[]>(await call("alwith_docs_search", { query: "怎么配置模型供应商" }))
     expect(found.version).toBe("1.2.3")
     expect(found.data[0].id).toBe("models")
-    const chapter = payload(await call("alwith_docs_fetch", { id: "models" }))
+    const chapter = payload<{ text: string; url: string }>(await call("alwith_docs_fetch", { id: "models" }))
     expect(chapter.data.text).toBe(chapters.find((entry) => entry.id === "models")!.text)
     expect(chapter.data.url).toBe("alwith-docs://guide/models")
     expect(payload(await call("alwith_docs_outline", {})).data).toHaveLength(chapters.length)
@@ -104,8 +104,8 @@ test("image and documentation tools coexist without rerouting image calls", asyn
     })
     expect(requests.mock.calls.find((call) => call[1] === "session/new")?.[2]).toMatchObject(declared)
     const listed = (await fake.listTools(id)) as { result: { tools: { name: string }[] } }
-    expect(listed.result.tools.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining([docsToolSet.definitions[0].name, "generate_image"])
+    expect<unknown>(listed.result.tools.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining([docsToolSet.definitions[0].name, "generate_image"]) as unknown
     )
     expect(
       payload(

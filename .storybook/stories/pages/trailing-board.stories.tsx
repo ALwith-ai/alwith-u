@@ -45,10 +45,11 @@ export const pageMeta = {
   loaders: [
     async (context) => {
       await preparePreview(context)
+      const args = context.args as Props
       setTrailingScenario({
-        apps: context.args.apps,
-        windows: [...context.args.windows],
-        browserConnected: context.args.browserConnected
+        apps: args.apps,
+        windows: [...args.windows],
+        browserConnected: args.browserConnected
       })
     }
   ],

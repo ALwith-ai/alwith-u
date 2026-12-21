@@ -156,9 +156,9 @@ test("quick chats use the sidebar grouping and ordering before the default direc
   expect(view.getByText("Quick chats")).toBeVisible()
   expect(view.getByText("3 chats")).toBeVisible()
   expect(view.getAllByRole("button", { name: /^(ALwith|Codex|Home) chat$/ }).map((item) => item.textContent)).toEqual([
-    expect.stringContaining("Home chat"),
-    expect.stringContaining("Codex chat"),
-    expect.stringContaining("ALwith chat")
+    expect.stringContaining("Home chat") as string,
+    expect.stringContaining("Codex chat") as string,
+    expect.stringContaining("ALwith chat") as string
   ])
   expect(view.queryByRole("button", { name: "Other project" })).toBeNull()
   expect(view.queryByRole("button", { name: "Nested project" })).toBeNull()

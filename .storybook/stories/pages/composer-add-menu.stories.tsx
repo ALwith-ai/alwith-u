@@ -32,9 +32,9 @@ export function ComposerPreview({ appState = "ready" }: { appState?: "ready" | "
       },
       { agentId: "preview", launch: { engine: "preview" } }
     )
-    client.installedApps = async () => {
-      if (appState === "error") throw new Error("App catalog unavailable")
-      return {
+    client.installedApps = () => {
+      if (appState === "error") return Promise.reject(new Error("App catalog unavailable"))
+      return Promise.resolve({
         apps:
           appState === "empty"
             ? []
@@ -44,7 +44,7 @@ export function ComposerPreview({ appState = "ready" }: { appState?: "ready" | "
                 enabled: true,
                 callable: true
               }))
-      }
+      })
     }
     const session = {
       ...createSession("add-menu-preview", "/Users/demo/alwith-u"),
@@ -125,7 +125,7 @@ export const SlashParity = meta.story({
         background: view.getComputedStyle(row).backgroundColor
       }
     }
-    await SlashShortcut.play!(context)
+    await SlashShortcut.play(context)
     const slashMenu = (await body.findByRole("listbox")).getBoundingClientRect()
     const slashRow = await body.findByRole("option", { name: /review/ })
     const slashAppearance = appearance(slashRow)
@@ -133,7 +133,7 @@ export const SlashParity = meta.story({
     await context.userEvent.hover(slashRow)
     await expect(slashRow).toHaveAttribute("aria-selected", "false")
     await context.userEvent.keyboard("{Escape}")
-    await Grouped.play!(context)
+    await Grouped.play(context)
     const addMenu = (await body.findByRole("listbox", { name: "添加附件、命令或应用" })).getBoundingClientRect()
     const addRow = await body.findByRole("option", { name: /review/ })
     await expect(Math.abs(slashMenu.width - addMenu.width)).toBeLessThan(1)
@@ -149,7 +149,7 @@ export const SlashParity = meta.story({
 export const SkillSelected = meta.story({
   name: "技能插入草稿",
   play: async (context) => {
-    await Grouped.play!(context)
+    await Grouped.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("option", { name: /文档分析/ })
     )
@@ -165,7 +165,7 @@ export const Placement = meta.story({
     const input = await context.canvas.findByRole("textbox", { name: "发送消息" })
     const surface = input.closest("form")!.getBoundingClientRect()
     const project = context.canvasElement.querySelector("[data-chat-input-header]")!.getBoundingClientRect()
-    await Grouped.play!(context)
+    await Grouped.play(context)
     const menu = (
       await within(context.canvasElement.ownerDocument.body).findByRole("listbox", { name: "添加附件、命令或应用" })
     ).getBoundingClientRect()
@@ -180,7 +180,7 @@ export const Placement = meta.story({
 export const SlashAppSelected = meta.story({
   name: "快捷入口 · 选择应用",
   play: async (context) => {
-    await SlashShortcut.play!(context)
+    await SlashShortcut.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("option", { name: "Figma" })
     )

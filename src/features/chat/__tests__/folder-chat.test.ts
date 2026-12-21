@@ -11,9 +11,15 @@ await vi.mock("@/lib/store", () => ({
   openStore: () => {
     const values = new Map<string, string>()
     return {
-      set: async (id: string, path: string) => void values.set(id, path),
-      entries: async () => [...values],
-      delete: async (id: string) => void values.delete(id)
+      set: (id: string, path: string) => {
+        values.set(id, path)
+        return Promise.resolve()
+      },
+      entries: () => Promise.resolve([...values]),
+      delete: (id: string) => {
+        values.delete(id)
+        return Promise.resolve()
+      }
     }
   }
 }))
@@ -58,7 +64,7 @@ test("a Drive folder reaches Codex as context while the session keeps the projec
     agentId: "codex",
     launch: { engine: "codex" },
     imageService: {
-      inputMode: async () => "chat",
+      inputMode: () => Promise.resolve("chat"),
       selection: vi.fn(),
       generateExternal: vi.fn()
     }
@@ -80,9 +86,9 @@ test("a Drive folder reaches Codex as context while the session keeps the projec
           alwith: expect.objectContaining({
             applicationContext: expect.objectContaining({
               workspaceFolder: 'The user started this conversation in "/drive/project/reports".'
-            })
-          })
-        })
+            }) as unknown
+          }) as unknown
+        }) as unknown
       }),
       expect.any(Object)
     )

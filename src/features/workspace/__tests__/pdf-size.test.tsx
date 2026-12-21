@@ -18,7 +18,7 @@ test.each([16 * 1024 * 1024 + 1, 40 * 1024 * 1024 + 1, 4 * 1024 * 1024 * 1024])(
       return stat?.kind === "file" ? { ...stat, size } : stat
     })
     const read = vi.spyOn(fs, "readFile")
-    const editor = createEditorController({ fs, confirmClose: async () => "cancel", reportError: vi.fn() })
+    const editor = createEditorController({ fs, confirmClose: () => Promise.resolve("cancel"), reportError: vi.fn() })
     try {
       const doc = await editor.open("/repo/report.PDF")
       expect(doc.status).toBe("loaded")

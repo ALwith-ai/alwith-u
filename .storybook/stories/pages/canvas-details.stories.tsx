@@ -537,7 +537,7 @@ export const PointerSplitAndReverse = meta.story({
     // Past the preview's minimum each pane takes a page of its own, while the button is still down.
     await waitFor(async () => {
       await expect(widths()[1]).toBe(body.clientWidth - desktopDefaults.gutter * 2)
-      await expect(widths()[0]).toBeGreaterThan(sideBySide[0]!)
+      await expect(widths()[0]).toBeGreaterThan(sideBySide[0])
     })
     await userEvent.pointer({
       target: divider,

@@ -21,7 +21,7 @@ export function businessFixture() {
       if (url.pathname === "/save") {
         const body = (await request.json()) as Record<string, string>
         if (body.kind === "draft") {
-          state.draft = { subject: body.subject!, body: body.body!, attachment: body.attachment! }
+          state.draft = { subject: body.subject, body: body.body, attachment: body.attachment }
           state.draftWrites++
         } else if (body.kind === "send") state.sends++
         else if (body.kind === "document") {
@@ -39,7 +39,7 @@ export function businessFixture() {
         return Response.json({ saved: true })
       }
       const save = `async function save(body,drop=false){const r=await fetch('/save'+(drop?'?drop':''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Save response missing');return r.json()}`
-      let html = ""
+      let html: string
       if (url.pathname === "/")
         html =
           '<h1>Business fixtures</h1><a href="/mail">Mail</a><a href="/document">Collaboration document</a><a href="/admin">Administration</a>'

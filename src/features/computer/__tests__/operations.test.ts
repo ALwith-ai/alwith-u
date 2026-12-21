@@ -138,12 +138,10 @@ test("a delayed restore check cannot start the driver after global stop complete
   })
   native.computerStart.mockImplementation(() => {
     calls.push("start")
-
     return Promise.resolve()
   })
   native.computerStop.mockImplementation(() => {
     calls.push("stop")
-
     return Promise.resolve()
   })
   const restoring = restoreComputer()
@@ -166,8 +164,9 @@ test("a cleanup failure preserves disabled intent without hiding the failure or 
   let enabled = true
   const failure = new Error("preview stop was not confirmed")
   native.computerStop.mockRejectedValueOnce(failure)
-  settings.update.mockImplementation(async (patch) => {
+  settings.update.mockImplementation((patch: Record<string, boolean>) => {
     enabled = patch["computer.enabled"]
+    return Promise.resolve()
   })
   settings.get.mockImplementation(() => enabled)
   await expect(stopComputer()).rejects.toBe(failure)

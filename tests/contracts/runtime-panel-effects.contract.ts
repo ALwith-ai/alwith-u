@@ -7,7 +7,7 @@ import { ipc, rpc, ui, waitFor } from "./lib/app"
 
 test.runIf(process.platform === "win32")("the transparent main sidebar has a native backdrop", async () => {
   assert.match(String(await ui("location.pathname")), /native-shell-test\.html$/)
-  const shell = (await ipc("plugin:alwith-desktop-shell|status")) as { backdrop: string }
+  const shell = await ipc<{ backdrop: string }>("plugin:alwith-desktop-shell|status")
   assert.equal(shell.backdrop, "native")
 })
 
@@ -55,7 +55,7 @@ describe.runIf(process.platform === "darwin")("runtime panel effects", () => {
   const visible = () => chat("plugin:window|is_visible", { label: "chat" })
   const absent = () =>
     waitFor(async () => {
-      const result = (await rpc("windows.list", {})) as { windows: { label: string }[] }
+      const result = await rpc<{ windows: { label: string }[] }>("windows.list", {})
       return !result.windows.some((window) => window.label === "chat")
     }, "Chat window did not close")
 
@@ -66,7 +66,7 @@ describe.runIf(process.platform === "darwin")("runtime panel effects", () => {
       "Use the isolated native shell fixture"
     )
     assert.match(String(await ui("navigator.platform")), /Mac/, "This contract exercises AppKit observers")
-    const capabilities = (await ipc("runtime_capabilities")) as { backend: string }
+    const capabilities = await ipc<{ backend: string }>("runtime_capabilities")
     console.info(`Panel effects backend: ${capabilities.backend}`)
   })
 

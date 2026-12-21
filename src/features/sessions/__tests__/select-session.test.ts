@@ -116,7 +116,7 @@ test("reports a background restore failure after selecting the chat", async () =
 test("logs the exact step and actual native message if a window handoff fails", async () => {
   const callbacks = actions(async () => {}, [], [])
   const failure = { code: "window_unavailable", message: "Chat window closed during handoff" }
-  callbacks.release = () => Promise.reject(failure)
+  callbacks.release = vi.fn<() => Promise<never>>().mockRejectedValue(failure)
   callbacks.transferDraft = vi.fn()
   callbacks.open = vi.fn()
 

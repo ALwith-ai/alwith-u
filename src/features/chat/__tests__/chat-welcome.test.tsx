@@ -31,7 +31,7 @@ test.each(["chat", "image"])("%s welcome shows the project path in a tooltip and
   const name = view.getByRole("button", { name: "Open project folder: my-project" })
   expect(name).toHaveTextContent("my-project")
   expect(name).not.toHaveAttribute("title")
-  await act(() => name.focus())
+  await act(() => Promise.resolve(name.focus()))
   const tooltip = await view.findByText(project)
   expect(tooltip).toHaveAttribute("data-slot", "tooltip-content")
   expect(tooltip).toBeVisible()

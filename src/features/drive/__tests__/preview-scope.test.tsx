@@ -16,7 +16,7 @@ import { act, cleanup, render, waitFor, within } from "@testing-library/react"
 const bridge = vi.hoisted(() => ({ request: vi.fn<(request: DriveRequest) => Promise<DriveResponse>>() }))
 await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
-  const transport = { request: bridge.request, subscribe: async () => () => {} }
+  const transport = { request: bridge.request, subscribe: () => Promise.resolve(() => {}) }
   return { drive: createDriveController(transport), driveTransport: transport }
 })
 
@@ -49,7 +49,7 @@ const root: RootInfo = {
 let snapshot: Snapshot
 const onError = vi.fn()
 const host: DriveContentHost = {
-  transport: { request: bridge.request, subscribe: async () => () => {} },
+  transport: { request: bridge.request, subscribe: () => Promise.resolve(() => {}) },
   userName: "Test",
   pushConnected: false,
   language: "en",
@@ -58,7 +58,7 @@ const host: DriveContentHost = {
   saveDocument: async () => {},
   collaborationOwner: () => {},
   notify: { error: vi.fn(), success: vi.fn() },
-  searchUsers: async () => [],
+  searchUsers: () => Promise.resolve([]),
   controls: {
     Button: (props) => <button {...props} />,
     Input: (props) => <input {...props} />,
@@ -85,13 +85,13 @@ beforeEach(async () => {
     pendingDeletes: [],
     error: "Startup failed"
   }
-  bridge.request.mockImplementation(async (request) => {
-    if (request.type === "snapshot") return { type: "snapshot", data: snapshot }
+  bridge.request.mockImplementation((request) => {
+    if (request.type === "snapshot") return Promise.resolve({ type: "snapshot", data: snapshot })
     if (request.type === "collabSession") {
-      if (!snapshot.running) throw new Error("Drive is not running")
-      return { type: "collabSession", data: null }
+      if (!snapshot.running) return Promise.reject(new Error("Drive is not running"))
+      return Promise.resolve({ type: "collabSession", data: null })
     }
-    throw new Error(`Unexpected request: ${request.type}`)
+    return Promise.reject(new Error(`Unexpected request: ${request.type}`))
   })
   await drive.attach()
 })
@@ -103,14 +103,12 @@ afterEach(() => {
 
 async function preview(path: string): Promise<void> {
   const fs = createFileSystem({ adapter: createMemoryAdapter({ [path]: "# Local preview\n" }), reportError: onError })
-  const editor = createEditorController({ fs, confirmClose: async () => "cancel", reportError: onError })
+  const editor = createEditorController({ fs, confirmClose: () => Promise.resolve("cancel"), reportError: onError })
   const document = await editor.open(path)
   const providers = scopedDrivePreviewProviders(
     {
       pdfWorkerSrc: "worker.js",
-      resolveResource: async () => {
-        throw new Error("Unexpected resource")
-      }
+      resolveResource: () => Promise.reject(new Error("Unexpected resource"))
     },
     host
   )
@@ -151,27 +149,27 @@ test("a sibling path with the same project prefix stays local", async () => {
 test("Desktop HTML renders without injecting the Drive comment bridge", async () => {
   const path = "/Users/test/Desktop/local.html"
   const fs = createFileSystem({ adapter: createMemoryAdapter({ [path]: "<h1>Local HTML</h1>" }), reportError: onError })
-  const editor = createEditorController({ fs, confirmClose: async () => "cancel", reportError: onError })
+  const editor = createEditorController({ fs, confirmClose: () => Promise.resolve("cancel"), reportError: onError })
   const loaded = await editor.open(path)
-  const open = vi.fn(async (_path: string, _source: string) => ({
-    url: "http://preview.test/local.html",
-    dispose: async () => {}
-  }))
+  const open = vi.fn((_path: string, _source: string) =>
+    Promise.resolve({
+      url: "http://preview.test/local.html",
+      dispose: async () => {}
+    })
+  )
   const providers = scopedDrivePreviewProviders(
     {
       pdfWorkerSrc: "worker.js",
-      resolveResource: async () => {
-        throw new Error("Unexpected resource")
-      },
-      htmlPreview: { open, subscribe: async () => () => {} }
+      resolveResource: () => Promise.reject(new Error("Unexpected resource")),
+      htmlPreview: { open, subscribe: () => Promise.resolve(() => {}) }
     },
     host
   )
   render(providers.find((provider) => provider.id === "html")!.render(loaded, context))
   await waitFor(() => expect(document.querySelector("iframe")).toHaveAttribute("title", "local.html"))
   expect(open).toHaveBeenCalledOnce()
-  expect(open.mock.calls[0]![1]).toContain("Local HTML")
-  expect(open.mock.calls[0]![1]).not.toContain("__yupCommentBridge")
+  expect(open.mock.calls[0][1]).toContain("Local HTML")
+  expect(open.mock.calls[0][1]).not.toContain("__yupCommentBridge")
   expect(bridge.request.mock.calls.map(([request]) => request.type)).toEqual(["snapshot"])
   expect(onError).not.toHaveBeenCalled()
   editor.dispose()
@@ -185,5 +183,5 @@ test("simultaneous local and Drive previews select collaboration independently",
   const sessions = bridge.request.mock.calls
     .map(([request]) => request)
     .filter((request) => request.type === "collabSession")
-  expect(sessions).toEqual([expect.objectContaining({ path: "/drive/One/remote.md" })])
+  expect(sessions).toEqual<unknown>([expect.objectContaining({ path: "/drive/One/remote.md" })])
 })

@@ -4,7 +4,7 @@ import { type DesktopCanvas, DesktopWorkspace, useDesktopCanvas } from "@alwith/
 import type { AtlasController, AtlasOptions } from "@nyssance/atlas/dom"
 import { act, cleanup, render } from "@testing-library/react"
 
-const observed = vi.hoisted(() => ({ api: null as AtlasController | null, options: {} as AtlasOptions }))
+const observed = vi.hoisted((): { api: AtlasController | null; options: AtlasOptions } => ({ api: null, options: {} }))
 // The mock replaces the module's live exports, so the real ones are copied first.
 const actual = { ...(await vi.importActual<typeof import("@nyssance/atlas/react")>("@nyssance/atlas/react")) }
 await mock.module("@nyssance/atlas/react", () => {

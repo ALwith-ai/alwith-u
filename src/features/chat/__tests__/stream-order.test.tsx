@@ -199,7 +199,7 @@ test("saved MCP images render during the turn and after replay, with original by
 test.each(["image block", "local Markdown image", "Markdown table image"])(
   "the shared context menu attaches a generated %s without sending",
   async (kind) => {
-    vi.stubGlobal("createImageBitmap", async () => ({ close() {} }))
+    vi.stubGlobal("createImageBitmap", () => Promise.resolve({ close() {} }))
     const id = "image-draft-owner"
     const image = { type: "image", mimeType: "image/png", data: "aGVsbG8=" }
     const promptImage = { ...image, data: "dXNlcg==" }
@@ -415,7 +415,7 @@ test("an image splits consecutive tools before subsequent commentary, async text
     view.getByText("Appended async message"),
     view.getByText("Final explanation")
   ]
-  for (let index = 1; index < elements.length; index++) precedes(elements[index - 1]!, elements[index]!)
+  for (let index = 1; index < elements.length; index++) precedes(elements[index - 1], elements[index])
 })
 
 test("delegation after a steering message belongs to that segment even when the native turn is shared", () => {
@@ -466,6 +466,6 @@ test("delegation after a steering message belongs to that segment even when the 
   )
   const groups = view.container.querySelectorAll("[data-subagent-sessions]")
   expect(groups).toHaveLength(1)
-  precedes(view.getByText("Steering request"), groups[0]!)
-  precedes(groups[0]!, view.getByText("After steered delegation"))
+  precedes(view.getByText("Steering request"), groups[0])
+  precedes(groups[0], view.getByText("After steered delegation"))
 })

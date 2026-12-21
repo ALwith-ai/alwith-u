@@ -6,16 +6,16 @@ import { StrictMode } from "react"
 
 import { BrowserPane } from "../browser-pane"
 
-const invoke = vi.hoisted(() => vi.fn())
+const invoke = vi.hoisted(() => vi.fn<(command: string, args?: Record<string, unknown>) => Promise<unknown>>())
 const tabUpdates = vi.hoisted(() => vi.fn<(payload: { label: string; url: string }) => void>())
 // Extension buttons have their own suite; here they would only add calls to count.
 await vi.mock("../extension-actions", () => ({ ExtensionActions: () => null }))
 await vi.mock("../page-pointer", () => ({ PagePointer: () => <input aria-label="批注" /> }))
 await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (event: string, handler: (event: { payload: { label: string; url: string } }) => void) => {
+  listen: (event: string, handler: (event: { payload: { label: string; url: string } }) => void) => {
     if (event === "browser-tab-updated") tabUpdates.mockImplementation((payload) => handler({ payload }))
-    return () => {}
+    return Promise.resolve(() => {})
   }
 }))
 const props = { active: true }
@@ -42,7 +42,7 @@ test("releases a guest whose creation completes after the pane unmounts", async 
     .mockResolvedValue(undefined)
   const view = render(<BrowserPane {...props} />)
   view.unmount()
-  await act(async () => resolve({ label: "browser-late", token: "late-token" }))
+  await act(() => Promise.resolve(resolve({ label: "browser-late", token: "late-token" })))
   expect(invoke).toHaveBeenLastCalledWith("cef_close_guest", { label: "browser-late" })
 })
 
@@ -115,8 +115,8 @@ test("acknowledges an AI open request after its live guest is ready", async () =
 
 test("development effect replay does not cancel an AI tab open", async () => {
   let next = 0
-  invoke.mockImplementation(async (command: string) =>
-    command === "cef_open_guest" ? { label: `browser-${++next}`, token: `surface-${next}` } : undefined
+  invoke.mockImplementation((command: string) =>
+    Promise.resolve(command === "cef_open_guest" ? { label: `browser-${++next}`, token: `surface-${next}` } : undefined)
   )
   render(
     <StrictMode>
@@ -126,14 +126,16 @@ test("development effect replay does not cancel an AI tab open", async () => {
   await waitFor(() =>
     expect(invoke).toHaveBeenCalledWith("cef_preview_ready", { id: "strict", label: "browser-2", error: null })
   )
-  expect(invoke.mock.calls.filter(([name, args]) => name === "cef_preview_ready" && args.error)).toHaveLength(0)
+  expect(invoke.mock.calls.filter(([name, args]) => name === "cef_preview_ready" && args?.error)).toHaveLength(0)
 })
 
 test("adopts the original popup through StrictMode without creating or closing it during replay", async () => {
-  invoke.mockImplementation(async (command) =>
-    command === "cef_guest_metadata"
-      ? { label: "browser-popup-42", title: "Sign in", url: "https://login.example/" }
-      : undefined
+  invoke.mockImplementation((command) =>
+    Promise.resolve(
+      command === "cef_guest_metadata"
+        ? { label: "browser-popup-42", title: "Sign in", url: "https://login.example/" }
+        : undefined
+    )
   )
   const adopted = { label: "browser-popup-42", token: "original-surface", url: "https://login.example/" }
   const onTitle = vi.fn()

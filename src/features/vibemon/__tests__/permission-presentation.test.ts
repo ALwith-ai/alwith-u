@@ -10,7 +10,7 @@ function permission(surfaceVisible = false): VibemonObservation {
 
 test("only an unresolved permission outside a visible chat requests the pet", async () => {
   let current: VibemonObservation | null = null
-  const needsPet = vi.fn(async () => true)
+  const needsPet = vi.fn(() => Promise.resolve(true))
   const present = vi.fn(async () => {})
   const show = createVibemonPermissionPresentation({
     snapshot: () => current,
@@ -77,7 +77,7 @@ test("presentation errors are reported and release the queued request for retry"
   const show = createVibemonPermissionPresentation({
     snapshot: () => permission(),
     serialize: (work) => work(),
-    needsPet: async () => true,
+    needsPet: () => Promise.resolve(true),
     present,
     report
   })

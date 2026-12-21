@@ -44,10 +44,8 @@ test("moving waits for a pending native mount, removes it once, and never discon
 test("failed native removal prevents the destination from starting", async () => {
   const presentation = devicePresentation({
     nativeView: {
-      mount: async () => "view",
-      unmount: async () => {
-        throw Error("remove failed")
-      }
+      mount: () => Promise.resolve("view"),
+      unmount: () => Promise.reject(Error("remove failed"))
     }
   } as unknown as DeviceBridge)
   await presentation.bridge.nativeView!.mount("device", {} as never)

@@ -382,7 +382,7 @@ export const CloseTitleFade = meta.story({
     await waitFor(() => expect(canvas.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true"))
     await Promise.all(canvasElement.getAnimations({ subtree: true }).map((animation) => animation.finished))
     const width = title.clientWidth
-    await page.getByRole("tab", { name: title.textContent!, exact: true }).hover()
+    await page.getByRole("tab", { name: title.textContent, exact: true }).hover()
     await waitFor(() => {
       void expect(getComputedStyle(title).getPropertyValue("--file-tab-title-occlusion").trim()).toBe("25px")
       void expect(getComputedStyle(title).maskImage).toContain("100% - 25px")

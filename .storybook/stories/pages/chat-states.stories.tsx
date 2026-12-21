@@ -259,7 +259,7 @@ export const Running = meta.story({
         const next = applyUpdate(session, {
           sessionUpdate: "agent_message_chunk",
           messageId: "streaming-stream",
-          content: { type: "text", text: chunks[index++]! }
+          content: { type: "text", text: chunks[index++] }
         })
         return { sessions: { ...state.sessions, streaming: next } }
       })
@@ -437,7 +437,7 @@ export const Files = meta.story({
   parameters: { pageStateGroup: "04 文件变更" },
   args: { chatCase: "files" },
   play: async (context) => {
-    const work = await context.canvasElement.querySelector<HTMLButtonElement>(".codex-work-trigger")
+    const work = context.canvasElement.querySelector<HTMLButtonElement>(".codex-work-trigger")
     if (work?.getAttribute("aria-expanded") === "false") await context.userEvent.click(work)
     await expandChatDetails(context)
   }

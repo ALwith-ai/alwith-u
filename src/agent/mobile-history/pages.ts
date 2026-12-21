@@ -162,7 +162,7 @@ export class HistoryPages {
       page.nextCursor = more.nextCursor
     }
     if (page.lines.length && (!page.nextCursor || !this.cursors.get(page.nextCursor)?.position.turnId)) {
-      const first = JSON.parse(page.lines[0])
+      const first = JSON.parse(page.lines[0]) as { params: { update: { _meta: { codex: ObjectValue } } } }
       first.params.update._meta.codex.historyTurnStart = true
       const marked = JSON.stringify(first)
       const lines = [marked, ...page.lines.slice(1)]

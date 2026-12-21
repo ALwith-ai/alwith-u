@@ -20,9 +20,10 @@ test("sends a production upload notification containing only actual installer UR
   try {
     let body: { msg_type: string } | undefined
     const request = Object.assign(
-      async (_url: string | URL | Request, init?: RequestInit) => {
-        body = JSON.parse(String(init?.body))
-        return new Response('{"code":0,"msg":"success"}')
+      (_url: string | URL | Request, init?: RequestInit) => {
+        if (typeof init?.body !== "string") throw new Error("Expected a string request body")
+        body = JSON.parse(init.body) as { msg_type: string }
+        return Promise.resolve(new Response('{"code":0,"msg":"success"}'))
       },
       { preconnect: fetch.preconnect }
     )
@@ -50,7 +51,7 @@ test("reports HTTP and Feishu business failures", async () => {
       new Response('{"code":19022,"msg":"Ip Not Allowed"}'),
       new Response("{}")
     ]) {
-      const request = Object.assign(async () => response, { preconnect: fetch.preconnect })
+      const request = Object.assign(() => Promise.resolve(response), { preconnect: fetch.preconnect })
       await expect(notifyRelease(directory, "v1.2.3", "https://example.com/webhook", request)).rejects.toThrow()
     }
     await expect(notifyRelease(directory, "v1.2.3", "")).rejects.toThrow("LARK_ROBOT_URL")

@@ -32,7 +32,7 @@ test("a pending async form reaches a late phone and is answered once through its
     observeActionWrite(agent, id, error, write)
     return write
   })
-  const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
+  const client = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
     const handler = bus.events.get(`bridge:${name}`)
     if (!handler) throw new Error(`Missing listener ${name}`)
@@ -98,11 +98,11 @@ test("a pending async form reaches a late phone and is answered once through its
         emit("get-session-actions", { sessionId, deviceId: "phone", requestId: `after-${messageId}` })
         expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({
           sessionId,
-          actions: [{ id: action!.id, params: { _meta: { alwith: { displayMessageId: "first-question" } } } }]
+          actions: [{ id: action.id, params: { _meta: { alwith: { displayMessageId: "first-question" } } } }]
         })
       })
     }
-    const address = { sessionId, deviceId: "phone", epoch: snapshot!.epoch, actionId: action!.id }
+    const address = { sessionId, deviceId: "phone", epoch: snapshot!.epoch, actionId: action.id }
     const answer = { action: "accept", content: { destination: "Remote" } }
     const result = (id: string) =>
       bus.invoke.mock.calls.find(
@@ -137,9 +137,11 @@ test("a pending async form reaches a late phone and is answered once through its
     emit("action-response", request)
     await query({}, "pending")
     emit("get-session-actions", { sessionId, deviceId: "second-phone", requestId: "get-2" })
-    expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({ actions: [{ id: action!.id }] })
-    bus.invoke.mockImplementation(async (name, payload) => {
-      if (name.endsWith("|bridge_action_result") && payload.status === "accepted") throw new Error("Phone offline")
+    expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({ actions: [{ id: action.id }] })
+    bus.invoke.mockImplementation((name, payload) => {
+      if (name.endsWith("|bridge_action_result") && payload.status === "accepted")
+        return Promise.reject(new Error("Phone offline"))
+      return Promise.resolve()
     })
     resolve()
     await expect(form).resolves.toEqual<unknown>(answer)
@@ -178,7 +180,7 @@ test("a phone submits Other with its linked note exactly once", async () => {
     observeActionWrite(agent, id, error, write)
     return write
   })
-  const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
+  const client = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
     const handler = bus.events.get(`bridge:${name}`)
     if (!handler) throw new Error(`Missing listener ${name}`)
@@ -215,7 +217,7 @@ test("a phone submits Other with its linked note exactly once", async () => {
     emit("get-session-actions", { sessionId, deviceId: "phone", requestId: "get-other" })
     const snapshot = bus.invoke.mock.calls.at(-1)![1]
     const [action] = snapshot.actions as { id: string }[]
-    const address = { sessionId, deviceId: "phone", epoch: snapshot.epoch, actionId: action!.id }
+    const address = { sessionId, deviceId: "phone", epoch: snapshot.epoch, actionId: action.id }
     const result = (id: string) =>
       bus.invoke.mock.calls.find(
         ([name, body]) => name.endsWith("|bridge_action_result") && body.clientRequestId === id
@@ -246,7 +248,7 @@ test("an answer sent outside the chat store retires the phone action even when a
   bus.invoke.mockClear()
   const fake = createFakeAgent()
   const port = new FakeHubPort(() => fake.app)
-  const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
+  const client = new CodexClient(() => Promise.resolve(port), { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
     const handler = bus.events.get(name)
     if (!handler) throw new Error(`Missing listener ${name}`)

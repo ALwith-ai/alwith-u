@@ -57,7 +57,7 @@ const controls: DriveControls = {
   Button: ({ variant: _variant, size: _size, ...props }) => <button type="button" {...props} />,
   Input: (props) => <input {...props} />
 }
-const host: CondenseSnoozeHost = { readSnooze: async () => null, writeSnooze: async () => {} }
+const host: CondenseSnoozeHost = { readSnooze: () => Promise.resolve(null), writeSnooze: async () => {} }
 const proposal: Job = {
   id: 11,
   projectId: 7,
@@ -122,7 +122,7 @@ function fixture(
 }
 
 test("waits for attachment and queries proposals when connection becomes ready", async () => {
-  const f = fixture(false, async () => ({ type: "jobs", data: [proposal] }))
+  const f = fixture(false, () => Promise.resolve({ type: "jobs", data: [proposal] }))
   await act(async () => {})
   expect(f.requests).toEqual([])
   expect(f.onError).not.toHaveBeenCalled()
@@ -138,8 +138,9 @@ test("ignores a failed lookup after disconnect and retries after reconnect", asy
   const f = fixture(true, () => (++calls === 1 ? pending.promise : Promise.resolve({ type: "jobs", data: [proposal] })))
   await waitFor(() => expect(f.requests).toHaveLength(1))
   f.update({ connected: false })
-  await act(async () => {
+  await act(() => {
     pending.reject(new Error("Attachment disposed"))
+    return Promise.resolve()
   })
   expect(f.onError).not.toHaveBeenCalled()
   fireEvent(window, new Event("focus"))
@@ -157,8 +158,9 @@ test("requeries the same project after generation changes and ignores the previo
   await waitFor(() => expect(f.requests).toHaveLength(1))
   f.update({ snapshot: { ...snapshot, generation: 2 } })
   await waitFor(() => expect(screen.getByTitle("Current proposal")).toBeInTheDocument())
-  await act(async () => {
+  await act(() => {
     pending.resolve({ type: "jobs", data: [{ ...proposal, message: "Stale proposal" }] })
+    return Promise.resolve()
   })
   expect(screen.queryByTitle("Stale proposal")).not.toBeInTheDocument()
   expect(screen.getByTitle("Current proposal")).toBeInTheDocument()

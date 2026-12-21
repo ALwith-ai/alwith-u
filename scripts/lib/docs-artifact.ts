@@ -1,12 +1,15 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { parseGuide } from "../../src/core/docs"
+import { type ChapterMetadata, parseGuide } from "../../src/core/docs"
 
-export async function stageDocs(root: string, destination = join(root, "src-tauri/resources/adapter/alwith-docs")) {
+export function stageDocs(
+  root: string,
+  destination = join(root, "src-tauri/resources/adapter/alwith-docs")
+): Promise<void> {
   const content = readFileSync(join(root, "guide/index.md"), "utf8")
-  const metadata = JSON.parse(readFileSync(join(root, "guide/catalog.json"), "utf8"))
-  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  const metadata = JSON.parse(readFileSync(join(root, "guide/catalog.json"), "utf8")) as ChapterMetadata[]
+  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }
   const chapters = parseGuide(content, metadata)
   mkdirSync(join(destination, "agents"), { recursive: true })
   mkdirSync(join(destination, "references"), { recursive: true })
@@ -21,4 +24,5 @@ export async function stageDocs(root: string, destination = join(root, "src-taur
       .map((chapter) => `## ${chapter.title}\n\nSource: [${chapter.title}](${chapter.url})\n\n${chapter.text}\n`)
       .join("\n")}`
   )
+  return Promise.resolve()
 }

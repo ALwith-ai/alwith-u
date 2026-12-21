@@ -279,6 +279,8 @@ export function FileWorkspace({
   if (terminalFocusSession !== null && terminalFocusSession !== paneSessionId) setTerminalFocusSession(null)
   const currentPaneSession = useRef(paneSessionId)
   currentPaneSession.current = paneSessionId
+  const currentPane = useRef(pane)
+  currentPane.current = pane
   const previewOnPage = useCanvasPaneVisible("preview")
   const canvas = useContext(CanvasContext)
   const navigateCanvas = canvas?.navigate
@@ -707,8 +709,9 @@ export function FileWorkspace({
           path,
           {
             readFile: async (value) => (await previewFiles(project, value)).fs.readFile(value),
-            openTarget: async (target) => {
+            openTarget: (target) => {
               redirected = target
+              return Promise.resolve()
             }
           },
           { keepLargeFiles: true, openWeb: openChatWeb ?? openExternal }
@@ -905,13 +908,15 @@ export function FileWorkspace({
     if (!visible) return
     setWorkspace(null)
     let cancelled = false
+    // The pane this request started from decides what a failure closes.
+    const requestedPane = currentPane.current
     void ensure(cwd)
       .then((value) => {
         if (!cancelled && generation === requestGeneration.current) setWorkspace(value)
       })
       .catch((error: unknown) => {
         if (cancelled || generation !== requestGeneration.current) return
-        if (pane === "files") {
+        if (requestedPane === "files") {
           setVisible(false)
           setViewMode(false)
         }
@@ -1524,9 +1529,7 @@ export function FileWorkspace({
           fs={publishSources.owner.fs}
           tree={publishSources.owner.tree}
           onClose={() => setPublishSources(null)}
-          onMoveTo={() => {
-            return Promise.reject(new Error("Publishing cannot move local files"))
-          }}
+          onMoveTo={() => Promise.reject(new Error("Publishing cannot move local files"))}
         />
       )}
       {moveSources && (

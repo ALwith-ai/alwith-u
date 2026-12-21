@@ -322,21 +322,23 @@ test("a late first-visit response cannot interrupt a page the user already opene
 })
 
 test("cached pool browsing stays visible while draws wait for background reconciliation", async () => {
-  const initialSummaries = await assets.getActiveGachaPools.getMockImplementation()!()
-  const initialDetail = await assets.getGachaPoolDetail.getMockImplementation()!()
+  const initialSummaries = (await assets.getActiveGachaPools.getMockImplementation()!()) as Record<string, unknown>[]
+  const initialDetail = (await assets.getGachaPoolDetail.getMockImplementation()!()) as Record<string, unknown>
   assets.getActiveGachaPools.mockResolvedValue([
     ...initialSummaries,
     { ...initialSummaries[0], uuid: "second-pool", sort_order: 1, is_default: 0 }
   ])
-  assets.getGachaPoolDetail.mockImplementation(async (id: string) => ({
-    ...initialDetail,
-    uuid: id,
-    name: id === "second-pool" ? "Second pool" : "Test pool"
-  }))
+  assets.getGachaPoolDetail.mockImplementation((id: string) =>
+    Promise.resolve({
+      ...initialDetail,
+      uuid: id,
+      name: id === "second-pool" ? "Second pool" : "Test pool"
+    })
+  )
   requestVibemonView("pull")
   const view = render(<VibemonCenter />)
   await waitFor(() => expect(view.getByRole("button", { name: "Pull once" })).toBeEnabled())
-  const summaries = await assets.getActiveGachaPools.mock.results[0].value
+  const summaries = (await assets.getActiveGachaPools.mock.results[0].value) as unknown
   let finish!: (value: unknown) => void
   assets.getActiveGachaPools.mockImplementationOnce(
     () =>

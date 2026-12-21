@@ -40,8 +40,8 @@ function explorer(activePath: string | null, onOpenFile = vi.fn()) {
       controller={tree}
       activePath={activePath}
       onOpenFile={onOpenFile}
-      requestName={async () => null}
-      confirmDelete={async () => false}
+      requestName={() => Promise.resolve(null)}
+      confirmDelete={() => Promise.resolve(false)}
       onError={onError}
       renderIcon={() => null}
     />
@@ -56,7 +56,7 @@ test("opening a clicked file preserves the tree viewport and does not reveal it 
   viewport.scrollTop = 440
   fireEvent.click(view.getByText("file-25.txt"))
   expect(open).toHaveBeenCalledWith("/project/file-25.txt")
-  await act(async () => view.rerender(explorer("/project/file-25.txt", open)))
+  await act(() => Promise.resolve(view.rerender(explorer("/project/file-25.txt", open))))
   expect(viewport.scrollTop).toBe(440)
   expect(reveal).not.toHaveBeenCalled()
   expect(scrollToIndex).not.toHaveBeenCalled()

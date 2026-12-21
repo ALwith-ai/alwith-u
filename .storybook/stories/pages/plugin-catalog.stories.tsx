@@ -57,12 +57,12 @@ export function CatalogPreview({ loading = false }: { loading?: boolean }) {
       }
     })
     const catalog = createPluginCatalogStore({
-      identity: async () => "preview",
-      catalogPlugins: async () => ({ data: [], nextCursor: null }),
-      searchPlugins: async () => ({ data: [], nextCursor: null }),
+      identity: () => Promise.resolve("preview"),
+      catalogPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
+      searchPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
       browsePlugins: async () =>
         loading ? new Promise(() => {}) : { data: [], nextCursor: null, sections: [section] },
-      categoryPlugins: async () => ({ data: publicEntries, nextCursor: null })
+      categoryPlugins: () => Promise.resolve({ data: publicEntries, nextCursor: null })
     })
     pluginsStore.setState({
       loading,
@@ -119,7 +119,6 @@ export function CatalogPreview({ loading = false }: { loading?: boolean }) {
         pluginsStore.setState((state) => ({
           skills: state.skills.map((item) => (item.path === skill.path ? { ...item, enabled } : item))
         }))
-
         return Promise.resolve()
       }
     })

@@ -23,12 +23,14 @@ await vi.mock("@/lib/app-env", () => ({
 }))
 await vi.mock("@/lib/store", () => ({
   openStore: () => ({
-    get: async (key: string) => host.values.get(key),
-    set: async (key: string, value: unknown) => {
+    get: (key: string) => Promise.resolve(host.values.get(key)),
+    set: (key: string, value: unknown) => {
       host.values.set(key, value)
+      return Promise.resolve()
     },
-    delete: async (key: string) => {
+    delete: (key: string) => {
       host.values.delete(key)
+      return Promise.resolve()
     }
   })
 }))
@@ -46,19 +48,20 @@ await vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }))
 await vi.mock("@tauri-apps/plugin-os", () => ({ arch: () => "aarch64", platform: host.platform }))
 await vi.mock("@tauri-apps/api/webviewWindow", () => ({ getCurrentWebviewWindow: () => ({ label: "main" }) }))
 await vi.mock("@tauri-apps/api/event", () => {
-  const emit = async (name: string, payload: unknown) => {
+  const emit = (name: string, payload: unknown) => {
     for (const handler of host.listeners.get(name) ?? []) handler({ event: name, id: 0, payload })
+    return Promise.resolve()
   }
   return {
     emit,
     emitTo: async (_target: unknown, name: string, payload: unknown) => emit(name, payload),
-    listen: async (name: string, handler: EventCallback<unknown>) => {
+    listen: (name: string, handler: EventCallback<unknown>) => {
       const handlers = host.listeners.get(name) ?? new Set()
       handlers.add(handler)
       host.listeners.set(name, handlers)
-      return () => {
+      return Promise.resolve(() => {
         handlers.delete(handler)
-      }
+      })
     }
   }
 })
@@ -92,13 +95,15 @@ beforeEach(() => {
   host.values.set("device_id", "existing-device")
   host.identifier.mockReset().mockResolvedValue("ai.alwith.u.dev")
   host.platform.mockReset().mockReturnValue("macos")
-  host.request.mockReset().mockImplementation(async (path: string) =>
-    path === "/api/v1/providers/finture-enterprise"
-      ? {
-          provider_id: "finture-enterprise",
-          models: [{ api_id: "deepseek-V4.1-flash", label: "Configured enterprise" }]
-        }
-      : profile
+  host.request.mockReset().mockImplementation((path: string) =>
+    Promise.resolve(
+      path === "/api/v1/providers/finture-enterprise"
+        ? {
+            provider_id: "finture-enterprise",
+            models: [{ api_id: "deepseek-V4.1-flash", label: "Configured enterprise" }]
+          }
+        : profile
+    )
   )
   host.bind.mockReset().mockResolvedValue(1)
   host.refresh.mockReset().mockResolvedValue(undefined)

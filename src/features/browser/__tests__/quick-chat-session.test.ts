@@ -17,7 +17,7 @@ await vi.mock("@/lib/client", () => ({
     close: vi.fn(async () => {}),
     isDraft: vi.fn(() => false),
     open: vi.fn(async () => {}),
-    createQuickChat: vi.fn(async () => "new"),
+    createQuickChat: vi.fn(() => Promise.resolve("new")),
     session: vi.fn(() => ({ cwd: "/quick-chats" }))
   }
 }))

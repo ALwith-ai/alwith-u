@@ -416,9 +416,7 @@ test("workbook open errors stay inline", async () => {
   const context = contextFixture()
   const host = hostFixture({
     labels: { loadFailed: "文件加载失败" },
-    openSpreadsheet: async () => {
-      throw new Error("Cannot open workbook")
-    }
+    openSpreadsheet: () => Promise.reject(new Error("Cannot open workbook"))
   })
   render(providerFor(host, "excel").render(documentFixture("/tmp/bad.xlsx"), context))
   const alert = await screen.findByRole("alert", {}, { timeout: 4000 })
@@ -432,9 +430,7 @@ test("an explicit external open still reports action failures", async () => {
   const context = contextFixture()
   const failure = new Error("Open failed")
   const host = hostFixture({
-    openExternal: async () => {
-      throw failure
-    }
+    openExternal: () => Promise.reject(failure)
   })
   render(providerFor(host, "word").render(documentFixture("/tmp/old.doc"), context))
   fireEvent.click(await screen.findByRole("button", { name: "Open externally" }, { timeout: 4000 }))

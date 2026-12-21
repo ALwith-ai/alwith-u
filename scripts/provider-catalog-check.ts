@@ -26,7 +26,7 @@ const server = Bun.serve({
     const body = (await request.json()) as { model: string; input?: unknown }
     requests.push({ model: body.model, path })
     const newest = Array.isArray(body.input)
-      ? body.input.findLast((item: { role?: unknown }) => item.role === "user")
+      ? (body.input as { role?: unknown }[]).findLast((item) => item.role === "user")
       : undefined
     if (newest !== undefined && JSON.stringify(newest).includes(FAILING_PROMPT)) {
       return Response.json({ error: { message: "Intentional provider failure" } }, { status: 400 })

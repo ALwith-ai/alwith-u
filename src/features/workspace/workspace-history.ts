@@ -16,7 +16,7 @@ export function availableHistory(state: WorkspaceState, unavailable: ReadonlySet
       ? 0
       : entries.findIndex(({ index }) => index >= original.activeIndex!)
   const selected = entries.length === 0 ? null : activeIndex < 0 ? entries.length - 1 : activeIndex
-  const active = selected === null ? undefined : entries[selected]!.tab
+  const active = selected === null ? undefined : entries[selected].tab
   return {
     ...state,
     tabs: state.tabs.filter(({ path }) => !unavailable.has(path)),

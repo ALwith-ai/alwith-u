@@ -33,14 +33,16 @@ export async function resolveDriveFileLink(path: string): Promise<DriveFileDesti
     path,
     {
       readFile: async (target) => (await driveFileSystem(target)).readFile(target),
-      openTarget: async (target) => {
+      openTarget: (target) => {
         destination = { type: "file", path: target }
+        return Promise.resolve()
       }
     },
     {
       keepLargeFiles: true,
-      openWeb: async (url) => {
+      openWeb: (url) => {
         destination = { type: "web", url }
+        return Promise.resolve()
       }
     }
   )

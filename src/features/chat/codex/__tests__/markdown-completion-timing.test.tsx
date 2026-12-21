@@ -46,8 +46,9 @@ test("shows the complete answer while parsing is delayed and commits final Markd
   vi.stubGlobal("Worker", DelayedWorker)
   const full = "**同一个 bug 不在 Codex CLI。**\n\n这是完整回答的最后一段。"
   const view = render(<CodexMarkdownRenderer text="**同" streaming host={host} />)
-  await act(async () => {
+  await act(() => {
     DelayedWorker.instance.reply()
+    return Promise.resolve()
   })
   expect(view.container.textContent).toBe("同")
 
@@ -57,11 +58,12 @@ test("shows the complete answer while parsing is delayed and commits final Markd
   expect(view.container.querySelector("[data-markdown-pending]")).not.toBeNull()
   expect(view.container.querySelector("[data-streaming=true]")).toHaveAttribute("hidden")
 
-  await act(async () => {
+  await act(() => {
     flushSync(() => DelayedWorker.instance.reply())
     expect(view.container.textContent).toContain("这是完整回答的最后一段。")
     expect(view.container.querySelector("strong")?.textContent).toBe("同一个 bug 不在 Codex CLI。")
     expect(view.container.querySelector("[data-markdown-pending]")).toBeNull()
+    return Promise.resolve()
   })
   expect(view.container.textContent).toContain("这是完整回答的最后一段。")
   expect(view.container.querySelector("[data-streaming=true]")).toBeNull()

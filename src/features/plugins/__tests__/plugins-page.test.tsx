@@ -28,9 +28,9 @@ beforeEach(async () => {
       refresh: async () => {},
       discoverSkillProjects: async () => {},
       catalog: createPluginCatalogStore({
-        identity: async () => "account",
-        catalogPlugins: async () => ({ data: [], nextCursor: null }),
-        searchPlugins: async () => ({ data: [], nextCursor: null })
+        identity: () => Promise.resolve("account"),
+        catalogPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
+        searchPlugins: () => Promise.resolve({ data: [], nextCursor: null })
       })
     },
     true
@@ -114,20 +114,22 @@ test.each([
   const entry = { plugin: summary, marketplace: { name, path: null, interface: null, plugins: [] } }
   const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue()
   const install = vi.fn()
-  const readPlugin = vi.fn(async () => ({
-    summary,
-    marketplaceName: name,
-    marketplacePath: null,
-    shareUrl,
-    description: null,
-    onboardingSkill: null,
-    appTemplates: [],
-    skills: [],
-    mcpServers: [],
-    apps: [],
-    hooks: [],
-    scheduledTasks: null
-  }))
+  const readPlugin = vi.fn(() =>
+    Promise.resolve({
+      summary,
+      marketplaceName: name,
+      marketplacePath: null,
+      shareUrl,
+      description: null,
+      onboardingSkill: null,
+      appTemplates: [],
+      skills: [],
+      mcpServers: [],
+      apps: [],
+      hooks: [],
+      scheduledTasks: null
+    })
+  )
   pluginsStore.setState({ install, readPlugin })
   const view = render(<PluginDetailPage entry={entry} onCatalog={() => {}} />)
   await waitFor(() => expect(view.queryByRole("status")).toBeNull())
@@ -173,35 +175,36 @@ test("plugin details show app and skill dialogs, a static MCP list, and at most 
     ])
   pluginsStore.setState({
     readAppTools,
-    readPlugin: async () => ({
-      summary: target,
-      marketplaceName: "local",
-      marketplacePath: "/local",
-      shareUrl: null,
-      description: null,
-      onboardingSkill: null,
-      appTemplates: [],
-      mcpServers: ["documents-mcp"],
-      apps: [
-        {
-          id: "notes",
-          name: "Notes",
-          description: "Access your notes.",
-          installUrl: "https://example.com/connect",
-          category: "Workspace"
-        }
-      ],
-      hooks: [],
-      scheduledTasks: null,
-      skills: Array.from({ length: 6 }, (_, index) => ({
-        name: `Skill ${index + 1}`,
-        description: `Description ${index + 1}`,
-        shortDescription: null,
-        interface: null,
-        path: null,
-        enabled: true
-      }))
-    })
+    readPlugin: () =>
+      Promise.resolve({
+        summary: target,
+        marketplaceName: "local",
+        marketplacePath: "/local",
+        shareUrl: null,
+        description: null,
+        onboardingSkill: null,
+        appTemplates: [],
+        mcpServers: ["documents-mcp"],
+        apps: [
+          {
+            id: "notes",
+            name: "Notes",
+            description: "Access your notes.",
+            installUrl: "https://example.com/connect",
+            category: "Workspace"
+          }
+        ],
+        hooks: [],
+        scheduledTasks: null,
+        skills: Array.from({ length: 6 }, (_, index) => ({
+          name: `Skill ${index + 1}`,
+          description: `Description ${index + 1}`,
+          shortDescription: null,
+          interface: null,
+          path: null,
+          enabled: true
+        }))
+      })
   })
   const view = render(<PluginDetailPage entry={entry} onCatalog={() => {}} />)
   expect(view.getByText("Example team · Create documents")).toBeVisible()
@@ -274,17 +277,17 @@ test("the installed sidebar excludes official and policy installations but keeps
 test("the public homepage waits for its own request even when an official marketplace is already cached", async () => {
   const home = Promise.withResolvers<PluginCatalogPage>()
   const browsePlugins = vi.fn(() => home.promise)
-  const catalogPlugins = vi.fn(async () => ({ data: [], nextCursor: null }))
+  const catalogPlugins = vi.fn(() => Promise.resolve({ data: [], nextCursor: null }))
   pluginsStore.setState({
     pluginsLoading: true,
     marketplaces: [
       { name: "openai-bundled", path: "/bundled/marketplace.json", interface: null, plugins: [plugin("Old plugin")] }
     ],
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
+      identity: () => Promise.resolve("account"),
       catalogPlugins,
       browsePlugins,
-      searchPlugins: async () => ({ data: [], nextCursor: null })
+      searchPlugins: () => Promise.resolve({ data: [], nextCursor: null })
     })
   })
   const view = render(<PluginsPage cwd={null} active />)
@@ -293,21 +296,23 @@ test("the public homepage waits for its own request even when an official market
   expect(catalogPlugins).not.toHaveBeenCalled()
   expect(view.queryByRole("button", { name: "Old plugin" })).toBeNull()
   act(() => pluginsStore.setState({ marketplaces: [] }))
-  await act(async () =>
-    home.resolve({
-      data: [],
-      nextCursor: null,
-      sections: [
-        {
-          id: "popular",
-          title: "Popular",
-          slug: "popular",
-          entries: [
-            { plugin: plugin("Public plugin"), marketplaceName: "openai-curated-remote", marketplacePath: null }
-          ]
-        }
-      ]
-    })
+  await act(() =>
+    Promise.resolve(
+      home.resolve({
+        data: [],
+        nextCursor: null,
+        sections: [
+          {
+            id: "popular",
+            title: "Popular",
+            slug: "popular",
+            entries: [
+              { plugin: plugin("Public plugin"), marketplaceName: "openai-curated-remote", marketplacePath: null }
+            ]
+          }
+        ]
+      })
+    )
   )
   expect(view.getByRole("button", { name: "Popular" })).toBeVisible()
   expect(view.getByRole("button", { name: "Public plugin" })).toBeVisible()
@@ -327,26 +332,28 @@ test("the public homepage waits for its own request even when an official market
   fireEvent.click(view.getByRole("button", { name: "Refresh" }))
   expect(view.getByRole("status", { name: "Loading plugins…" })).toBeVisible()
   await waitFor(() => expect(browsePlugins).toHaveBeenCalledTimes(2))
-  await act(async () => refreshed.resolve({ data: [], nextCursor: null, sections: [] }))
+  await act(() => Promise.resolve(refreshed.resolve({ data: [], nextCursor: null, sections: [] })))
   expect(view.queryByRole("button", { name: "Public plugin" })).toBeNull()
 })
 
 test("category breadcrumbs return to the originating results or directly to the cached catalog", async () => {
   const entry = { plugin: plugin("Design tools"), marketplaceName: "openai-curated-remote", marketplacePath: null }
   const page = { data: [entry], nextCursor: null }
-  const browsePlugins = vi.fn(async () => ({
-    ...page,
-    sections: [{ id: "popular", slug: "popular", title: "Popular", entries: [entry] }]
-  }))
-  const categoryPlugins = vi.fn(async () => page)
+  const browsePlugins = vi.fn(() =>
+    Promise.resolve({
+      ...page,
+      sections: [{ id: "popular", slug: "popular", title: "Popular", entries: [entry] }]
+    })
+  )
+  const categoryPlugins = vi.fn(() => Promise.resolve(page))
   const installed = plugin("Installed tool", true)
   pluginsStore.setState({
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
+      identity: () => Promise.resolve("account"),
       browsePlugins,
       categoryPlugins,
-      catalogPlugins: async () => page,
-      searchPlugins: async () => page
+      catalogPlugins: () => Promise.resolve(page),
+      searchPlugins: () => Promise.resolve(page)
     }),
     installed: [{ plugin: installed, marketplace: { name: "local", path: "/local", interface: null, plugins: [] } }]
   })
@@ -403,14 +410,15 @@ test("public home search shows server results without directory controls or bund
   pluginsStore.setState({
     marketplaces: [marketplace],
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
-      catalogPlugins: async () => ({ data: [], nextCursor: null }),
-      searchPlugins: async () => ({
-        data: [
-          { plugin: plugin("Public computer tool"), marketplaceName: "openai-curated-remote", marketplacePath: null }
-        ],
-        nextCursor: null
-      })
+      identity: () => Promise.resolve("account"),
+      catalogPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
+      searchPlugins: () =>
+        Promise.resolve({
+          data: [
+            { plugin: plugin("Public computer tool"), marketplaceName: "openai-curated-remote", marketplacePath: null }
+          ],
+          nextCursor: null
+        })
     })
   })
   const view = render(<PluginsPage cwd={null} active />)
@@ -546,21 +554,25 @@ test("scrolling appends server pages without page buttons and search accepts sem
       disconnect() {}
     }
   )
-  const browse = vi.fn(async ({ cursor }: { cursor?: string | null } = {}) => ({
-    data: Array.from({ length: 50 }, (_, index) => ({
-      plugin: plugin(`Remote ${index + (cursor ? 50 : 0)}`),
-      marketplaceName: "remote",
-      marketplacePath: null
-    })),
-    nextCursor: cursor ? null : "next"
-  }))
-  const search = vi.fn(async () => ({
-    data: [{ plugin: plugin("Semantic result"), marketplaceName: "remote", marketplacePath: null }],
-    nextCursor: null
-  }))
+  const browse = vi.fn(({ cursor }: { cursor?: string | null } = {}) =>
+    Promise.resolve({
+      data: Array.from({ length: 50 }, (_, index) => ({
+        plugin: plugin(`Remote ${index + (cursor ? 50 : 0)}`),
+        marketplaceName: "remote",
+        marketplacePath: null
+      })),
+      nextCursor: cursor ? null : "next"
+    })
+  )
+  const search = vi.fn(() =>
+    Promise.resolve({
+      data: [{ plugin: plugin("Semantic result"), marketplaceName: "remote", marketplacePath: null }],
+      nextCursor: null
+    })
+  )
   pluginsStore.setState({
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
+      identity: () => Promise.resolve("account"),
       catalogPlugins: browse,
       searchPlugins: search
     })
@@ -570,16 +582,17 @@ test("scrolling appends server pages without page buttons and search accepts sem
   expect(browse).toHaveBeenCalledOnce()
   expect(view.queryByRole("button", { name: "Next" })).not.toBeInTheDocument()
   expect(view.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument()
-  await act(async () => {
+  await act(() => {
     intersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
     intersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+    return Promise.resolve()
   })
   await waitFor(() => expect(view.getAllByRole("button", { name: "Install" })).toHaveLength(100))
   expect(browse).toHaveBeenCalledTimes(2)
   expect(browse).toHaveBeenLastCalledWith({
     cursor: "next",
     limit: 50,
-    signal: expect.any(AbortSignal),
+    signal: expect.any(AbortSignal) as AbortSignal,
     accountId: "account"
   })
   fireEvent.change(view.getByPlaceholderText("Search plugins"), { target: { value: "mail" } })
@@ -588,7 +601,7 @@ test("scrolling appends server pages without page buttons and search accepts sem
     searchTerm: "mail",
     cursor: null,
     limit: 50,
-    signal: expect.any(AbortSignal),
+    signal: expect.any(AbortSignal) as AbortSignal,
     accountId: "account"
   })
   expect(view.queryByRole("button", { name: "Remote 0" })).not.toBeInTheDocument()
@@ -930,7 +943,6 @@ test("returning to a loaded catalog reuses its snapshot, including across remoun
   client.store.setState({ sessionList: [] })
   const refresh = vi.fn((cwds: string[] = []) => {
     pluginsStore.setState({ loadedScope: JSON.stringify(cwds) })
-
     return Promise.resolve()
   })
   pluginsStore.setState({ refresh })
@@ -1121,10 +1133,10 @@ test("remote failures retain local plugins and retry without hiding the director
   pluginsStore.setState({
     marketplaces: [local, { ...local, name: "openai-bundled", plugins: [plugin("Cached official plugin")] }],
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
-      catalogPlugins: async () => ({ data: [], nextCursor: null }),
+      identity: () => Promise.resolve("account"),
+      catalogPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
       browsePlugins: browse,
-      searchPlugins: async () => ({ data: [], nextCursor: null })
+      searchPlugins: () => Promise.resolve({ data: [], nextCursor: null })
     })
   })
   const view = render(<PluginsPage cwd={null} active />)
@@ -1144,12 +1156,12 @@ test("remote failures retain local plugins and retry without hiding the director
 })
 
 test("a hidden plugin page does not fetch remote pages", async () => {
-  const browse = vi.fn(async () => ({ data: [], nextCursor: null }))
+  const browse = vi.fn(() => Promise.resolve({ data: [], nextCursor: null }))
   pluginsStore.setState({
     catalog: createPluginCatalogStore({
-      identity: async () => "account",
+      identity: () => Promise.resolve("account"),
       catalogPlugins: browse,
-      searchPlugins: async () => ({ data: [], nextCursor: null })
+      searchPlugins: () => Promise.resolve({ data: [], nextCursor: null })
     })
   })
   const view = render(<PluginsPage cwd={null} active={false} />)

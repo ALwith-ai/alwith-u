@@ -13,7 +13,7 @@ const host = vi.hoisted(() => ({
   sendPrompt: vi.fn()
 }))
 await vi.mock("@alwith/module-mobile/commands", () => ({
-  commands: { bridgePromptResult: host.promptResult, bridgeMobileSessionIds: async () => [] }
+  commands: { bridgePromptResult: host.promptResult, bridgeMobileSessionIds: () => Promise.resolve([]) }
 }))
 await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
 await vi.mock("@tauri-apps/api/event", () => ({ listen: host.listen }))

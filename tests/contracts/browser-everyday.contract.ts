@@ -96,8 +96,8 @@ const closeTabs = async () => {
     `(() => { for (const button of [...document.querySelectorAll('button[aria-label^="关闭标签"]')]) button.click(); return true })()`
   )
 }
-const titles = async (): Promise<string[]> =>
-  JSON.parse(await ui(`JSON.stringify(${strip}.map((tab) => tab.textContent))`))
+const titles = async () =>
+  JSON.parse(await ui<string>(`JSON.stringify(${strip}.map((tab) => tab.textContent))`)) as string[]
 const selected = () => ui(`document.querySelector('[role=tab][aria-selected=true]')?.textContent ?? ''`)
 const marks = async (name: string) =>
   Number(await ui(`document.querySelectorAll('[role=tab] [aria-label="${name}"]').length`))
@@ -123,14 +123,32 @@ const tabMenu = async (tab: string, entry: string) => {
   await ui(`${item}.click(), true`)
 }
 
+/** A tab the conversation opened. */
+interface Opened {
+  target: string
+}
+/** What an evaluation in a page answered. */
+interface Evaluated {
+  result: unknown
+}
+/** The tabs a conversation can see. */
+interface Listed {
+  targets: unknown[]
+}
+/** A kept login, as the interface is given it. */
+interface Login {
+  origin: string
+  username: string
+}
+
 describe("everyday browsing", () => {
   let a: BrowserTools
-  let heard: any
+  let heard: Opened
   // Signing in offers to keep the login; kept, it is filled in when the user comes back.
   const question = () =>
     ui(`${visible}.querySelector('[role=group][aria-label="登录信息保存提示"]')?.textContent ?? ''`)
   // Of this website: an earlier run's logins are under another address.
-  const logins = async () => (await ipc("cef_logins")).filter((entry: { origin: string }) => entry.origin === origin)
+  const logins = async () => (await ipc<Login[]>("cef_logins")).filter((entry) => entry.origin === origin)
   // A sign-in the website answers with its form again was refused, and is not offered for keeping.
   const typed = (address: string) =>
     ui(
@@ -193,7 +211,7 @@ describe("everyday browsing", () => {
       await go(`/${name}`)
     }
     await tabMenu("gamma", "固定标签页")
-    await waitFor(async () => (await titles())[0]!.includes("gamma"), "A pinned tab did not move to the front")
+    await waitFor(async () => (await titles())[0].includes("gamma"), "A pinned tab did not move to the front")
     assert.equal(
       await ui(`${strip}[0].querySelector('button[aria-label^="关闭标签"]') === null`),
       true,
@@ -226,7 +244,7 @@ describe("everyday browsing", () => {
 
   test("a private tab keeps its cookies to itself and is no conversation's to see", async () => {
     await newTab()
-    const before = (await a("browser_list")).targets.length
+    const before = (await a<Listed>("browser_list")).targets.length
     await ui(`${visible}.querySelector('button[aria-label="浏览器菜单"]').click(), true`)
     const entry = `[...document.querySelectorAll('[role=menuitem]')].find((item) => item.textContent === '新建无痕标签页')`
     await waitFor(() => ui(`${entry} !== undefined`), "The browser menu does not offer a private tab")
@@ -236,7 +254,7 @@ describe("everyday browsing", () => {
     await go("/set")
     await go("/show")
     assert.match(String(await selected()), /show kept=1/, "A private tab lost its own cookie")
-    assert.equal((await a("browser_list")).targets.length, before, "A conversation can see a private tab")
+    assert.equal((await a<Listed>("browser_list")).targets.length, before, "A conversation can see a private tab")
     await newTab()
     await go("/show")
     assert.match(String(await selected()), /show none/, "A private tab's cookie reached an ordinary tab")
@@ -259,7 +277,7 @@ describe("everyday browsing", () => {
     await waitFor(async () => (await question()) === "", "The question stayed after its answer")
     const kept = await logins()
     assert.deepEqual(
-      kept.map((entry: { origin: string; username: string }) => [entry.origin, entry.username]),
+      kept.map((entry) => [entry.origin, entry.username]),
       [[origin, "ada@example.com"]]
     )
     assert.ok(!JSON.stringify(kept).includes("correct horse"), "A password left the keychain for the interface")
@@ -275,7 +293,7 @@ describe("everyday browsing", () => {
   test("a sign-in the website answers with its form again is not offered for keeping", async () => {
     refusals = 0
     await typed("/refused")
-    await waitFor(async () => refusals >= 2, "The refused sign-in was not sent")
+    await waitFor(() => Promise.resolve(refusals >= 2), "The refused sign-in was not sent")
     await Bun.sleep(4000)
     assert.equal(await question(), "", "A refused sign-in was offered for keeping")
   })
@@ -325,16 +343,20 @@ describe("everyday browsing", () => {
   })
 
   test("a saved login is kept from a conversation's tab, whose script has no way to ask", async () => {
-    const signIn = await a("browser_open", { url: `${origin}/login` })
+    const signIn = await a<Opened>("browser_open", { url: `${origin}/login` })
     await a("browser_wait", { target: signIn.target, selector: "form" })
     await Bun.sleep(1500)
     assert.equal(
-      (await a("browser_evaluate", { target: signIn.target, expression: "document.title" })).result,
+      (await a<Evaluated>("browser_evaluate", { target: signIn.target, expression: "document.title" })).result,
       "login |0"
     )
     assert.equal(
-      (await a("browser_evaluate", { target: signIn.target, expression: "typeof __alwithLogin + typeof __alwithFill" }))
-        .result,
+      (
+        await a<Evaluated>("browser_evaluate", {
+          target: signIn.target,
+          expression: "typeof __alwithLogin + typeof __alwithFill"
+        })
+      ).result,
       "undefinedundefined"
     )
     await ipc("cef_delete_login", { origin, username: "ada@example.com" })
@@ -354,7 +376,7 @@ describe("everyday browsing", () => {
       await rm(exported, { force: true })
     }
     assert.deepEqual(
-      (await logins()).map((entry: { username: string }) => entry.username),
+      (await logins()).map((entry) => entry.username),
       ["grace@example.com"]
     )
     await ipc("cef_delete_login", { origin, username: "grace@example.com" })
@@ -362,9 +384,9 @@ describe("everyday browsing", () => {
 
   test("a website is asked for, and told, the language the user reads", async () => {
     const reads = (await $`defaults read -g AppleLanguages`.text()).match(/[A-Za-z]{2,3}/)![0].toLowerCase()
-    const spoken = await a("browser_open", { url: `${origin}/language` })
+    const spoken = await a<Opened>("browser_open", { url: `${origin}/language` })
     const language = String(
-      (await a("browser_evaluate", { target: spoken.target, expression: "navigator.language" })).result
+      (await a<Evaluated>("browser_evaluate", { target: spoken.target, expression: "navigator.language" })).result
     )
     assert.equal(language.split("-")[0], reads, `Pages are told ${language}, the user reads ${reads}`)
     assert.ok(asked.startsWith(language), `Websites are asked for ${asked}, pages are told ${language}`)
@@ -548,7 +570,7 @@ describe("everyday browsing", () => {
   })
 
   test("a tab that is heard says so, and stops when it falls silent", async () => {
-    heard = await a("browser_open", { url: `${origin}/sound` })
+    heard = await a<Opened>("browser_open", { url: `${origin}/sound` })
     await a("browser_wait", { target: heard.target, selector: "#play" })
     assert.equal(await marks("正在播放声音"), 0)
     await a("browser_click", { target: heard.target, selector: "#play" })
@@ -563,6 +585,6 @@ describe("everyday browsing", () => {
     const loads = soundLoads
     await ui(`${visible}.querySelector('[role=alert] button').click(), true`)
     await waitFor(async () => (await alert()) === "", "The crash report stayed after reloading")
-    await waitFor(async () => soundLoads > loads, "A crashed page was not loaded again")
+    await waitFor(() => Promise.resolve(soundLoads > loads), "A crashed page was not loaded again")
   })
 })

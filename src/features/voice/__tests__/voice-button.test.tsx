@@ -125,7 +125,7 @@ test("disabling voice removes its controls and cancels an active recording", asy
 test("dictation-only controls insert text even when chat is configured to send automatically", async () => {
   fake.load.mockResolvedValue({ ...settings, mode: "send" })
   const draft = new RevisionDraft("remark", "before after", [7, 7])
-  const cwd = vi.fn(async () => "/tmp")
+  const cwd = vi.fn(() => Promise.resolve("/tmp"))
   const formSubmit = vi.fn()
   render(
     <form onSubmit={formSubmit}>

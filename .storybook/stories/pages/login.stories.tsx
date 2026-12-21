@@ -79,7 +79,7 @@ function scenario(options: Scenario): Play {
     const submit = canvas.getByRole("button", { name: options.mode === "register" ? /^注册$/ : /^登录$/ })
     await userEvent.click(submit)
     if (options.invalidField) {
-      const input = canvas.getByLabelText(options.invalidField, { exact: true }) as HTMLInputElement
+      const input = canvas.getByLabelText<HTMLInputElement>(options.invalidField, { exact: true })
       await expect(input.checkValidity()).toBe(false)
       await expect(usePlatformAuth.getState().isAuthenticated).toBe(false)
     } else if (options.error) await expect(await canvas.findByRole("alert")).toBeVisible()

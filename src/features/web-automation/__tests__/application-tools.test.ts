@@ -9,7 +9,9 @@ const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
 await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 
 test("new, resumed and forked conversations call native web automation with their own session IDs and no MCP", async () => {
-  invoke.mockReset().mockImplementation(async (_command, args: { sessionId: string }) => ({ session: args.sessionId }))
+  invoke
+    .mockReset()
+    .mockImplementation((_command, args: { sessionId: string }) => Promise.resolve({ session: args.sessionId }))
   const fake = createFakeAgent()
   const port = new FakeHubPort(() => fake.app)
   const tools = createWebAutomationTools()
@@ -98,7 +100,7 @@ test("screenshots are delivered as image content, not base64 embedded in text", 
     }
   )
   expect(result.content[1]).toEqual({ type: "image", mimeType: "image/png", data: "aW1hZ2U=" })
-  expect(result.content[0]).toMatchObject({ type: "text", text: expect.not.stringContaining("aW1hZ2U=") })
+  expect(result.content[0]).toMatchObject({ type: "text", text: expect.not.stringContaining("aW1hZ2U=") as string })
 })
 
 test("a rejected replacement is not reported as successful application execution", async () => {

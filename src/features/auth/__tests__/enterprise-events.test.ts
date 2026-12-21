@@ -6,7 +6,7 @@ const event = { type: "enterpriseRenewalStatus", accountId: "alice", generation:
 function fixture() {
   const host = {
     account: () => "alice" as string | null,
-    status: vi.fn(async () => ({ generation: 2 })),
+    status: vi.fn(() => Promise.resolve({ generation: 2 })),
     refreshModels: vi.fn(async () => {}),
     failed: vi.fn()
   }
@@ -20,9 +20,9 @@ test("same-user events from an earlier enterprise generation are discarded", asy
 })
 test("a status request finishing after account replacement has no effects", async () => {
   const { host, handle } = fixture()
-  host.status.mockImplementation(async () => {
+  host.status.mockImplementation(() => {
     host.account = () => "bob"
-    return { generation: 1 }
+    return Promise.resolve({ generation: 1 })
   })
   await handle(event)
   expect(host.refreshModels).not.toHaveBeenCalled()

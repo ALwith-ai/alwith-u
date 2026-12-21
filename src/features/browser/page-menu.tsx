@@ -101,7 +101,7 @@ function fromBrowser(items: PageMenuItem[], words: Words): MenuEntry[] {
 /** No separator opens or ends a menu, and none follows another. */
 function tidy(entries: MenuEntry[]): MenuEntry[] {
   const kept = entries.filter(
-    (entry, index) => entry.kind !== "separator" || (index > 0 && entries[index - 1]!.kind !== "separator")
+    (entry, index) => entry.kind !== "separator" || (index > 0 && entries[index - 1].kind !== "separator")
   )
   while (kept.at(-1)?.kind === "separator") kept.pop()
   return kept

@@ -13,7 +13,7 @@ test("the newest download comes first and the list is bounded", () => {
   let records: DownloadRecord[] = []
   for (let at = 0; at < 130; at++) records = addDownload(records, record(at))
   expect(records).toHaveLength(100)
-  expect(records[0]!.at).toBe(129)
+  expect(records[0].at).toBe(129)
   expect(records.at(-1)!.at).toBe(30)
 })
 

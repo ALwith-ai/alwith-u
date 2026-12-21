@@ -456,7 +456,7 @@ export const CollectionCollapsed = meta.story({
   parameters: { pageStateGroup: "08 收藏/01 浏览" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     await dispatchCollection({ type: "collapse", id: "storybook-work", collapsed: true })
   }
 })
@@ -465,7 +465,7 @@ export const CollectionManagementOverview = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     await openCollectionMenu(context)
   }
 })
@@ -482,7 +482,7 @@ export const CollectionRename = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const body = await openCollectionMenu(context)
     await context.userEvent.click(await body.findByRole("menuitem", { name: "重命名" }))
   }
@@ -492,7 +492,7 @@ export const CollectionNewChat = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const body = await openCollectionMenu(context)
     await context.userEvent.click(await body.findByRole("menuitem", { name: "新对话" }))
   }
@@ -511,7 +511,7 @@ export const CollectionClear = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const body = await openCollectionMenu(context)
     await context.userEvent.click(await body.findByRole("menuitem", { name: "清空集合" }))
   }
@@ -521,7 +521,7 @@ export const CollectionDelete = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const body = await openCollectionMenu(context)
     await context.userEvent.click(await body.findByRole("menuitem", { name: "删除集合" }))
   }
@@ -531,7 +531,7 @@ export const CollectionSessionHover = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const row = context.canvasElement.querySelector<HTMLElement>("[data-session-id]")
     if (!row) throw new Error("Collection session is missing")
     await context.userEvent.hover(row)
@@ -542,7 +542,7 @@ export const CollectionSessionRename = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await CollectionSessionHover.play!(context)
+    await CollectionSessionHover.play(context)
     await context.userEvent.click(await within(context.canvasElement.ownerDocument.body).findByText("重命名"))
   }
 })
@@ -551,7 +551,7 @@ export const CollectionSessionSave = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await CollectionSessionHover.play!(context)
+    await CollectionSessionHover.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("button", { name: "收藏" })
     )
@@ -562,7 +562,7 @@ export const CollectionSessionRemove = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await CollectionSessionHover.play!(context)
+    await CollectionSessionHover.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("button", { name: "移出分组" })
     )
@@ -573,7 +573,7 @@ export const CollectionSessionFork = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     const row = context.canvasElement.querySelector<HTMLElement>('[data-session-id="conversation"]')
     if (!row) throw new Error("Collection conversation is missing")
     await context.userEvent.hover(row)
@@ -591,7 +591,7 @@ export const CollectionSessionArchive = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await CollectionSessionHover.play!(context)
+    await CollectionSessionHover.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("button", { name: "归档" })
     )
@@ -602,7 +602,7 @@ export const CollectionSessionDelete = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await CollectionSessionHover.play!(context)
+    await CollectionSessionHover.play(context)
     await context.userEvent.click(await within(context.canvasElement.ownerDocument.body).findByText("删除"))
   }
 })
@@ -611,7 +611,7 @@ export const CollectionMove = meta.story({
   parameters: { pageStateGroup: "08 收藏/03 会话操作" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     await dispatchCollection({ type: "create", id: "storybook-second", name: "自定义集合2" })
     const row = context.canvasElement.querySelector<HTMLElement>("[data-session-id]")
     if (!row) throw new Error("Collection session is missing")
@@ -627,12 +627,12 @@ export const CollectionReordered = meta.story({
   parameters: { pageStateGroup: "08 收藏/02 集合管理" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     await dispatchCollection({
       type: "create",
       id: "storybook-second",
       name: "自定义集合2",
-      sessionId: client.state.sessionList[3]!.sessionId
+      sessionId: client.state.sessionList[3].sessionId
     })
   }
 })
@@ -647,7 +647,7 @@ export const CollectionUnavailable = meta.story({
   parameters: { pageStateGroup: "08 收藏/04 异常状态" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     await dispatchCollection({ type: "add", collectionId: "storybook-work", sessionId: "missing-session" })
   }
 })
@@ -656,7 +656,7 @@ export const CollectionLoadError = meta.story({
   parameters: { pageStateGroup: "08 收藏/04 异常状态" },
   args: collectionArgs,
   play: async (context) => {
-    await populateCollections!(context)
+    await populateCollections(context)
     client.store.setState({ sessionListError: "聊天列表读取失败，请重试。" })
   }
 })
@@ -664,7 +664,7 @@ export const CollectionLoadError = meta.story({
 export const ProjectsLoading = meta.story({
   name: "加载中",
   parameters: { pageStateGroup: "09 聊天" },
-  play: async () => {
+  play: () => {
     client.store.setState({ sessionList: [], sessionListLoaded: false, sessionListError: null })
   }
 })
@@ -705,7 +705,7 @@ export const ProjectSessionActions = meta.story({
 export const MoreProjects = meta.story({
   name: "展开更多项目",
   parameters: { pageStateGroup: "09 聊天" },
-  play: async () => {
+  play: () => {
     const state = client.store.getState()
     if (!state.projectContext || !state.sessionList[0]) throw new Error("Project fixtures are missing")
     const projects = Array.from({ length: 9 }, (_, index) => ({
@@ -721,9 +721,9 @@ export const MoreProjects = meta.story({
     client.store.setState({
       projectContext: { ...state.projectContext, projects },
       sessionList: projects.map((project, index) => ({
-        ...state.sessionList[0]!,
+        ...state.sessionList[0],
         sessionId: `sidebar-session-${index}`,
-        cwd: project.roots[0]!.path,
+        cwd: project.roots[0].path,
         title: `${project.name}的对话`
       }))
     })
@@ -755,7 +755,7 @@ export const ProjectSessionsMore = meta.story({
 export const ProjectsCollapsed = meta.story({
   name: "收起项目",
   parameters: { pageStateGroup: "09 聊天" },
-  play: async () => {
+  play: () => {
     useSessionsUiStore.setState({ projectOpen: new Map() })
   }
 })
@@ -763,7 +763,7 @@ export const ProjectsCollapsed = meta.story({
 export const ProjectsError = meta.story({
   name: "加载失败与重试",
   parameters: { pageStateGroup: "09 聊天" },
-  play: async () => {
+  play: () => {
     client.store.setState({ sessionList: [], sessionListLoaded: false, sessionListError: "聊天列表加载失败，请重试。" })
   }
 })
@@ -800,7 +800,7 @@ export const ActivityForeground = meta.story({
   name: "03 后台已收起",
   parameters: { pageStateGroup: "10 活动/01 入口与列表" },
   args: { sidebarView: "activity", chatCase: "conversation" },
-  beforeEach: async () => {
+  beforeEach: () => {
     showIdleActivities()
     sessionNavigationStore(sessionListClient).set({ activityCollapsedGroups: new Set(["background"]) })
   }
@@ -810,7 +810,7 @@ export const Activity = meta.story({
   name: "04 后台已展开",
   parameters: { pageStateGroup: "10 活动/01 入口与列表" },
   args: { sidebarView: "activity", chatCase: "conversation" },
-  beforeEach: async () => {
+  beforeEach: () => {
     showIdleActivities()
   }
 })
@@ -826,7 +826,7 @@ export const ActivityFloating = meta.story({
     }
   },
   args: { sidebarView: "activity", chatCase: "conversation", floatingChatCase: "running" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState({ sessionWindows: { running: "chat" } })
     showIdleActivities()
     useChatWindowSurface.setState({ sessionId: "running", visible: true })
@@ -845,17 +845,17 @@ export const ActivityFloatingMultiple = meta.story({
     }
   },
   args: { sidebarView: "activity", chatCase: "conversation", floatingChatCase: "running" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState((state) => ({
       sessionWindows: { ...state.sessionWindows, running: "chat", permission: "chat" },
-      sessions: { ...state.sessions, permission: { ...state.sessions.permission!, items: [] } },
+      sessions: { ...state.sessions, permission: { ...state.sessions.permission, items: [] } },
       sessionList: state.sessionList.map((row) =>
         row.sessionId === "permission" ? { ...row, title: "整理相关资料" } : row
       ),
       runStates: {
         ...state.runStates,
-        permission: { ...state.runStates.permission!, state: "running" },
-        conversation: { ...state.runStates.conversation!, state: "idle" }
+        permission: { ...state.runStates.permission, state: "running" },
+        conversation: { ...state.runStates.conversation, state: "idle" }
       }
     }))
     showIdleActivities()
@@ -875,13 +875,13 @@ export const ActivityFloatingHidden = meta.story({
     }
   },
   args: { sidebarView: "activity", chatCase: "conversation", floatingChatCase: "running" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState((state) => ({
       sessionWindows: { ...state.sessionWindows, running: "chat" },
       runStates: {
         ...state.runStates,
-        conversation: { ...state.runStates.conversation!, state: "idle" },
-        running: { ...state.runStates.running!, state: "idle" }
+        conversation: { ...state.runStates.conversation, state: "idle" },
+        running: { ...state.runStates.running, state: "idle" }
       }
     }))
     showIdleActivities()
@@ -901,17 +901,17 @@ export const ActivityFloatingMultipleHidden = meta.story({
     }
   },
   args: { sidebarView: "activity", chatCase: "conversation", floatingChatCase: "running" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState((state) => ({
       sessionWindows: { ...state.sessionWindows, running: "chat", permission: "chat" },
-      sessions: { ...state.sessions, permission: { ...state.sessions.permission!, items: [] } },
+      sessions: { ...state.sessions, permission: { ...state.sessions.permission, items: [] } },
       sessionList: state.sessionList.map((row) =>
         row.sessionId === "permission" ? { ...row, title: "整理相关资料" } : row
       ),
       runStates: {
         ...state.runStates,
-        permission: { ...state.runStates.permission!, state: "running" },
-        conversation: { ...state.runStates.conversation!, state: "idle" }
+        permission: { ...state.runStates.permission, state: "running" },
+        conversation: { ...state.runStates.conversation, state: "idle" }
       }
     }))
     showIdleActivities()
@@ -926,9 +926,9 @@ export const ActivityStatusIdle = meta.story({
     docs: { description: { story: "任务已完成并查看，当前会话空闲；也可能是其他空闲会话。" } }
   },
   args: { sidebarView: "activity", chatCase: "conversation" },
-  beforeEach: async () => {
+  beforeEach: () => {
     showIdleActivities()
-    client.store.setState((state) => ({ runStates: { conversation: state.runStates.conversation! } }))
+    client.store.setState((state) => ({ runStates: { conversation: state.runStates.conversation } }))
   }
 })
 
@@ -939,8 +939,8 @@ export const ActivityStatusRunning = meta.story({
     docs: { description: { story: "任务执行中，右侧展示正在处理的会话。" } }
   },
   args: { sidebarView: "activity", chatCase: "running" },
-  beforeEach: async () => {
-    client.store.setState((state) => ({ runStates: { running: state.runStates.running! } }))
+  beforeEach: () => {
+    client.store.setState((state) => ({ runStates: { running: state.runStates.running } }))
   }
 })
 
@@ -951,9 +951,9 @@ export const ActivityStatusAction = meta.story({
     docs: { description: { story: "当前会话等待用户确认，右侧展示需要处理的请求。" } }
   },
   args: { sidebarView: "activity", chatCase: "permission" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState((state) => ({
-      runStates: { permission: { ...state.runStates.permission!, state: "requires_action" } }
+      runStates: { permission: { ...state.runStates.permission, state: "requires_action" } }
     }))
   }
 })
@@ -965,12 +965,12 @@ export const ActivityStatusUnread = meta.story({
     docs: { description: { story: "后台会话已完成但尚未查看；打开并查看后，状态会转为空闲。右侧显示另一个当前会话。" } }
   },
   args: { sidebarView: "activity", chatCase: "conversation" },
-  beforeEach: async () => {
+  beforeEach: () => {
     showIdleActivities()
     client.store.setState((state) => ({
       runStates: {
-        conversation: state.runStates.conversation!,
-        running: { ...state.runStates.running!, state: "done" }
+        conversation: state.runStates.conversation,
+        running: { ...state.runStates.running, state: "done" }
       }
     }))
   }
@@ -980,7 +980,7 @@ export const ActivityHover = meta.story({
   name: "01 查看详情和停止",
   parameters: { pageStateGroup: "10 活动/04 活动操作" },
   args: { sidebarView: "activity", chatCase: "conversation" },
-  beforeEach: async () => {
+  beforeEach: () => {
     showIdleActivities()
   },
   play: async ({ canvasElement, userEvent }) => {
@@ -1209,7 +1209,7 @@ export const Hotkeys = meta.story({
   name: "快捷键入口 · 打开快捷键说明",
   parameters: { pageStateGroup: "16 帮助" },
   play: async (context) => {
-    await clickHeader("帮助")!(context)
+    await clickHeader("帮助")(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("menuitem", { name: /快捷键/ })
     )

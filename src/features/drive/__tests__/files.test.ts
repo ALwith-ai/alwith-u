@@ -90,9 +90,9 @@ test("switching profiles during local inspection rejects the old file", async ()
       files: []
     }
   }))
-  mocks.stat.mockImplementation(async () => {
+  mocks.stat.mockImplementation(() => {
     mocks.snapshot.mockReturnValue({ snapshot: { generation: 2, webBaseUrl: "https://other.example.test" } })
-    return { kind: "file", size: 123, version: "1" }
+    return Promise.resolve({ kind: "file", size: 123, version: "1" })
   })
   await expect(prepareWorkspaceFile("/drive/report.md")).rejects.toThrow("profile changed")
   expect(mocks.prepare).not.toHaveBeenCalled()

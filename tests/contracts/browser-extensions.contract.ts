@@ -21,24 +21,49 @@ const server = Bun.serve({
 const site = `http://127.0.0.1:${server.port}`
 const talks = conversations("extension-contract")
 const targets: string[] = []
+/** A tab the conversation opened. */
+interface Opened {
+  target: string
+}
+/** A tab as the extension is told of it. */
+interface ExtensionTab {
+  id: number
+  index: number
+  windowId: number
+  active: boolean
+  pinned: boolean
+  url: string
+  status: string
+}
+/** A window as the extension is told of it. */
+interface ExtensionWindow {
+  id: number
+  type: string
+  tabs: ExtensionTab[]
+}
+/** What a poll of a page or of the interface answers with. */
+type Answer = string | number | boolean | null | undefined
+/** An event the extension heard: its name, the tab or window it is about, and what came with it. */
+type Heard<Detail> = [string, { id?: number; tabId?: number } | number, Detail]
 
 describe("browser extensions", () => {
   const visible = "document.querySelector('[role=tabpanel]:not([inert])')"
   const button = `${visible}.querySelector('button[aria-label="ALwith browser contract"]')`
   let a: BrowserTools
   let b: BrowserTools
-  let one: any
+  let one: Opened
   let calls = 0
-  let window: any
+  let window: ExtensionWindow
   let count: number
-  let created: any
-  let behind: any
-  let other: any
+  let created: ExtensionTab
+  let behind: ExtensionTab
+  let other: Opened
   let tab: number
-  const page = async (expression: string) => (await a("browser_evaluate", { target: one.target, expression })).result
-  const settled = async (read: () => Promise<unknown>, message: string) => {
+  const page = async <T = unknown>(expression: string) =>
+    (await a<{ result: T }>("browser_evaluate", { target: one.target, expression })).result
+  const settled = async (read: () => Promise<Answer>, message: string) => {
     const deadline = Date.now() + 10000
-    let last: unknown
+    let last: Answer
     while (Date.now() < deadline) {
       last = await read()
       if (last) return String(last)
@@ -53,8 +78,11 @@ describe("browser extensions", () => {
       `(() => { const surface = [...document.querySelectorAll('embed')].find((embed) => embed.title === 'ALwith browser contract 弹出页'); return surface ? Math.round(surface.getBoundingClientRect().width) + 'x' + Math.round(surface.getBoundingClientRect().height) : '' })()`
     )
   // A page the extension opens for itself arrives as a tab of the user's, not as a window of the browser's.
-  const tabs = () => ui("JSON.stringify([...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent))")
-  const extension = async (call: string, ...args: unknown[]) => {
+  const tabs = async () =>
+    JSON.parse(
+      String(await ui("JSON.stringify([...document.querySelectorAll('[role=tab]')].map((tab) => tab.textContent))"))
+    ) as string[]
+  const extension = async <T = unknown>(call: string, ...args: unknown[]) => {
     const id = ++calls
     await page(
       `dispatchEvent(new CustomEvent("contract-call", { detail: ${JSON.stringify({ id, call, args })} })), true`
@@ -62,9 +90,9 @@ describe("browser extensions", () => {
     const reply = JSON.parse(
       await settled(async () => {
         const reply = String(await page("document.documentElement.dataset.contractReply ?? ''"))
-        return reply && JSON.parse(reply).id === id ? reply : ""
+        return reply && (JSON.parse(reply) as { id: number }).id === id ? reply : ""
       }, `The extension did not answer ${call}`)
-    )
+    ) as { error?: string; value: T }
     if (reply.error) throw new Error(`${call}: ${reply.error}`)
     return reply.value
   }
@@ -72,14 +100,13 @@ describe("browser extensions", () => {
   const selectedTab = () =>
     ui("[...document.querySelectorAll('[role=tab]')].findIndex((tab) => tab.getAttribute('aria-selected') === 'true')")
   const silenced = () => ui(`document.querySelectorAll('[role=tab] [aria-label="已静音"]').length`)
-  const heard = async (name: string, tab: number) =>
-    (await extension("events")).filter(
-      ([event, first]: [string, { id?: number; tabId?: number } | number]) =>
-        event === name && (typeof first === "number" ? first : (first.id ?? first.tabId)) === tab
+  const heard = async <Detail = unknown>(name: string, tab: number) =>
+    (await extension<Heard<Detail>[]>("events")).filter(
+      ([event, first]) => event === name && (typeof first === "number" ? first : (first.id ?? first.tabId)) === tab
     )
   // The strip's order and its pinned tabs are the extension's to read and to ask for; the strip decides.
   const place = async (id: number) => {
-    const tab = await extension("tabs.get", id)
+    const tab = await extension<ExtensionTab>("tabs.get", id)
     return [tab.index, tab.pinned]
   }
   // The user takes the button out of the toolbar and puts it back, from the browser menu.
@@ -102,7 +129,7 @@ describe("browser extensions", () => {
     await ipc("plugin:window|show", { label: "main" })
     await requireBrowserFixture()
     a = await talks.agent()
-    one = await a("browser_open", { url: `${site}/site` })
+    one = await a<Opened>("browser_open", { url: `${site}/site` })
     targets.push(one.target)
   })
 
@@ -161,15 +188,12 @@ describe("browser extensions", () => {
   })
 
   test("a page the extension opens for itself arrives as a tab of the user's", async () => {
-    const before = JSON.parse(String(await tabs())).length
+    const before = (await tabs()).length
     await page(
       `dispatchEvent(new CustomEvent("contract-open", { detail: "http://127.0.0.1:${server.port}/welcome" })), true`
     )
     await settled(() => page("document.documentElement.dataset.contractOpened"), "The extension could not open a page")
-    await settled(
-      async () => JSON.parse(String(await tabs())).length === before + 1,
-      "The extension's page did not become a tab"
-    )
+    await settled(async () => (await tabs()).length === before + 1, "The extension's page did not become a tab")
     assert.equal(
       await settled(
         () => ui("document.querySelector('[role=tabpanel]:not([inert]) input[aria-label=\"网页地址\"]')?.value"),
@@ -181,54 +205,51 @@ describe("browser extensions", () => {
 
   test("the application's window and its tabs are what windows and tabs queries answer with", async () => {
     const address = `${site}/site`
-    window = await extension("windows.getCurrent", { populate: true })
+    window = await extension<ExtensionWindow>("windows.getCurrent", { populate: true })
     assert.equal(window.type, "normal")
-    assert.equal((await extension("windows.getLastFocused")).id, window.id)
+    assert.equal((await extension<ExtensionWindow>("windows.getLastFocused")).id, window.id)
     assert.deepEqual(
-      (await extension("windows.getAll")).map((entry: { id: number }) => entry.id),
+      (await extension<ExtensionWindow[]>("windows.getAll")).map((entry) => entry.id),
       [window.id]
     )
-    const own = window.tabs.find((tab: { url: string }) => tab.url === address)
+    const own = window.tabs.find((tab) => tab.url === address)!
     assert.equal(own.windowId, window.id)
     assert.deepEqual(
-      (await extension("tabs.query", { windowId: window.id, url: address })).map((tab: { id: number }) => tab.id),
+      (await extension<ExtensionTab[]>("tabs.query", { windowId: window.id, url: address })).map((tab) => tab.id),
       [own.id]
     )
-    assert.equal((await extension("tabs.get", own.id)).windowId, window.id)
+    assert.equal((await extension<ExtensionTab>("tabs.get", own.id)).windowId, window.id)
   })
 
   test("tabs.create opens a tab of the user's in front, known by the identity it answered with", async () => {
-    count = JSON.parse(String(await tabs())).length
-    created = await extension("tabs.create", { url: `${site}/created` })
-    await settled(
-      async () => JSON.parse(String(await tabs())).length === count + 1,
-      "tabs.create did not open a tab of the user's"
-    )
+    count = (await tabs()).length
+    created = await extension<ExtensionTab>("tabs.create", { url: `${site}/created` })
+    await settled(async () => (await tabs()).length === count + 1, "tabs.create did not open a tab of the user's")
     assert.equal(created.windowId, window.id)
     assert.equal(created.active, true)
     await settled(async () => (await selectedTab()) === count, "A created tab did not come to the front")
     await settled(
-      async () => (await extension("tabs.get", created.id)).url === `${site}/created`,
+      async () => (await extension<ExtensionTab>("tabs.get", created.id)).url === `${site}/created`,
       "The tab tabs.create answered with is not the tab that opened"
     )
   })
 
   test("a tab asked for behind the others loads there", async () => {
-    behind = await extension("tabs.create", {
+    behind = await extension<ExtensionTab>("tabs.create", {
       url: `${site}/behind`,
       active: false,
       windowId: window.id
     })
     assert.equal(behind.active, false)
     await settled(
-      async () => (await extension("tabs.get", behind.id)).status === "complete",
+      async () => (await extension<ExtensionTab>("tabs.get", behind.id)).status === "complete",
       "A tab created behind the others did not load"
     )
     assert.equal(await selectedTab(), count, "A tab created behind the others took the front")
   })
 
   test("tabs.update brings a tab forward and mutes it", async () => {
-    assert.equal((await extension("tabs.update", behind.id, { active: true })).active, true)
+    assert.equal((await extension<ExtensionTab>("tabs.update", behind.id, { active: true })).active, true)
     await settled(async () => (await selectedTab()) === count + 1, "tabs.update did not bring a tab forward")
     await extension("tabs.update", behind.id, { muted: true })
     await settled(async () => (await silenced()) === 1, "A tab an extension muted does not say so")
@@ -240,10 +261,10 @@ describe("browser extensions", () => {
       "A tab does not say where it is in the strip"
     )
     assert.deepEqual(
-      (await extension("tabs.query", { index: count + 1 })).map((tab: { id: number }) => tab.id),
+      (await extension<ExtensionTab[]>("tabs.query", { index: count + 1 })).map((tab) => tab.id),
       [behind.id]
     )
-    assert.equal((await extension("tabs.move", behind.id, { index: count })).index, count)
+    assert.equal((await extension<ExtensionTab>("tabs.move", behind.id, { index: count })).index, count)
     await settled(
       async () =>
         (await place(behind.id))[0] === count &&
@@ -253,9 +274,8 @@ describe("browser extensions", () => {
     )
     await settled(
       async () =>
-        (await heard("onMoved", behind.id)).some(
-          ([, , moved]: [string, number, { fromIndex: number; toIndex: number }]) =>
-            moved.fromIndex === count + 1 && moved.toIndex === count
+        (await heard<{ fromIndex: number; toIndex: number }>("onMoved", behind.id)).some(
+          ([, , moved]) => moved.fromIndex === count + 1 && moved.toIndex === count
         ),
       "No tabs.onMoved"
     )
@@ -263,15 +283,15 @@ describe("browser extensions", () => {
   })
 
   test("tabs.update pins a tab and lets it go", async () => {
-    assert.equal((await extension("tabs.update", behind.id, { pinned: true })).pinned, true)
+    assert.equal((await extension<ExtensionTab>("tabs.update", behind.id, { pinned: true })).pinned, true)
     await settled(
       async () =>
         (await place(behind.id))[1] === true &&
-        (await ui(`document.querySelectorAll('[role=tab] .sr-only').length`)) >= 1,
+        (await ui<number>(`document.querySelectorAll('[role=tab] .sr-only').length`)) >= 1,
       "tabs.update did not pin the tab in the strip"
     )
     assert.deepEqual(
-      (await extension("tabs.query", { pinned: true })).map((tab: { id: number }) => tab.id),
+      (await extension<ExtensionTab[]>("tabs.query", { pinned: true })).map((tab) => tab.id),
       [behind.id]
     )
     await extension("tabs.update", behind.id, { pinned: false })
@@ -279,9 +299,9 @@ describe("browser extensions", () => {
   })
 
   test("tabs.duplicate opens the page again in a tab of its own", async () => {
-    const copy = await extension("tabs.duplicate", created.id)
+    const copy = await extension<ExtensionTab>("tabs.duplicate", created.id)
     await settled(
-      async () => (await extension("tabs.get", copy.id)).url === `${site}/created`,
+      async () => (await extension<ExtensionTab>("tabs.get", copy.id)).url === `${site}/created`,
       "tabs.duplicate did not open the page again"
     )
     assert.notEqual(copy.id, created.id)
@@ -289,54 +309,44 @@ describe("browser extensions", () => {
   })
 
   test("windows.update is answered with the application's window as it is", async () => {
-    assert.equal((await extension("windows.update", window.id, { focused: true })).id, window.id)
+    assert.equal((await extension<ExtensionWindow>("windows.update", window.id, { focused: true })).id, window.id)
   })
 
   test("of the tabs an extension highlights, the first comes forward", async () => {
-    const front = (await extension("tabs.get", created.id)).index
-    assert.equal((await extension("tabs.highlight", { tabs: [front, front + 1] })).id, window.id)
+    const front = (await extension<ExtensionTab>("tabs.get", created.id)).index
+    assert.equal((await extension<ExtensionWindow>("tabs.highlight", { tabs: [front, front + 1] })).id, window.id)
     await settled(async () => (await selectedTab()) === front, "tabs.highlight did not bring the tab forward")
   })
 
   test("tabs.remove closes the user's tabs", async () => {
     await extension("tabs.remove", [behind.id, created.id])
-    await settled(
-      async () => JSON.parse(String(await tabs())).length === count,
-      "tabs.remove did not close the user's tabs"
-    )
+    await settled(async () => (await tabs()).length === count, "tabs.remove did not close the user's tabs")
   })
 
   test("the options page opens as a tab", async () => {
     await extension("runtime.openOptionsPage")
-    await settled(
-      async () => JSON.parse(String(await tabs())).includes("Contract options"),
-      "The options page did not open as a tab"
-    )
+    await settled(async () => (await tabs()).includes("Contract options"), "The options page did not open as a tab")
   })
 
   test("the extension hears a tab open, finish loading and take a title", async () => {
     b = await talks.agent()
-    other = await b("browser_open", { url: `${site}/other-tab` })
+    other = await b<Opened>("browser_open", { url: `${site}/other-tab` })
     targets.push(other.target)
     const opened = await settled(
-      async () => (await extension("tabs.query", { url: `${site}/other-tab` }))[0]?.id,
+      async () => (await extension<ExtensionTab[]>("tabs.query", { url: `${site}/other-tab` }))[0]?.id,
       "The extension does not see the new tab"
     )
     tab = Number(opened)
     await settled(async () => (await heard("onCreated", tab)).length === 1, "No tabs.onCreated")
     await settled(
       async () =>
-        (await heard("onUpdated", tab)).some(
-          ([, , changed]: [string, number, { status?: string }]) => changed.status === "complete"
-        ),
+        (await heard<{ status?: string }>("onUpdated", tab)).some(([, , changed]) => changed.status === "complete"),
       "No tabs.onUpdated for the finished load"
     )
     await b("browser_evaluate", { target: other.target, expression: "document.title = 'Renamed'" })
     await settled(
       async () =>
-        (await heard("onUpdated", tab)).some(
-          ([, , changed]: [string, number, { title?: string }]) => changed.title === "Renamed"
-        ),
+        (await heard<{ title?: string }>("onUpdated", tab)).some(([, , changed]) => changed.title === "Renamed"),
       "No tabs.onUpdated for the new title"
     )
   })
@@ -383,8 +393,8 @@ describe("browser extensions", () => {
     await ui(`${entry}.click(), true`)
     await settled(
       async () =>
-        (await extension("events")).some(
-          ([event, info]: [string, { menuItemId?: string }]) => event === "onClicked" && info.menuItemId === "contract"
+        (await extension<[string, { menuItemId?: string }][]>("events")).some(
+          ([event, info]) => event === "onClicked" && info.menuItemId === "contract"
         ),
       "The extension did not hear its context-menu entry chosen"
     )

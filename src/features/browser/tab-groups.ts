@@ -31,7 +31,7 @@ export function addSessionTab<T extends Grouped>(
     id,
     sessionId,
     title: `AI ${index + 1}`,
-    color: groupColors[index % groupColors.length]!
+    color: groupColors[index % groupColors.length]
   }
   return {
     tabs: joinGroup([...tabs, tab], tab.id, id),

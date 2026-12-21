@@ -25,7 +25,9 @@ test("enterprise errors preserve nested rejection causes and correlation without
 })
 test("operation failures are traced and rethrown intact", async () => {
   const reason = { kind: "native_load", message: "Library unavailable" }
-  await expect(traceEnterprise("begin-browser", () => Promise.reject(reason))).rejects.toBe(reason)
+  await expect(traceEnterprise("begin-browser", vi.fn<() => Promise<never>>().mockRejectedValue(reason))).rejects.toBe(
+    reason
+  )
   expect(info).toHaveBeenCalledWith(expect.stringContaining("stage=begin-browser started"))
   expect(error).toHaveBeenCalledWith(
     expect.stringMatching(/enterprise\/begin-browser operation=.*elapsed_ms=.*native_load/)
@@ -53,5 +55,10 @@ test("oversized and non-JSON HTTP errors preserve the status without logging raw
   expect(error).toHaveBeenLastCalledWith(expect.stringContaining("diagnostic limit"))
   await logEnterpriseResponse("status", new Response("private-content", { status: 503 }))
   expect(error).toHaveBeenLastCalledWith(expect.stringContaining("Non-JSON"))
-  expect(String(vi.mocked(error).mock.calls)).not.toContain("private-content")
+  expect(
+    vi
+      .mocked(error)
+      .mock.calls.map(([message]) => message)
+      .join()
+  ).not.toContain("private-content")
 })

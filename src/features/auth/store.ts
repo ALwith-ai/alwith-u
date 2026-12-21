@@ -49,7 +49,7 @@ const transport = createAuthTransport({
   baseUrl: API_BASE_URL,
   fetch: async (input, init) => {
     const started = performance.now()
-    const path = new URL(String(input)).pathname
+    const path = new URL(input instanceof Request ? input.url : input).pathname
     try {
       const response = await fetch(input, init)
       if (!response.ok) await logEnterpriseResponse(`${init?.method ?? "GET"} ${path}`, response)

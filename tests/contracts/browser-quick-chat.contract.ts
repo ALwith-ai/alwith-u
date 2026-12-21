@@ -5,6 +5,16 @@ import { afterAll, beforeAll, describe, test } from "vitest"
 
 import { conversations, ipc, requireBrowserFixture, rpc, ui, waitFor } from "./lib/app"
 
+/** The edges and size of an element, as `getBoundingClientRect` gives them. */
+interface Box {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  width: number
+  height: number
+}
+
 describe("browser quick chat", () => {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -84,7 +94,7 @@ describe("browser quick chat", () => {
     assert.ok(!(await ui('document.querySelector("[data-browser-quick-chat]").textContent.includes("Live page")')))
   })
   test("the floating conversation can discover foreign and private pages through tools", async () => {
-    const result = await ipc("web_automation_execute", {
+    const result = await ipc<{ targets: { id: string }[] }>("web_automation_execute", {
       sessionId,
       name: "browser_list",
       args: {}
@@ -107,7 +117,7 @@ describe("browser quick chat", () => {
     const rect = async (selector = "[data-browser-chat-session]") =>
       JSON.parse(
         String(await ui(`JSON.stringify(document.querySelector('${selector}').getBoundingClientRect().toJSON())`))
-      )
+      ) as Box
     const initial = await rect()
     const root = await rect("[data-browser-quick-chat]")
     const left = side === "left" ? root.left + 16 : root.right - initial.width - 16
@@ -124,7 +134,7 @@ describe("browser quick chat", () => {
       return Math.abs(current.left - left) < 1 && Math.abs(current.top - top) < 1
     }, "Native drag did not settle at its corner")
     assert.equal(await ui(`document.querySelector('[data-quick-chat-resize="corner"]') === null`), true)
-    for (const axis of ["width", "height"]) {
+    for (const axis of ["width", "height"] as const) {
       const before = await rect()
       const handle = await rect(`[data-quick-chat-resize="${axis}"]`)
       const x = Math.round(handle.left + handle.width / 2),
@@ -165,15 +175,15 @@ describe("browser quick chat", () => {
   test("keyboard resizing changes the real CEF layout while preserving the docked edge", async () => {
     const rect = () =>
       ui('JSON.stringify(document.querySelector("[data-browser-chat-session]").getBoundingClientRect().toJSON())')
-    const before = JSON.parse(String(await rect()))
+    const before = JSON.parse(String(await rect())) as Box
     await ui(
       `document.querySelector('[data-browser-quick-chat] [aria-label="调整聊天宽度"]').dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }))`
     )
     await waitFor(
-      async () => JSON.parse(String(await rect())).width > before.width,
+      async () => (JSON.parse(String(await rect())) as Box).width > before.width,
       "Keyboard resize did not change width"
     )
-    const after = JSON.parse(String(await rect()))
+    const after = JSON.parse(String(await rect())) as Box
     assert.ok(Math.abs(after.right - before.right) < 1)
     await ui(
       `document.querySelector('[data-browser-quick-chat] header > div').dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`
@@ -197,7 +207,7 @@ describe("browser quick chat", () => {
       const id = await ui("document.querySelector('[data-browser-chat-session]')?.dataset.browserChatSession")
       return id && id !== sessionId
     }, "New chat did not replace its predecessor")
-    const old = await ipc("web_automation_execute", {
+    const old = await ipc<{ targets: { id: string; available: boolean }[] }>("web_automation_execute", {
       sessionId,
       name: "browser_list",
       args: {}

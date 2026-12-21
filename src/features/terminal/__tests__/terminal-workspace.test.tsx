@@ -241,10 +241,11 @@ test("headless startup keeps the selected view while allowing manual selection",
   }
   let entries = [view]
   let nativeActive = view
-  mocks.list.mockImplementation(async () => entries)
-  mocks.snapshot.mockImplementation(async () => nativeActive)
-  mocks.activate.mockImplementation(async (_session: string, id: string) => {
+  mocks.list.mockImplementation(() => Promise.resolve(entries))
+  mocks.snapshot.mockImplementation(() => Promise.resolve(nativeActive))
+  mocks.activate.mockImplementation((_session: string, id: string) => {
     nativeActive = entries.find((entry) => entry.terminalId === id)!
+    return Promise.resolve()
   })
   vi.useFakeTimers()
   const { unmount } = render(<TerminalWorkspacePane sessionId="chat-background" cwd="/work" onClose={vi.fn()} />)
@@ -265,10 +266,10 @@ test("headless startup keeps the selected view while allowing manual selection",
     })
     expect(screen.getByTestId("terminal-view")).toHaveTextContent("headless")
     const created = { ...view, terminalId: "created", title: "new shell" }
-    mocks.register.mockImplementation(async () => {
+    mocks.register.mockImplementation(() => {
       entries = [...entries, created]
       nativeActive = created
-      return created
+      return Promise.resolve(created)
     })
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "terminal.new" }))

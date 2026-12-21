@@ -12,7 +12,7 @@ test("modal portals blur the page without filtering their popups or backdrops", 
     ["sheet", false, "blur(4px)"],
     ["dialog", true, "blur(8px)"]
   ] as const) {
-    const result = await ui(`(() => {
+    const result = await ui<string>(`(() => {
       const root = document.querySelector("#root");
       const portal = document.createElement("div");
       const overlay = document.createElement("div");

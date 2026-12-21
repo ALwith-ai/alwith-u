@@ -5,6 +5,22 @@ import { afterAll, afterEach, beforeAll, describe, test } from "vitest"
 
 import { type BrowserTools, conversations, ipc, reportFailure, requireBrowserFixture, ui, waitFor } from "./lib/app"
 
+/** What the browser tools answer, as far as this contract reads it. */
+interface Opened {
+  target: string
+}
+interface Listed {
+  id: string
+  available: boolean
+  ownerSessionId?: string
+}
+interface Listing {
+  targets: Listed[]
+}
+interface Evaluated {
+  result: unknown
+}
+
 describe("browser popups", () => {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -20,19 +36,19 @@ describe("browser popups", () => {
   const targets: string[] = []
   let a: BrowserTools
   let b: BrowserTools
-  let one: any
+  let one: Opened
   let baseline: number
-  let popup: any
-  let blank: any
-  let nested: any
-  let kept: any
+  let popup: Listed
+  let blank: Listed
+  let nested: Listed
+  let kept: Listed
   let late: string
   async function evaluate(target: string, expression: string) {
     let timeout: ReturnType<typeof setTimeout> | undefined
     try {
       return (
         await Promise.race([
-          a("browser_evaluate", { target, expression }),
+          a<Evaluated>("browser_evaluate", { target, expression }),
           new Promise<never>((_, reject) => {
             timeout = setTimeout(() => reject(new Error(`Evaluation timed out: ${expression}`)), 15000)
           })
@@ -42,20 +58,20 @@ describe("browser popups", () => {
       clearTimeout(timeout)
     }
   }
-  const count = async () => (await a("browser_list")).targets.length
+  const count = async () => (await a<Listing>("browser_list")).targets.length
   const route = (target: string, path: string) => a("browser_wait", { target, selector: `body[data-route="${path}"]` })
   const strip = async () =>
     String(await ui("[...document.querySelectorAll('[role=tab]')].map(t=>t.textContent).join('|')"))
   const survivors = (): Promise<string[]> =>
-    a("browser_list").then((list: any) =>
-      list.targets.map((value: any) => value.id).filter((id: string) => id.startsWith("browser-popup-"))
+    a<Listing>("browser_list").then((list) =>
+      list.targets.map((value) => value.id).filter((id) => id.startsWith("browser-popup-"))
     )
 
   beforeAll(async () => {
     await ipc("show_main_window")
     await requireBrowserFixture()
     ;[a, b] = await Promise.all([talks.agent(), talks.agent()])
-    one = await a("browser_open", { url: `${origin}/opener` })
+    one = await a<Opened>("browser_open", { url: `${origin}/opener` })
     targets.push(one.target)
     baseline = await count()
   })
@@ -75,8 +91,9 @@ describe("browser popups", () => {
   test("window.open gives the page its window and the user a tab", async () => {
     assert.equal(await evaluate(one.target, `!!(window.child = window.open('${origin}/child','login'))`), true)
     await waitFor(async () => (await count()) === baseline + 1, "Popup was not registered")
-    popup = (await a("browser_list")).targets.find((value: any) => value.id.startsWith("browser-popup-"))
-    assert.ok(popup)
+    const opened = (await a<Listing>("browser_list")).targets.find((value) => value.id.startsWith("browser-popup-"))
+    assert.ok(opened)
+    popup = opened
     targets.push(popup.id)
     await route(popup.id, "/child")
     await waitFor(async () => (await strip()).includes("Tab child"), "Popup title missing from tabs")
@@ -90,9 +107,9 @@ describe("browser popups", () => {
 
   test("the popup belongs to the conversation that opened it", async () => {
     // Another conversation sees whose the popup is, and that it is not for it to use.
-    const listed = (await b("browser_list")).targets.find((value: any) => value.id === popup.id)
+    const listed = (await b<Listing>("browser_list")).targets.find((value) => value.id === popup.id)
     assert.equal(listed?.available, false, JSON.stringify(listed))
-    assert.ok(listed.ownerSessionId)
+    assert.ok(listed?.ownerSessionId)
     await assert.rejects(b("browser_read_page", { target: popup.id }), /403/)
   })
 
@@ -119,7 +136,7 @@ describe("browser popups", () => {
   test("window.close closes the tab and the opener sees it closed", async () => {
     await evaluate(popup.id, "setTimeout(() => window.close(), 100); true")
     await waitFor(
-      async () => !(await a("browser_list")).targets.some((value: any) => value.id === popup.id),
+      async () => !(await a<Listing>("browser_list")).targets.some((value) => value.id === popup.id),
       "window.close did not remove tab"
     )
     assert.equal(await evaluate(one.target, "window.child.closed"), true)
@@ -133,7 +150,7 @@ describe("browser popups", () => {
     await a("browser_focus", { target: one.target })
     await a("browser_click", { target: one.target, selector: "#blank" })
     await waitFor(async () => (await count()) === baseline + 1, "target=_blank missing")
-    blank = (await a("browser_list")).targets.find((value: any) => value.id.startsWith("browser-popup-"))
+    blank = (await a<Listing>("browser_list")).targets.find((value) => value.id.startsWith("browser-popup-"))!
     targets.push(blank.id)
     await route(blank.id, "/blank")
     assert.equal(await evaluate(blank.id, "window.opener === null"), true)
@@ -142,9 +159,9 @@ describe("browser popups", () => {
   test("a popup opens a popup of its own", async () => {
     await evaluate(blank.id, "window.open('/nested','nested') !== null")
     await waitFor(async () => (await count()) === baseline + 2, "Nested popup missing")
-    nested = (await a("browser_list")).targets.find(
-      (value: any) => value.id.startsWith("browser-popup-") && value.id !== blank.id
-    )
+    nested = (await a<Listing>("browser_list")).targets.find(
+      (value) => value.id.startsWith("browser-popup-") && value.id !== blank.id
+    )!
     targets.push(nested.id)
     await route(nested.id, "/nested")
     await evaluate(nested.id, "window.savedOpener = window.opener; true")
@@ -153,9 +170,9 @@ describe("browser popups", () => {
   test("a tab keeps its opener, to observe the opener's closure from the page", async () => {
     await evaluate(one.target, "window.kept = window.open('/kept','kept'); true")
     await waitFor(async () => (await count()) === baseline + 3, "Kept popup missing")
-    kept = (await a("browser_list")).targets.find(
-      (value: any) => value.id.startsWith("browser-popup-") && ![blank.id, nested.id].includes(value.id)
-    )
+    kept = (await a<Listing>("browser_list")).targets.find(
+      (value) => value.id.startsWith("browser-popup-") && ![blank.id, nested.id].includes(value.id)
+    )!
     targets.push(kept.id)
     await route(kept.id, "/kept")
     await evaluate(kept.id, "window.savedOpener = window.opener; true")
@@ -164,7 +181,7 @@ describe("browser popups", () => {
   test("closing the opener leaves every tab it opened", async () => {
     await a("browser_close", { target: one.target })
     await waitFor(
-      async () => !(await a("browser_list")).targets.some((value: any) => value.id === one.target),
+      async () => !(await a<Listing>("browser_list")).targets.some((value) => value.id === one.target),
       "Opener did not close"
     )
     await waitFor(async () => (await evaluate(kept.id, "window.savedOpener.closed")) === true, "Opener still open")
@@ -184,7 +201,7 @@ describe("browser popups", () => {
     assert.equal(await evaluate(kept.id, "document.querySelector('#result').textContent"), "Saved")
     await a("browser_navigate", { target: kept.id, url: `${origin}/moved` })
     await route(kept.id, "/moved")
-    assert.equal((await b("browser_list")).targets.find((value: any) => value.id === kept.id)?.available, false)
+    assert.equal((await b<Listing>("browser_list")).targets.find((value) => value.id === kept.id)?.available, false)
     await assert.rejects(b("browser_read_page", { target: kept.id }), /403/)
   })
 

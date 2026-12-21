@@ -12,7 +12,8 @@ test("only the extension host document's navigation releases its instances", asy
 
   const id = `extension-navigation-${crypto.randomUUID()}`
   const directory = fileURLToPath(new URL(`../../src-tauri/resources/extensions/${id}`, import.meta.url))
-  const request = (request: Record<string, unknown>) => ipc("plugin:alwith-extension|dispatch", { request })
+  const request = <T = unknown>(request: Record<string, unknown>) =>
+    ipc<T>("plugin:alwith-extension|dispatch", { request })
   let loads = 0
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -57,19 +58,20 @@ test("only the extension host document's navigation releases its instances", asy
     })
     installed = true
     await request({ type: "enable", id })
-    token = (await request({ type: "register", id })).activation.token
+    token = (await request<{ activation: { token: string } }>({ type: "register", id })).activation.token
 
     const read = () => request({ type: "readData", token })
-    const sequence = async () => (await request({ type: "snapshot" })).snapshot.sequence
+    const sequence = async () =>
+      (await request<{ snapshot: { sequence: number } }>({ type: "snapshot" })).snapshot.sequence
     const initialSequence = await sequence()
     const mainDocument = await ui("performance.timeOrigin")
     assert.deepEqual(await read(), { type: "data", data: null })
 
-    const openGuest = await ipc("cef_open_guest", { url: server.url.href })
+    const openGuest = await ipc<{ label: string }>("cef_open_guest", { url: server.url.href })
     guest = openGuest.label
     const waitForGuest = (load: number) =>
       waitFor(async () => {
-        const metadata = await ipc("cef_guest_metadata", { label: guest })
+        const metadata = await ipc<{ title: string; loading?: boolean }>("cef_guest_metadata", { label: guest })
         return metadata.title === `Extension navigation ${load}` && metadata.loading === false
       }, `Guest load ${load} did not finish`)
 
@@ -93,7 +95,7 @@ test("only the extension host document's navigation releases its instances", asy
     await waitFor(async () => (await sequence()) > initialSequence, "Main document's instances were not cleared")
     await assert.rejects(read, /staleToken/)
 
-    token = (await request({ type: "register", id })).activation.token
+    token = (await request<{ activation: { token: string } }>({ type: "register", id })).activation.token
     assert.deepEqual(await read(), { type: "data", data: null })
   } finally {
     try {

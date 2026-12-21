@@ -49,9 +49,10 @@ const controller = createWindowController<string>({
     await window.show()
     await window.setFocus()
   },
-  deliver: async (id) => {
+  deliver: (id) => {
     localStorage.setItem(guideLocationKey, JSON.stringify({ id, request: crypto.randomUUID() }))
     window.dispatchEvent(new StorageEvent("storage", { key: guideLocationKey }))
+    return Promise.resolve()
   }
 })
 

@@ -15,7 +15,7 @@ export function ChatLinksFixture({ directory, outside, web }: { directory: strin
   const floating = getCurrentWebviewWindow().label === "chat"
   useEffect(() => {
     if (floating) return
-    const stop = serveChatSurface(async () => null, resolveDriveFileLink)
+    const stop = serveChatSurface(() => Promise.resolve(null), resolveDriveFileLink)
     return () => {
       void stop.then((dispose) => dispose())
     }

@@ -54,7 +54,7 @@ describe("documents the browser shows itself", () => {
     await requireBrowserFixture()
     directory = await mkdtemp(join(tmpdir(), "alwith-documents-"))
     run = await talks.agent()
-    target = (await run("browser_open", { url: `${origin}/` })).target
+    target = (await run<{ target: string }>("browser_open", { url: `${origin}/` })).target
   })
   afterEach(reportFailure)
   afterAll(async () => {
@@ -68,25 +68,28 @@ describe("documents the browser shows itself", () => {
   })
   const save = async (args: Record<string, unknown>, name: string) => {
     const path = join(directory, name)
-    const result = await run("browser_download", { ...args, path })
+    const result = await run<{ sourcePath: string }>("browser_download", { ...args, path })
     saved.push(result.sourcePath)
     assert.equal(await Bun.file(path).text(), pdf)
     return result
   }
 
   test("a link to a PDF saves the PDF, without opening it or leaving the page", async () => {
-    const before = (await run("browser_list")).targets.length
+    const before = (await run<{ targets: unknown[] }>("browser_list")).targets.length
     await save({ target, selector: "#report" }, "by-link.pdf")
-    assert.equal((await run("browser_evaluate", { target, expression: "location.pathname" })).result, "/")
-    assert.equal((await run("browser_list")).targets.length, before)
+    assert.equal(
+      (await run<{ result: unknown }>("browser_evaluate", { target, expression: "location.pathname" })).result,
+      "/"
+    )
+    assert.equal((await run<{ targets: unknown[] }>("browser_list")).targets.length, before)
   })
 
   test("a tab that shows a PDF says so, and how to read it", async () => {
-    shown = (await run("browser_open", { url: `${origin}/report.pdf` })).target
-    const snapshot = await run("browser_snapshot", { target: shown })
+    shown = (await run<{ target: string }>("browser_open", { url: `${origin}/report.pdf` })).target
+    const snapshot = await run<{ text: string; instruction: string }>("browser_snapshot", { target: shown })
     assert.equal(snapshot.text, "")
     assert.match(snapshot.instruction, /shows a PDF.*browser_download, without a selector/)
-    assert.match((await run("browser_read_page", { target: shown })).note, /shows a PDF/)
+    assert.match((await run<{ note: string }>("browser_read_page", { target: shown })).note, /shows a PDF/)
   })
 
   test("the document a tab shows is saved by naming no control", async () => {

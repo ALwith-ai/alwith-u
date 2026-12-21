@@ -49,7 +49,7 @@ test("subscription failures are surfaced to the pane", async () => {
 
 test("the panel's native view receives readable errors from rejected device commands", async () => {
   const failure = { code: "failed", message: "Simulator display connection timed out" }
-  mockIPC(() => Promise.reject(failure))
+  mockIPC(vi.fn<() => Promise<never>>().mockRejectedValue(failure))
   const native = devicePresentation(deviceBridge("a")).bridge.nativeView!
   const rejected = native.supported("ios")
   await expect(rejected).rejects.toMatchObject({ message: failure.message, cause: failure })

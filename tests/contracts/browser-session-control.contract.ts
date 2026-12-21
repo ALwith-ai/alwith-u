@@ -44,8 +44,8 @@ test("an open without a preview listener times out and the next open reveals the
       () => ui("!!document.querySelector('[data-chat-links-fixture] a')").catch(() => false),
       "Main layout mounted"
     )
-    const { target } = await call("browser_open", { url: site.url.href })
-    assert.match((await call("browser_read_page", { target })).text, /Preview opened/)
+    const { target } = await call<{ target: string }>("browser_open", { url: site.url.href })
+    assert.match((await call<{ text: string }>("browser_read_page", { target })).text, /Preview opened/)
   } finally {
     try {
       await sessions.close()
@@ -200,7 +200,7 @@ test("application calls share control, preserve groups, and drain canceled actio
     const waiting = call(a, "browser_click", {
       target: first.target,
       selector: "#late-button"
-    }).catch((error) => error)
+    }).catch((error: unknown) => error)
     await waitFor(async () => {
       try {
         await call(a, "browser_evaluate", {

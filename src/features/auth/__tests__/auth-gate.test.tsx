@@ -35,8 +35,9 @@ test("verification cooldown starts at 60 seconds for initial sends and resends",
     </StrictMode>
   )
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "user@example.test" } })
-  await act(async () => {
+  await act(() => {
     fireEvent.click(screen.getByRole("button", { name: "Send code" }))
+    return Promise.resolve()
   })
   expect(authClient.sendVerificationCode).toHaveBeenCalledWith("user@example.test", "LOGIN")
   expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled()
@@ -50,8 +51,9 @@ test("verification cooldown starts at 60 seconds for initial sends and resends",
     await vi.advanceTimersByTimeAsync(1000)
   })
   expect(screen.getByRole("button", { name: "Send code" })).toBeEnabled()
-  await act(async () => {
+  await act(() => {
     fireEvent.click(screen.getByRole("button", { name: "Send code" }))
+    return Promise.resolve()
   })
   expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled()
 })

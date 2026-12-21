@@ -47,7 +47,7 @@ export const InstallRetry = meta.story({
   ...InstallError.input,
   name: "安装失败 → 重试成功",
   play: async (context) => {
-    await InstallError.play!(context)
+    await InstallError.play(context)
     await context.userEvent.click(within(context.canvasElement).getByRole("button", { name: /^安装/ }))
     await waitFor(() =>
       expect(pluginsStore.getState().installed.some((item) => item.plugin.name === "documents")).toBe(true)
@@ -108,7 +108,7 @@ export const UninstallRetry = meta.story({
   ...UninstallError.input,
   name: "卸载失败 → 重试成功",
   play: async (context) => {
-    await UninstallError.play!(context)
+    await UninstallError.play(context)
     await context.userEvent.click(
       await within(context.canvasElement.ownerDocument.body).findByRole("button", { name: /卸载/ })
     )
@@ -137,7 +137,7 @@ export const UpgradeRetry = meta.story({
   ...UpgradeError.input,
   name: "升级失败 → 重试成功",
   play: async (context) => {
-    await UpgradeError.play!(context)
+    await UpgradeError.play(context)
     await context.userEvent.click(within(context.canvasElement).getByRole("button", { name: "升级" }))
     await waitFor(() => expect(pluginsStore.getState().upgrading).toBe(false))
   }

@@ -180,12 +180,12 @@ export function resetPlugins(
         }))
   if (mode === "scroll")
     plugins = Array.from({ length: 105 }, (_, index) => ({
-      ...plugins[index % plugins.length]!,
+      ...plugins[index % plugins.length],
       id: `demo-${index}`,
       name: `demo-${index}`,
       remotePluginId: `demo-${index}`,
       installed: false,
-      interface: { ...plugins[index % plugins.length]!.interface!, displayName: `Plugin ${index + 1}` }
+      interface: { ...plugins[index % plugins.length].interface!, displayName: `Plugin ${index + 1}` }
     }))
   const page = (query: string, cursor?: string | null, limit = 50) => {
     const matches = plugins.filter(
@@ -203,13 +203,14 @@ export function resetPlugins(
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null
     }
   }
-  pluginMarketplace.identity = async () => "storybook-account"
+  pluginMarketplace.identity = () => Promise.resolve("storybook-account")
   pluginMarketplace.catalogPlugins = async (params = {}) => {
     if (mode === "loading") return new Promise(() => {})
     if (mode === "error") throw new Error("Remote catalog unavailable")
     return page("", params.cursor, params.limit ?? 50)
   }
-  pluginMarketplace.searchPlugins = async (params) => page(params.searchTerm, params.cursor, params.limit ?? 50)
+  pluginMarketplace.searchPlugins = (params) =>
+    Promise.resolve(page(params.searchTerm, params.cursor, params.limit ?? 50))
   pluginMarketplace.browsePlugins = async () => {
     const result = await pluginMarketplace.catalogPlugins()
     return {
@@ -217,7 +218,8 @@ export function resetPlugins(
       sections: [{ id: "productivity", title: "工作效率", slug: "productivity", entries: result.data.slice(0, 6) }]
     }
   }
-  pluginMarketplace.categoryPlugins = async (params) => page(params.searchTerm, params.cursor, params.limit ?? 50)
+  pluginMarketplace.categoryPlugins = (params) =>
+    Promise.resolve(page(params.searchTerm, params.cursor, params.limit ?? 50))
   client.listPlugins = async () => {
     if (mode === "loading") return new Promise(() => {})
     if (mode === "error") throw new Error("插件目录暂时无法加载，请重试。")

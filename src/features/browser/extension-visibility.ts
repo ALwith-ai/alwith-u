@@ -6,7 +6,7 @@ function decode(raw: string): string[] {
   const value: unknown = JSON.parse(raw)
   if (!Array.isArray(value) || !value.every((entry: unknown) => typeof entry === "string"))
     throw new Error("Invalid hidden extensions")
-  return value as string[]
+  return value
 }
 
 export function loadHiddenExtensions(storage: Pick<Storage, "getItem"> = localStorage): string[] {

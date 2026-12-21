@@ -15,7 +15,10 @@ const { listeners, commands, metas, offered } = vi.hoisted(() => ({
   metas: new Map<string, ((meta: Record<string, unknown>) => void) | undefined>()
 }))
 const { toast, reveal } = vi.hoisted(() => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<(message: string, options: { action: { onClick: () => void } }) => void>(),
+    error: vi.fn()
+  },
   reveal: vi.fn(async () => {})
 }))
 await vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
@@ -23,25 +26,26 @@ await vi.mock("sonner", () => ({ toast }))
 await vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemsInDir: reveal }))
 const nativeWindow = vi.hoisted(() => ({
   fullscreen: false,
-  isFullscreen: vi.fn(async () => nativeWindow.fullscreen),
-  setFullscreen: vi.fn(async (value: boolean) => {
+  isFullscreen: vi.fn(() => Promise.resolve(nativeWindow.fullscreen)),
+  setFullscreen: vi.fn((value: boolean) => {
     nativeWindow.fullscreen = value
+    return Promise.resolve()
   }),
   focus: undefined as ((event: { payload: boolean }) => void) | undefined,
-  onFocusChanged: vi.fn(async (handler: (event: { payload: boolean }) => void) => {
+  onFocusChanged: vi.fn((handler: (event: { payload: boolean }) => void) => {
     nativeWindow.focus = handler
-    return () => {}
+    return Promise.resolve(() => {})
   })
 }))
 await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => nativeWindow }))
 await vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(async (command: string) => (command === "web_automation_controls" ? {} : undefined)),
+  invoke: vi.fn((command: string) => Promise.resolve(command === "web_automation_controls" ? {} : undefined)),
   isTauri: () => false
 }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
+  listen: (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
-    return () => listeners.delete(name)
+    return Promise.resolve(() => listeners.delete(name))
   }
 }))
 // The desktop shell's zoom, as a level the test sets and actions it counts.
@@ -81,7 +85,7 @@ await vi.mock("@alwith/module-desktop-shell/react", async () => {
 // The chords under test are the macOS ones.
 await vi.mock("@/lib/platform", () => ({ isMac: () => true }))
 await vi.mock("../browser-pane", async () => {
-  const { useEffect, useImperativeHandle } = await import("react")
+  const { useEffect, useImperativeHandle, useRef } = await import("react")
   return {
     BrowserPane: (props: {
       initialUrl?: string
@@ -100,9 +104,12 @@ await vi.mock("../browser-pane", async () => {
       })
       const url = props.request?.url ?? props.initialUrl
       useImperativeHandle(props.ref, () => ({ run: (command) => commands.push(`${url ?? "blank"}:${command}`) }))
+      // What the pane was mounted with; it reports its guest once.
+      const mounted = useRef({ onGuest: props.onGuest, onMeta: props.onMeta, url })
       useEffect(() => {
-        props.onGuest?.(`guest:${url ?? "blank"}`)
-        if (url) props.onMeta?.({ url })
+        const { onGuest, onMeta, url } = mounted.current
+        onGuest?.(`guest:${url ?? "blank"}`)
+        if (url) onMeta?.({ url })
       }, [])
       return <p data-testid="pane">{url ?? "blank"}</p>
     }
@@ -140,7 +147,7 @@ test("released AI pages retain their mounted pane and provenance group", async (
   )
   expect(screen.getByRole("button", { name: "标签组 AI 1" })).toBeInTheDocument()
   const pane = screen.getByTestId("pane")
-  await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
+  await act(() => Promise.resolve(listeners.get("browser-control-changed")!({ payload: {} })))
   expect(screen.getByRole("button", { name: "标签组 AI 1" })).toBeInTheDocument()
   expect(screen.getByTestId("pane")).toBe(pane)
   expect(screen.queryByLabelText("AI 会话标签")).toBeNull()
@@ -151,7 +158,7 @@ test("browser control refresh shows the original message of a native rejection",
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("web_automation_controls"))
   toast.error.mockClear()
   vi.mocked(invoke).mockRejectedValueOnce({ code: "control_unavailable", message: "Browser controls unavailable" })
-  await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
+  await act(() => Promise.resolve(listeners.get("browser-control-changed")!({ payload: {} })))
   expect(toast.error).toHaveBeenCalledExactlyOnceWith("Browser controls unavailable")
 })
 
@@ -166,7 +173,7 @@ test.each([
   toast.error.mockClear()
   vi.mocked(invoke).mockRejectedValueOnce(error)
 
-  await act(async () => listeners.get("browser-control-changed")!({ payload: {} }))
+  await act(() => Promise.resolve(listeners.get("browser-control-changed")!({ payload: {} })))
 
   expect(logError).toHaveBeenCalledExactlyOnceWith(`[browser/workspace/web_automation_controls] ${detail}`)
   expect(toast.error).not.toHaveBeenCalled()
@@ -231,7 +238,7 @@ test("grouped tabs come back behind their group's name, which puts them away and
   fireEvent.click(chip)
   expect(tabs()).toEqual(["Three"])
   expect(screen.getByRole("tab", { name: "Three" })).toHaveAttribute("aria-selected", "true")
-  expect(JSON.parse(localStorage.getItem("alwith.browser.tabs.v1")!).groups).toEqual([
+  expect((JSON.parse(localStorage.getItem("alwith.browser.tabs.v1")!) as { groups: unknown }).groups).toEqual([
     { title: "Work", color: 2, collapsed: true }
   ])
   // Going to a tab that is put away opens its group.
@@ -282,7 +289,9 @@ test("a closed tab reopens with the session history its browser last reported", 
     shown: 0
   }
   act(() => metas.get("https://a.example/")!({ history }))
-  expect(JSON.parse(localStorage.getItem("alwith.browser.tabs.v1")!).tabs[0].history).toEqual(history)
+  expect(
+    (JSON.parse(localStorage.getItem("alwith.browser.tabs.v1")!) as { tabs: { history: unknown }[] }).tabs[0].history
+  ).toEqual(history)
   chord("KeyW")
   chord("KeyT", true)
   expect(panes()).toEqual(["https://a.example/"])
@@ -307,25 +316,27 @@ test("a page the browser opens for an extension becomes the selected tab, unless
     [page("https://extension.example/welcome")],
     [page("https://behind.example/", true)]
   ]
-  vi.mocked(invoke).mockImplementation((async (command) =>
-    command === "cef_take_tab_requests"
-      ? (waiting.shift() ?? [])
-      : command === "web_automation_controls"
-        ? {}
-        : undefined) as typeof invoke)
+  vi.mocked(invoke).mockImplementation(((command) =>
+    Promise.resolve(
+      command === "cef_take_tab_requests"
+        ? (waiting.shift() ?? [])
+        : command === "web_automation_controls"
+          ? {}
+          : undefined
+    )) as typeof invoke)
   render(<BrowserWorkspace {...props} request={{ id: "a", url: "https://a.example/" }} />)
   await act(async () => {})
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("early.example")
-  await act(async () => listeners.get("browser-open-tab")!({ payload: null }))
+  await act(() => Promise.resolve(listeners.get("browser-open-tab")!({ payload: null })))
   expect(screen.getAllByRole("tab")).toHaveLength(3)
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("extension.example")
   // It loads where it was asked for; the user stays where they are.
-  await act(async () => listeners.get("browser-open-tab")!({ payload: null }))
+  await act(() => Promise.resolve(listeners.get("browser-open-tab")!({ payload: null })))
   expect(screen.getAllByRole("tab")).toHaveLength(4)
   expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("extension.example")
   expect(panes()).toContain("https://behind.example/")
-  vi.mocked(invoke).mockImplementation((async (command) =>
-    command === "web_automation_controls" ? {} : undefined) as typeof invoke)
+  vi.mocked(invoke).mockImplementation(((command) =>
+    Promise.resolve(command === "web_automation_controls" ? {} : undefined)) as typeof invoke)
 })
 
 test("a chord claimed inside a page acts on the tab it came from", async () => {
@@ -377,8 +388,10 @@ test("pages follow the one interface zoom, and zoom chords drive that same zoom"
   chord("Equal")
   chord("Equal", true)
   expect(zoomIn).toHaveBeenCalledTimes(2)
-  await act(async () =>
-    listeners.get("browser-shortcut")!({ payload: { label: "guest:https://a.example/", command: "zoom-in" } })
+  await act(() =>
+    Promise.resolve(
+      listeners.get("browser-shortcut")!({ payload: { label: "guest:https://a.example/", command: "zoom-in" } })
+    )
   )
   expect(zoomIn).toHaveBeenCalledTimes(3)
   act(() => shellZoom.set(1))
@@ -438,7 +451,9 @@ test("a committed location is recorded once and its title follows", async () => 
   expect(libraryStore.getState().history.map(({ url, visits }) => ({ url, visits }))).toEqual([
     { url: "https://a.example/", visits: 1 }
   ])
-  expect(JSON.parse(localStorage.getItem("alwith.browser.library.v1")!).history).toHaveLength(1)
+  expect(
+    (JSON.parse(localStorage.getItem("alwith.browser.library.v1")!) as { history: unknown[] }).history
+  ).toHaveLength(1)
 })
 
 test("a page's fullscreen takes the window fullscreen and gives it back as it was", async () => {
@@ -447,14 +462,14 @@ test("a page's fullscreen takes the window fullscreen and gives it back as it wa
   render(<BrowserWorkspace {...props} request={{ id: "a", url: "https://video.example/" }} />)
   await act(async () => {})
   expect(nativeWindow.setFullscreen).not.toHaveBeenCalled()
-  await act(async () => metas.get("https://video.example/")!({ fullscreen: true }))
+  await act(() => Promise.resolve(metas.get("https://video.example/")!({ fullscreen: true })))
   expect(nativeWindow.setFullscreen).toHaveBeenLastCalledWith(true)
-  await act(async () => metas.get("https://video.example/")!({ fullscreen: false }))
+  await act(() => Promise.resolve(metas.get("https://video.example/")!({ fullscreen: false })))
   expect(nativeWindow.setFullscreen).toHaveBeenLastCalledWith(false)
   // A window the user had already made fullscreen stays that way.
   nativeWindow.setFullscreen.mockClear()
   nativeWindow.fullscreen = true
-  await act(async () => metas.get("https://video.example/")!({ fullscreen: true }))
-  await act(async () => metas.get("https://video.example/")!({ fullscreen: false }))
+  await act(() => Promise.resolve(metas.get("https://video.example/")!({ fullscreen: true })))
+  await act(() => Promise.resolve(metas.get("https://video.example/")!({ fullscreen: false })))
   expect(nativeWindow.setFullscreen).not.toHaveBeenCalled()
 })

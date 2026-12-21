@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
 
 test("bundled plugin assets are accessible from both Codex catalog locations", async () => {
-  const config = await Bun.file(new URL("../../../src-tauri/tauri.conf.json", import.meta.url)).json()
-  const scope: string[] = config.app.security.assetProtocol.scope
+  const config = (await Bun.file(new URL("../../../src-tauri/tauri.conf.json", import.meta.url)).json()) as {
+    app: { security: { assetProtocol: { scope: string[] } } }
+  }
+  const scope = config.app.security.assetProtocol.scope
   // Tauri requires literal hidden path segments; .codex/** alone skips its .tmp directory.
   expect(scope).toContain("$HOME/.codex/.tmp/bundled-marketplaces/**")
   const allowed = (path: string) => scope.some((pattern) => new Bun.Glob(pattern).match(path))

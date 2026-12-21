@@ -14,6 +14,13 @@ import { createWebAutomationTools } from "../../src/features/web-automation/appl
 import { type BrowserTools, createBrowserTools } from "../../src/features/web-automation/engine.mjs"
 import { businessFixture } from "./lib/business-fixture"
 
+/** What a tool answered, as far as a conversation's transcript reads it. */
+interface ToolAnswer {
+  ok?: boolean
+  pending?: boolean
+  targets?: { id: string; url: string }[]
+}
+
 describe("persisted browser workflows", () => {
   let browser: Browser
   let fixture: ReturnType<typeof businessFixture>
@@ -22,15 +29,16 @@ describe("persisted browser workflows", () => {
   let target = "business-fixture"
   let dispose: () => Promise<void>
   const native = process.env.BROWSER_WORKFLOWS_CEF === "1"
-  const call = (name: string, args: Record<string, unknown> = {}) => run(name, { target, ...args })
+  const call = <T = unknown>(name: string, args: Record<string, unknown> = {}) =>
+    run(name, { target, ...args }) as Promise<T>
   const ref = async (label: string) => {
     let result: { ref: string; snapshotId: string } | undefined
     // Loading child documents can invalidate an observation. Reobserve, never replay a write.
     await expect
       .poll(async () => {
         try {
-          const snapshot = await call("browser_snapshot")
-          const line = snapshot.text.split("\n").find((line: string) => line.includes(label))
+          const snapshot = await call<{ text: string; snapshotId: string }>("browser_snapshot")
+          const line = snapshot.text.split("\n").find((line) => line.includes(label))
           const reference = line?.match(/\[ref=([^\]]+)\]/)?.[1]
           if (reference) result = { ref: reference, snapshotId: snapshot.snapshotId }
           return Boolean(result)
@@ -58,7 +66,7 @@ describe("persisted browser workflows", () => {
     if (native) {
       const { ipc, ui, requireBrowserFixture, conversations } = await import("./lib/app")
       await requireBrowserFixture()
-      const guest = await ipc("cef_open_guest", { url: fixture.url })
+      const guest = await ipc<{ label: string; token: string }>("cef_open_guest", { url: fixture.url })
       target = guest.label
       await ui(
         `(()=>{const e=document.createElement('embed');e.id='business-fixture';e.type='application/x-chromium-surface-embed';e.setAttribute('data-content-id',${JSON.stringify(guest.token)});e.style='position:fixed;left:20px;top:80px;width:900px;height:650px;z-index:999';document.body.append(e)})()`
@@ -75,10 +83,13 @@ describe("persisted browser workflows", () => {
       const page = await context.newPage()
       await page.goto(fixture.url)
       run = createBrowserTools(
-        async () => {
-          throw Error("Unexpected host operation")
-        },
-        async () => ({ contexts: () => [context], on: () => {}, close: () => context.close() }) as unknown as Browser
+        () => Promise.reject(Error("Unexpected host operation")),
+        () =>
+          Promise.resolve({
+            contexts: () => [context],
+            on: () => {},
+            close: () => context.close()
+          } as unknown as Browser)
       )
       dispose = () => run.close()
     }
@@ -99,7 +110,7 @@ describe("persisted browser workflows", () => {
     await click('link "Reply as draft"')
     await fill('textbox "Subject"', "Reconciled November")
     await fill('textbox "Body"', "Totals confirmed.\n附件已核对。")
-    const page = await call("browser_read_page")
+    const page = await call<{ fileInputs: unknown }>("browser_read_page")
     expect(page.fileInputs).toMatchObject([{ id: "attachment" }])
     await call("browser_upload", { selector: "#attachment", paths: [join(directory, "evidence.txt")] })
     await call("browser_verify", {
@@ -253,10 +264,10 @@ describe("persisted browser workflows", () => {
                       assert.deepEqual(args.paths, [join(directory, "evidence.txt")])
                     calls++
                     try {
-                      const result =
+                      const result: ToolAnswer | undefined =
                         definition.name === "browser_list"
                           ? { targets: [{ id: target, url: fixture.url + task.path }] }
-                          : await call(definition.name, args)
+                          : await call<ToolAnswer | undefined>(definition.name, args)
                       transcript.push({ name: definition.name, args, result })
                       return {
                         isError: result?.ok === false && result?.pending !== true,

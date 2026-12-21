@@ -21,7 +21,9 @@ import * as preferences from "@/lib/preferences"
 import { type MainScreen, MainSidebarLayout } from "../main-sidebar-layout"
 
 const capabilities = vi.hoisted(() => ({ embeddedBrowser: false }))
-await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ onFocusChanged: () => Promise.resolve(() => {}) })
+}))
 await vi.mock("@/lib/runtime-capabilities", () => ({ useRuntimeCapabilities: () => capabilities }))
 
 await initI18n("en")

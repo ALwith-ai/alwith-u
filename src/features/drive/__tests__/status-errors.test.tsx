@@ -39,11 +39,11 @@ test("the badge and transfer details follow the engine status when a download se
     status
   }
   const controller = createDriveController({
-    subscribe: async () => () => {},
-    request: async (request) => {
-      if (request.type === "snapshot") return { type: "snapshot", data: snapshot }
-      if (request.type === "failedUploads") return { type: "failedUploads", data: [] }
-      throw new Error(`Unexpected Drive request: ${request.type}`)
+    subscribe: () => Promise.resolve(() => {}),
+    request: (request) => {
+      if (request.type === "snapshot") return Promise.resolve({ type: "snapshot", data: snapshot })
+      if (request.type === "failedUploads") return Promise.resolve({ type: "failedUploads", data: [] })
+      return Promise.reject(new Error(`Unexpected Drive request: ${request.type}`))
     }
   })
   await controller.attach()
@@ -54,7 +54,7 @@ test("the badge and transfer details follow the engine status when a download se
       mode="status"
       locale="en"
       onOpenProject={async () => {}}
-      confirm={async () => false}
+      confirm={() => Promise.resolve(false)}
     />
   )
   try {
@@ -110,11 +110,11 @@ test("idle sync reports server errors and becomes up to date only after recovery
     }
   }
   const controller = createDriveController({
-    subscribe: async () => () => {},
-    request: async (request) => {
-      if (request.type === "snapshot") return { type: "snapshot", data: snapshot }
-      if (request.type === "failedUploads") return { type: "failedUploads", data: [] }
-      throw new Error(`Unexpected Drive request: ${request.type}`)
+    subscribe: () => Promise.resolve(() => {}),
+    request: (request) => {
+      if (request.type === "snapshot") return Promise.resolve({ type: "snapshot", data: snapshot })
+      if (request.type === "failedUploads") return Promise.resolve({ type: "failedUploads", data: [] })
+      return Promise.reject(new Error(`Unexpected Drive request: ${request.type}`))
     }
   })
   await controller.attach()
@@ -125,7 +125,7 @@ test("idle sync reports server errors and becomes up to date only after recovery
       mode="status"
       locale="en"
       onOpenProject={async () => {}}
-      confirm={async () => false}
+      confirm={() => Promise.resolve(false)}
     />
   )
   try {

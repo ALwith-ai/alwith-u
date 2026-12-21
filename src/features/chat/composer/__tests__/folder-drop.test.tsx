@@ -52,17 +52,23 @@ function setup(clipboardPaths = [folder]) {
   vi.stubGlobal("isTauri", true)
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke: native.invoke })
   native.listen.mockResolvedValue(() => {})
-  native.invoke.mockImplementation(async (command, args) => {
-    if (command === "plugin:alwith-chat|clipboard_file_paths") return clipboardPaths
-    if (command === "plugin:dialog|open") return [regularFile, imagePath]
+  native.invoke.mockImplementation((command, args) => {
+    if (command === "plugin:alwith-chat|clipboard_file_paths") return Promise.resolve(clipboardPaths)
+    if (command === "plugin:dialog|open") return Promise.resolve([regularFile, imagePath])
     if (command === "plugin:alwith-chat|read_dropped_file") {
       if (args?.path === imagePath) {
-        return { path: imagePath, name: "compaction.png", directory: false, image: { mimeType: "image/png", data: "" } }
+        return Promise.resolve({
+          path: imagePath,
+          name: "compaction.png",
+          directory: false,
+          image: { mimeType: "image/png", data: "" }
+        })
       }
       if ((args?.path === folder || args?.path === secondFolder) && args.allowDirectory)
-        return { directory: true, path: args.path, image: null }
-      return { path: regularFile, name: "readme.md", image: null, directory: false }
+        return Promise.resolve({ directory: true, path: args.path, image: null })
+      return Promise.resolve({ path: regularFile, name: "readme.md", image: null, directory: false })
     }
+    return Promise.resolve()
   })
   Object.defineProperty(document, "elementFromPoint", {
     configurable: true,
@@ -115,7 +121,7 @@ test.each(["drop", "paste", "picker"] as const)(
       expect(screen.getByRole("button", { name: "Steer" })).toBeDisabled()
       expect(prompt).toHaveBeenCalledTimes(1)
 
-      await act(async () => receipt.resolve("original-receipt"))
+      await act(() => Promise.resolve(receipt.resolve("original-receipt")))
       fireEvent.click(screen.getByRole("button", { name: "Steer" }))
       await waitFor(() =>
         expect(prompt).toHaveBeenNthCalledWith(2, id, [
@@ -134,7 +140,7 @@ test.each(["drop", "paste", "picker"] as const)(
         ])
       )
     } finally {
-      await act(async () => receipt.resolve("original-receipt"))
+      await act(() => Promise.resolve(receipt.resolve("original-receipt")))
       apps.mockRestore()
       prompt.mockRestore()
     }
@@ -242,9 +248,7 @@ test("one undo restores the draft before a folder batch and redo restores the wh
 
 test("a failed folder send restores its card and request", async () => {
   setup()
-  const submit = vi.fn(async () => {
-    throw new Error("Could not submit the test request")
-  })
+  const submit = vi.fn(() => Promise.reject(new Error("Could not submit the test request")))
   render(<Composer session={session("folder-failed")} onSubmit={submit} />)
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Review the directory" } })
   drop([folder])
@@ -299,7 +303,7 @@ test("directory resolution after switching conversations leaves the new draft un
     ).toBe(true)
   )
   view.rerender(<Composer session={session("next-folder-chat")} />)
-  await act(async () => directory.resolve({ directory: true, path: folder }))
+  await act(() => Promise.resolve(directory.resolve({ directory: true, path: folder })))
   expect(drafts.get("first-folder-chat")?.text).toBe("")
   expect(drafts.get("first-folder-chat")?.mentions).toEqual([])
   expect(screen.getByRole("textbox")).toHaveValue("")

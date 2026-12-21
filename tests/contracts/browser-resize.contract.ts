@@ -30,9 +30,10 @@ test("a busy guest follows the final window size without another resize", async 
   })
   try {
     const agent = await talks.agent()
-    const { target } = await agent("browser_open", { url: server.url.href })
+    const { target } = await agent<{ target: string }>("browser_open", { url: server.url.href })
     await agent("browser_wait", { target, selector: "main[data-size]" })
-    const evaluate = async (expression: string) => (await agent("browser_evaluate", { target, expression })).result
+    const evaluate = async <T = unknown>(expression: string) =>
+      (await agent<{ result: T }>("browser_evaluate", { target, expression })).result
     const bounds = () =>
       ui(`(() => {
         const surface = document.querySelector('[role=tabpanel]:not([inert]) embed')
@@ -64,7 +65,7 @@ test("a busy guest follows the final window size without another resize", async 
       const expected = await bounds()
       const resizedAt = Date.now()
       await expect.poll(sizes, { timeout: 10000 }).toEqual([expected, expected, expected])
-      const [start, end] = await evaluate("[window.blockedAt, window.unblockedAt]")
+      const [start, end] = await evaluate<[number, number]>("[window.blockedAt, window.unblockedAt]")
       console.info({ expected, busyMs: end - start, remainingBusyMsAtResize: end - resizedAt })
     }
     await agent("browser_close", { target })

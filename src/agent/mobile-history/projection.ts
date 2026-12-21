@@ -22,7 +22,7 @@ function userText(value: string): string {
   if (!match) return value
   let parts: unknown
   try {
-    parts = JSON.parse(match[1]!)
+    parts = JSON.parse(match[1])
   } catch {
     return value
   }

@@ -40,12 +40,16 @@ export function nearestQuickChatSide(point: Point, size: Size, container: Size):
   return Math.abs(point.x - left.x) < Math.abs(point.x - right.x) ? "left" : "right"
 }
 
-export function nearestQuickChatCorner(point: Point, size: Size, container: Size) {
+export function nearestQuickChatCorner(
+  point: Point,
+  size: Size,
+  container: Size
+): { side: QuickChatSide; edge: QuickChatEdge } {
   const top = quickChatAnchor("left", size, container, "top")
   const bottom = quickChatAnchor("left", size, container, "bottom")
   return {
     side: nearestQuickChatSide(point, size, container),
-    edge: (Math.abs(point.y - top.y) < Math.abs(point.y - bottom.y) ? "top" : "bottom") as QuickChatEdge
+    edge: Math.abs(point.y - top.y) < Math.abs(point.y - bottom.y) ? "top" : "bottom"
   }
 }
 

@@ -8,7 +8,7 @@ const CONFIGURED_MODEL = "gateway:deepseek:test-model"
 const SECOND_MODEL = "gateway:deepseek:second-model"
 
 function fixture(
-  resolveModel: (model: string | null) => Promise<string | null> = async (model) => model ?? CONFIGURED_MODEL
+  resolveModel: (model: string | null) => Promise<string | null> = (model) => Promise.resolve(model ?? CONFIGURED_MODEL)
 ) {
   const fake = createFakeAgent()
   fake.gateways.set("deepseek", {
@@ -53,9 +53,9 @@ test.each(["main", "chat"] as const)("%s cold resumes replace a missing model on
 
 test("an unavailable known route also falls back without changing another session", async () => {
   let available = true
-  const f = fixture(async (model) => {
-    if (!available && model !== null) throw new Error("The selected model connection is unavailable")
-    return model ?? CONFIGURED_MODEL
+  const f = fixture((model) => {
+    if (!available && model !== null) return Promise.reject(new Error("The selected model connection is unavailable"))
+    return Promise.resolve(model ?? CONFIGURED_MODEL)
   })
   try {
     await f.client.connect()
@@ -92,7 +92,7 @@ test("revocation detaches without read-only and the next open automatically sele
 })
 
 test("recovery uses the host's configured model order without querying the native catalog", async () => {
-  const resolve = vi.fn(async (model: string | null) => model ?? SECOND_MODEL)
+  const resolve = vi.fn((model: string | null) => Promise.resolve(model ?? SECOND_MODEL))
   const f = fixture(resolve)
   f.fake.persistedModels.set("old", "gateway:removed:model")
   try {
@@ -109,7 +109,7 @@ test("recovery uses the host's configured model order without querying the nativ
 
 test("an empty catalog preserves history without marking it read-only and can be retried", async () => {
   let empty = true
-  const f = fixture(async (model) => model ?? (empty ? null : CONFIGURED_MODEL))
+  const f = fixture((model) => Promise.resolve(model ?? (empty ? null : CONFIGURED_MODEL)))
   f.fake.persistedModels.set("old", "gateway:removed:model")
   try {
     await f.client.connect()
@@ -185,12 +185,12 @@ test("a lock discovered after automatic model selection stays read-only", async 
 
 test("an account change during model discovery never resumes with the stale selection", async () => {
   let revoke = false
-  const f = fixture(async (model) => {
+  const f = fixture((model) => {
     if (model === null && revoke) {
       revoke = false
       f.client.markAccountModelsUnavailable(["old"])
     }
-    return model ?? CONFIGURED_MODEL
+    return Promise.resolve(model ?? CONFIGURED_MODEL)
   })
   try {
     await f.client.connect()

@@ -139,7 +139,7 @@ export const preparePreview: LoaderFunction = async ({ args, globals }) => {
   resetDrive(state.driveCase)
   resetPlugins(state.pluginCase, state.pluginOperation, state.pluginSource)
   stopPlugins()
-  const previewPlugins = createPluginsStore(client, pluginMarketplace, async () => [])
+  const previewPlugins = createPluginsStore(client, pluginMarketplace, () => Promise.resolve([]))
   pluginsStore.setState(previewPlugins.getState(), true)
   stopPlugins = previewPlugins.subscribe((next) => pluginsStore.setState(next, true))
   if (state.page !== "extensions" && state.pluginCase !== "loading") await pluginsStore.getState().refresh()
@@ -268,20 +268,12 @@ export const preparePreview: LoaderFunction = async ({ args, globals }) => {
   if (state.archiveCase === "empty") client.store.setState({ archivedSessions: [] })
   if (state.archiveCase === "loading") client.listArchived = async () => new Promise(() => {})
   if (state.archiveCase === "loadError")
-    client.listArchived = () => {
-      return Promise.reject(new Error("归档加载失败，请检查连接后重试。"))
-    }
+    client.listArchived = () => Promise.reject(new Error("归档加载失败，请检查连接后重试。"))
   const remove = client.delete.bind(client)
   if (state.archiveCase === "restoring") client.unarchive = async () => new Promise(() => {})
-  if (state.archiveCase === "restoreError")
-    client.unarchive = () => {
-      return Promise.reject(new Error("恢复失败，请稍后重试。"))
-    }
+  if (state.archiveCase === "restoreError") client.unarchive = () => Promise.reject(new Error("恢复失败，请稍后重试。"))
   if (state.archiveCase === "deleting") client.delete = async () => new Promise(() => {})
-  if (state.archiveCase === "deleteError")
-    client.delete = () => {
-      return Promise.reject(new Error("删除失败，请稍后重试。"))
-    }
+  if (state.archiveCase === "deleteError") client.delete = () => Promise.reject(new Error("删除失败，请稍后重试。"))
   if (state.archiveCase === "partialDelete") {
     const failedId = client.state.archivedSessions[0]?.sessionId
     client.delete = async (id) => {

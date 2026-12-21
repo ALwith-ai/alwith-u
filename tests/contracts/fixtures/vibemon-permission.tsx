@@ -166,7 +166,7 @@ if (window.label === "main") {
   configureVibemon({
     account: () => ({ apiHost: "test", userId: "test", revision: 1 }),
     assets: {} as VibemonHost["assets"],
-    storage: { get: async () => undefined, set: async () => {} },
+    storage: { get: () => Promise.resolve(undefined), set: async () => {} },
     subscribeStorage: () => () => {},
     sessions: {
       snapshot: () => value,

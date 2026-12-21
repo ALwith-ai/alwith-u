@@ -13,6 +13,15 @@ import { staged, stagedCodexEngine } from "../../scripts/lib/runtime"
 import { tools } from "../../src/features/web-automation/definitions.mjs"
 import { ipc, requireBrowserFixture, ui, waitFor } from "./lib/app"
 
+/** What a script run by `browser_run` answered. */
+interface ScriptRun {
+  ok: boolean
+  exitCode: number
+  stdout: string
+  stderr: string
+  stopped: string
+}
+
 describe("browser application tools", () => {
   const nonce = `CEF_BROWSER_${crypto.randomUUID()}`
   const server = Bun.serve({
@@ -30,17 +39,22 @@ describe("browser application tools", () => {
   })
   const sessionId = `browser-regression-${crypto.randomUUID()}`
   let guest: { label: string; token: string } | undefined
-  let descriptor: any
+  let descriptor: { token: string; env: { name: string; value: string }[] }
   let env: Record<string, string>
   const raw = (body: unknown, token = env.ALWITH_BROWSER_TOKEN) =>
-    fetch(env.ALWITH_BROWSER_ENDPOINT!, {
+    fetch(env.ALWITH_BROWSER_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(body)
     })
-  const tool = (name: string, args: unknown) => ipc("web_automation_execute", { sessionId, name, args })
+  const tool = <T = unknown>(name: string, args: unknown) => ipc<T>("web_automation_execute", { sessionId, name, args })
   const viewport = async () =>
-    (await tool("browser_evaluate", { target: guest!.label, expression: "[innerWidth, innerHeight]" })).result
+    (
+      await tool<{ result: unknown }>("browser_evaluate", {
+        target: guest!.label,
+        expression: "[innerWidth, innerHeight]"
+      })
+    ).result
   const sizeSurface = (width: number, height: number) =>
     ui(
       `Object.assign(document.querySelector('#browser-cdp-fixture').style, {width:'${width}px',height:'${height}px'}), true`
@@ -53,7 +67,7 @@ describe("browser application tools", () => {
       `(()=>{const e=document.createElement('embed');e.id='browser-cdp-fixture';e.type='application/x-chromium-surface-embed';e.setAttribute('data-content-id',${JSON.stringify(guest!.token)});e.style='position:fixed;left:32px;top:100px;width:600px;height:240px;z-index:1000';document.body.append(e)})()`
     )
     descriptor = await ipc("cef_browser_context")
-    env = Object.fromEntries(descriptor.env.map((entry: { name: string; value: string }) => [entry.name, entry.value]))
+    env = Object.fromEntries(descriptor.env.map((entry) => [entry.name, entry.value]))
   })
 
   afterAll(async () => {
@@ -76,9 +90,13 @@ describe("browser application tools", () => {
   })
 
   test("its tools list the tab and read the live page", async () => {
-    assert.ok((await tool("browser_list", {})).targets.some((target: any) => target.id === guest!.label))
+    assert.ok(
+      (await tool<{ targets: { id: string }[] }>("browser_list", {})).targets.some(
+        (target) => target.id === guest!.label
+      )
+    )
     await waitFor(
-      async () => (await tool("browser_read_page", { target: guest!.label })).text.includes(nonce),
+      async () => (await tool<{ text: string }>("browser_read_page", { target: guest!.label })).text.includes(nonce),
       "The page's live content was not read",
       6000
     )
@@ -87,7 +105,7 @@ describe("browser application tools", () => {
   test("its tools click and type Chinese", async () => {
     await tool("browser_click", { target: guest!.label, selector: "#tap" })
     await tool("browser_type", { target: guest!.label, selector: "#entry", text: "你好 CDP", replace: true })
-    const state = await tool("browser_cdp", {
+    const state = await tool<{ result: { value: unknown } }>("browser_cdp", {
       target: guest!.label,
       method: "Runtime.evaluate",
       params: {
@@ -100,10 +118,10 @@ describe("browser application tools", () => {
   })
 
   test("native worker returns upstream refs and verifies their resulting field values", async () => {
-    const snapshot = await tool("browser_snapshot", { target: guest!.label })
+    const snapshot = await tool<{ text: string; snapshotId: unknown }>("browser_snapshot", { target: guest!.label })
     const ref = snapshot.text
       .split("\n")
-      .find((line: string) => line.includes("textbox"))
+      .find((line) => line.includes("textbox"))
       ?.match(/\[ref=([^\]]+)\]/)?.[1]
     assert.ok(ref, snapshot.text)
     await tool("browser_type", {
@@ -113,7 +131,7 @@ describe("browser application tools", () => {
       text: "引用验证",
       replace: true
     })
-    const result = await tool("browser_verify", {
+    const result = await tool<{ verified: boolean }>("browser_verify", {
       target: guest!.label,
       ref,
       snapshotId: snapshot.snapshotId,
@@ -131,7 +149,7 @@ describe("browser application tools", () => {
   test("structural reads also complete when a guest is hidden", async () => {
     await ui("document.querySelector('#browser-cdp-fixture').style.visibility='hidden'")
     try {
-      const snapshot = await tool("browser_snapshot", { target: guest!.label })
+      const snapshot = await tool<{ text: string; snapshotId: unknown }>("browser_snapshot", { target: guest!.label })
       assert.ok(snapshot.text.includes(nonce))
     } finally {
       await ui("document.querySelector('#browser-cdp-fixture').style.visibility='visible'")
@@ -139,7 +157,11 @@ describe("browser application tools", () => {
   })
 
   test("native screenshot coordinates act on the same visible CEF target", async () => {
-    const capture = await tool("browser_screenshot", { target: guest!.label, selector: "#tap" })
+    const capture = await tool<{
+      image: { mimeType: string; data: string }
+      imageId: unknown
+      region: { width: number; height: number }
+    }>("browser_screenshot", { target: guest!.label, selector: "#tap" })
     assert.equal(capture.image.mimeType, "image/png")
     assert.equal(Buffer.from(capture.image.data, "base64").subarray(1, 4).toString(), "PNG")
     await tool("browser_visual", {
@@ -149,7 +171,7 @@ describe("browser application tools", () => {
       x: capture.region.width / 2,
       y: capture.region.height / 2
     })
-    const result = await tool("browser_evaluate", {
+    const result = await tool<{ result: unknown }>("browser_evaluate", {
       target: guest!.label,
       expression: "document.querySelector('#tap').dataset.count"
     })
@@ -164,7 +186,11 @@ describe("browser application tools", () => {
     const directory = await mkdtemp(join(tmpdir(), "alwith-native-download-"))
     try {
       const path = join(directory, "native.txt")
-      const result = await tool("browser_download", { target: guest!.label, selector: "a[download]", path })
+      const result = await tool<{ ok: boolean; sourcePath: string }>("browser_download", {
+        target: guest!.label,
+        selector: "a[download]",
+        path
+      })
       assert.equal(result.ok, true)
       assert.equal(await readFile(path, "utf8"), "native download")
       assert.equal(await readFile(result.sourcePath, "utf8"), "native download")
@@ -202,7 +228,7 @@ describe("browser application tools", () => {
     const outside = join(homedir(), `.u-browser-run-probe-${process.pid}`)
     await mkdir(cwd)
     const run = (args: Record<string, unknown>) =>
-      tool("browser_run", { target: guest!.label, sandboxState: sandboxFor(cwd), ...args })
+      tool<ScriptRun>("browser_run", { target: guest!.label, sandboxState: sandboxFor(cwd), ...args })
     try {
       // Written the way scripts are: it launches a browser, makes a page per viewport and closes everything.
       await writeFile(
@@ -229,7 +255,7 @@ const reach = (port) => new Promise((done) => {
   }
   let write = "written"
   try { fs.writeFileSync(${JSON.stringify(outside)}, "x") } catch (error) { write = error.code }
-  console.log(JSON.stringify({ widths, browser: await reach(${new URL(env.ALWITH_BROWSER_ENDPOINT!).port}), page: await reach(${server.port}), write }))
+  console.log(JSON.stringify({ widths, browser: await reach(${new URL(env.ALWITH_BROWSER_ENDPOINT).port}), page: await reach(${server.port}), write }))
   await browser.close()
 })().catch((error) => { console.error(String(error)); process.exit(1) })
 `
@@ -237,7 +263,7 @@ const reach = (port) => new Promise((done) => {
       const result = await run({ script: join(cwd, "check.cjs") })
       assert.equal(result.stderr, "")
       assert.deepEqual({ ok: result.ok, exitCode: result.exitCode }, { ok: true, exitCode: 0 })
-      const seen = JSON.parse(result.stdout)
+      const seen = JSON.parse(result.stdout) as { widths: number[]; browser: string; page: string; write: string }
       assert.deepEqual(seen.widths, [390, 1280])
       // The browser's own port, the network and a file outside the working directory are all out of reach.
       assert.notEqual(seen.browser, "reached")
@@ -279,7 +305,7 @@ process.exit(0)`
       assert.equal(stuck.stdout.trim(), "390")
       await expect.poll(viewport, { timeout: 5000 }).toEqual([600, 240])
       // The tab is the application's again once a script ends.
-      assert.ok((await tool("browser_read_page", { target: guest!.label })).text.includes(nonce))
+      assert.ok((await tool<{ text: string }>("browser_read_page", { target: guest!.label })).text.includes(nonce))
     } finally {
       await rm(outside, { force: true })
       await rm(directory, { recursive: true, force: true })
@@ -306,7 +332,7 @@ process.exit(0)`
   test("a new conversation receives existing main-world contexts after reconnect", async () => {
     const reconnected = `${sessionId}-reconnected`
     try {
-      const result = await ipc("web_automation_execute", {
+      const result = await ipc<{ title: string; text: string }>("web_automation_execute", {
         sessionId: reconnected,
         name: "browser_read_page",
         args: { target: guest!.label }

@@ -24,7 +24,7 @@ const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   idleTimeout: 60,
-  async fetch(request) {
+  fetch(request) {
     const path = new URL(request.url).pathname
     if (path === "/icon.png") return new Response(icon, { headers: { "Content-Type": "image/png" } })
     if (path === "/favicon.ico") return new Response(null, { status: 404 })
@@ -64,10 +64,11 @@ const server = Bun.serve({
           start(controller) {
             controller.enqueue(new TextEncoder().encode("<title>Slow</title><body data-route='/slow'>partial"))
             releaseSlow = () => {
-              // Stopping the load already aborted this response.
               try {
                 controller.close()
-              } catch {}
+              } catch {
+                // Stopping the load already aborted this response.
+              }
             }
           }
         }),
@@ -87,17 +88,37 @@ const toolbar = (name: string) =>
   )
 const progress = () =>
   ui(`document.querySelector('[role=tabpanel]:not([inert]) [role=progressbar]')?.getAttribute('aria-valuenow') ?? null`)
+/** A tab the conversation opened. */
+interface Opened {
+  target: string
+}
+/** What an evaluation in a page answered. */
+interface Evaluated<T = unknown> {
+  result: T
+}
+/** A page's dialog waiting for its answer. */
+interface Asked {
+  pending: boolean
+  dialog: { id: number; message: string }
+}
+/** The saved visits and bookmarks, as far as this contract reads them. */
+interface Library {
+  history: { url: string; title: string; visits: number }[]
+  bookmarks: { url: string }[]
+}
 const tabCount = async () => Number(await ui(`document.querySelectorAll('[role=tab]').length`))
 describe("browser chrome", () => {
   let a: BrowserTools
   let baseTabs: number
-  let one: any
+  let one: Opened
   let tabsBeforeStart: number
-  let addressBeforeMenu: any
+  let addressBeforeMenu: unknown
   let tabsBeforeMenu: number
   // Visits are remembered with their titles and answer what is typed in the address bar.
   const saved = async () =>
-    JSON.parse(String((await ui(`localStorage.getItem('alwith.browser.library.v1')`)) ?? "null"))
+    JSON.parse(
+      (await ui<string | null>(`localStorage.getItem('alwith.browser.library.v1')`)) ?? "null"
+    ) as Library | null
   const typeAddress = (text: string) =>
     ui(
       `(() => { const panel = document.querySelector('[role=tabpanel]:not([inert])'); const input = panel.querySelector('input[aria-label="网页地址"]'); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)}); input.dispatchEvent(new Event('input', { bubbles: true })); return true })()`
@@ -116,18 +137,18 @@ describe("browser chrome", () => {
         key: code.slice(3).toLowerCase()
       }
     })
-  const evaluate = async (expression: string) =>
-    (await a("browser_evaluate", { target: one.target, expression })).result
-  const panel = (script: string) =>
-    ui(`(() => { const panel = document.querySelector('[role=tabpanel]:not([inert])'); ${script} })()`)
+  const evaluate = async <T = unknown>(expression: string) =>
+    (await a<Evaluated<T>>("browser_evaluate", { target: one.target, expression })).result
+  const panel = <T = unknown>(script: string) =>
+    ui<T>(`(() => { const panel = document.querySelector('[role=tabpanel]:not([inert])'); ${script} })()`)
   const press = (name: string) =>
     panel(
       `[...panel.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(name)} || b.textContent.trim() === ${JSON.stringify(name)}).click(); return true`
     )
   const matches = () => panel(`return panel.querySelector('[role=search] [aria-live]')?.textContent ?? ''`)
   // The page's context menu is the application's: drawn where the user pointed, with what a browser offers there.
-  const rightClick = async (selector: string) => {
-    const [x, y] = await evaluate(
+  const rightClick = async (selector: string): Promise<[number, number]> => {
+    const [x, y] = await evaluate<[number, number]>(
       `(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)] })()`
     )
     for (const type of ["mousePressed", "mouseReleased"])
@@ -136,7 +157,7 @@ describe("browser chrome", () => {
         method: "Input.dispatchMouseEvent",
         params: { type, x, y, button: "right", clickCount: 1 }
       })
-    return [x, y] as [number, number]
+    return [x, y]
   }
   // Entries are asked for by what they do, which no language changes.
   const menuItems = () =>
@@ -171,7 +192,7 @@ describe("browser chrome", () => {
   // Pages follow the application's one interface zoom, including on a site visited for the first time.
   const viewport = async () =>
     (
-      await a("browser_evaluate", {
+      await a<Evaluated<{ width: number; ratio: number }>>("browser_evaluate", {
         target: one.target,
         expression: "({ width: innerWidth, ratio: devicePixelRatio })"
       })
@@ -196,7 +217,7 @@ describe("browser chrome", () => {
   })
 
   test("back and forward are offered as the native history allows", async () => {
-    one = await a("browser_open", { url: `${origin}/a` })
+    one = await a<Opened>("browser_open", { url: `${origin}/a` })
     await a("browser_wait", { target: one.target, selector: 'body[data-route="/a"]' })
     await waitFor(async () => (await toolbar("刷新")) === "enabled", "Reload not offered after load")
     assert.equal(await toolbar("后退"), "disabled")
@@ -214,11 +235,11 @@ describe("browser chrome", () => {
   test("visits are remembered with their titles and suggested in the address bar", async () => {
     await waitFor(
       async () =>
-        (await saved())?.history.filter((visit: any) => visit.url.startsWith(origin) && /^Page [ab]$/.test(visit.title))
+        (await saved())?.history.filter((visit) => visit.url.startsWith(origin) && /^Page [ab]$/.test(visit.title))
           .length === 2,
       "Visits were not recorded with their titles"
     )
-    const visitsToA = (await saved()).history.find((visit: any) => visit.url === `${origin}/a`).visits
+    const visitsToA = (await saved())!.history.find((visit) => visit.url === `${origin}/a`)!.visits
     assert.ok(visitsToA >= 2, "Going back to a page is a visit to it")
     await typeAddress(`127.0.0.1:${server.port}/b`)
     const offered = String(
@@ -236,7 +257,7 @@ describe("browser chrome", () => {
       `[...document.querySelector('[role=tabpanel]:not([inert])').querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '添加书签').click(); true`
     )
     await waitFor(
-      async () => (await saved()).bookmarks.some((bookmark: any) => bookmark.url === `${origin}/a`),
+      async () => (await saved())!.bookmarks.some((bookmark) => bookmark.url === `${origin}/a`),
       "Bookmark not saved"
     )
     tabsBeforeStart = Number(await ui(`document.querySelectorAll('[role=tab]').length`))
@@ -318,9 +339,13 @@ describe("browser chrome", () => {
     addressBeforeMenu = await shownAddress()
     const [linkX, linkY] = await rightClick("#next")
     await waitFor(async () => String(await menuItems()).includes("copy:"), "No context menu for a link")
-    assert.deepEqual(JSON.parse(String(await menuItems())).slice(0, 3), ["say", `open:${origin}/b`, `copy:${origin}/b`])
+    assert.deepEqual((JSON.parse(String(await menuItems())) as string[]).slice(0, 3), [
+      "say",
+      `open:${origin}/b`,
+      `copy:${origin}/b`
+    ])
     const placement = () =>
-      panel(`
+      panel<[number, number, number, number]>(`
         const surface = panel.querySelector('embed').getBoundingClientRect();
         const anchor = document.querySelector('span[data-slot=dropdown-menu-trigger]').getBoundingClientRect();
         return [anchor.left, anchor.top, surface.left, surface.top]
@@ -359,8 +384,9 @@ describe("browser chrome", () => {
   test.skipIf(process.platform !== "darwin")(
     "native editing shortcuts reach the focused guest editor once",
     async () => {
-      const { target } = await a("browser_open", { url: `${origin}/edit` })
-      const guest = async (expression: string) => (await a("browser_evaluate", { target, expression })).result
+      const { target } = await a<Opened>("browser_open", { url: `${origin}/edit` })
+      const guest = async <T = unknown>(expression: string) =>
+        (await a<Evaluated<T>>("browser_evaluate", { target, expression })).result
       const draftState = (name: string) => guest(`document.querySelector('#draft').dataset.${name}`)
       const pressEdit = async (key: string) => {
         await waitFor(async () => {
@@ -395,7 +421,7 @@ describe("browser chrome", () => {
         })
         return true
       })()`)
-        const [x, y] = await guest(`(() => {
+        const [x, y] = await guest<[number, number]>(`(() => {
         const box = document.querySelector('#draft').getBoundingClientRect()
         return [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)]
       })()`)
@@ -574,11 +600,11 @@ describe("browser chrome", () => {
     await anywhere("清除此网站的数据")
     await waitFor(
       async () =>
-        (await a("browser_evaluate", {
+        (await a<Evaluated>("browser_evaluate", {
           target: one.target,
           expression: "window.beforeClear !== true && document.readyState === 'complete'"
         })
-          .then((reply: { result: unknown }) => reply.result)
+          .then((reply) => reply.result)
           .catch(() => false)) === true,
       "The page was not loaded afresh"
     )
@@ -624,7 +650,7 @@ describe("browser chrome", () => {
 
     test("a download lands in the Downloads folder under the file's own name", async () => {
       await evaluate(`location.href = '/download/${file}'; true`)
-      await landed(copies[0]!)
+      await landed(copies[0])
     })
 
     test("a repeated automatic download is asked about, and never lands over an existing file", async () => {
@@ -634,9 +660,9 @@ describe("browser chrome", () => {
         String(await waitFor(prompt, "A repeated automatic download was not asked about")),
         /自动下载多个文件/
       )
-      assert.equal(await Bun.file(copies[1]!).exists(), false)
+      assert.equal(await Bun.file(copies[1]).exists(), false)
       await press("允许")
-      await landed(copies[1]!)
+      await landed(copies[1])
     })
 
     test("a download in progress is listed with its progress, and cancelling leaves nothing behind", async () => {
@@ -690,7 +716,7 @@ describe("browser chrome", () => {
 
   test("a page's own dialogs never hold the application, and automation still gets their answers", async () => {
     // A dialog raised under a conversation's action is the conversation's to answer; the reader is shown it too.
-    const asked = await a("browser_evaluate", {
+    const asked = await a<Asked>("browser_evaluate", {
       target: one.target,
       expression: "new Promise((resolve) => setTimeout(() => resolve(confirm('continue?')), 0))"
     })
@@ -701,14 +727,17 @@ describe("browser chrome", () => {
       async () => (await panel(`return panel.querySelector('[role=alertdialog]') !== null`)) === true,
       "The reader is not shown the page's question"
     )
-    assert.equal((await a("browser_dialog", { target: one.target, id: asked.dialog.id, accept: false })).result, false)
-    const told = await a("browser_evaluate", {
+    assert.equal(
+      (await a<Evaluated>("browser_dialog", { target: one.target, id: asked.dialog.id, accept: false })).result,
+      false
+    )
+    const told = await a<Asked>("browser_evaluate", {
       target: one.target,
       expression: "new Promise((resolve) => setTimeout(() => { alert('done'); resolve('returned') }, 0))"
     })
     assert.equal(told.dialog.message, "done", JSON.stringify(told))
     assert.equal(
-      (await a("browser_dialog", { target: one.target, id: told.dialog.id, accept: true })).result,
+      (await a<Evaluated>("browser_dialog", { target: one.target, id: told.dialog.id, accept: true })).result,
       "returned"
     )
     await waitFor(
@@ -723,7 +752,7 @@ describe("browser chrome", () => {
     if ((await ipc("plugin:window|is_focused", { label: "main" })) !== true)
       skip("The test application is not in front, and fullscreen is granted only to the one that is")
     // The request says it is a user's gesture rather than lean on an earlier click.
-    const entered = await a("browser_cdp", {
+    const entered = await a<Evaluated<{ value: unknown }>>("browser_cdp", {
       target: one.target,
       method: "Runtime.evaluate",
       params: {
@@ -829,7 +858,7 @@ describe("browser chrome", () => {
     await a("browser_type", { target: one.target, selector: "#draft", text: "中文 draft" })
     await a("browser_press", { target: one.target, selector: "#draft", key: "ControlOrMeta+A" })
     assert.equal(
-      (await a("browser_evaluate", { target: one.target, expression: "getSelection().toString()" })).result,
+      (await a<Evaluated>("browser_evaluate", { target: one.target, expression: "getSelection().toString()" })).result,
       "中文 draft"
     )
   })
@@ -842,13 +871,20 @@ describe("browser chrome", () => {
     )
     assert.equal(
       await (
-        await a("browser_evaluate", { target: one.target, expression: "document.querySelector('#draft').value" })
+        await a<Evaluated>("browser_evaluate", {
+          target: one.target,
+          expression: "document.querySelector('#draft').value"
+        })
       ).result,
       "中文 draft"
     )
     assert.deepEqual(
-      (await a("browser_evaluate", { target: one.target, expression: "seen.filter((code) => code === 'KeyL')" }))
-        .result,
+      (
+        await a<Evaluated>("browser_evaluate", {
+          target: one.target,
+          expression: "seen.filter((code) => code === 'KeyL')"
+        })
+      ).result,
       []
     )
   })
@@ -858,7 +894,8 @@ describe("browser chrome", () => {
     await waitFor(async () => (await tabCount()) === baseTabs + 2, "Cmd+T inside the page did not open a tab")
     await chord(87, "KeyW", 13)
     await waitFor(
-      async () => !(await a("browser_list")).targets.some((value: any) => value.id === one.target),
+      async () =>
+        !(await a<{ targets: { id: string }[] }>("browser_list")).targets.some((value) => value.id === one.target),
       "Cmd+W inside the page did not close its tab"
     )
   })

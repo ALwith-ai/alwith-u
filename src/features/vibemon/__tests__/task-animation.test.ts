@@ -162,7 +162,7 @@ test("re-presenting a supported hover cannot replace it with the running pose", 
   engine.hover(true)
   engine.resume()
   expect(frames.at(-1)).toBe("hover")
-  await engine.presentAt(async () => ({ x: 0, y: 0 }))
+  await engine.presentAt(() => Promise.resolve({ x: 0, y: 0 }))
   expect(frames.at(-1)).toBe("hover")
   engine.hover(false)
   expect(frames.at(-1)).toBe("working")

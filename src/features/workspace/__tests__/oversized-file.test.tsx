@@ -18,7 +18,7 @@ test.each(["report.txt", "document.docx", "archive.zip"])(
     const read = vi.spyOn(fs, "readFile")
     const write = vi.spyOn(fs, "writeFile")
     const error = vi.fn()
-    const editor = createEditorController({ fs, confirmClose: async () => "cancel", reportError: error })
+    const editor = createEditorController({ fs, confirmClose: () => Promise.resolve("cancel"), reportError: error })
     const external = vi.fn(async () => {})
     const reveal = vi.fn(async () => {})
     const preview = vi.fn(() => <div>File contents</div>)

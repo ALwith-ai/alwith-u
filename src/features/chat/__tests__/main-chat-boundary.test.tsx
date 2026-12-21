@@ -54,7 +54,7 @@ test("corrupt browser history does not block App startup, and chat rendering can
     expect(await view.findByRole("textbox", { name: "Test composer" })).toBeVisible()
     expect(sidebar).toBeInTheDocument()
   } finally {
-    await act(async () => view.unmount())
+    await act(() => Promise.resolve(view.unmount()))
     connect.mockRestore()
     localStorage.removeItem(libraryKey)
     localStorage.removeItem(`${libraryKey}.recovery`)

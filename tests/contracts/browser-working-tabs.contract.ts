@@ -25,11 +25,11 @@ describe("tabs a conversation works on", () => {
   /** Frames a page is given in half a second, and how wide it is. */
   const drawn = async (tools: BrowserTools, target: string) =>
     (
-      await tools("browser_evaluate", {
+      await tools<{ result: { frames: number; width: number; height: number } }>("browser_evaluate", {
         target,
         expression: `new Promise(done=>{const start=performance.now();let frames=0;const tick=()=>{frames++;if(performance.now()-start<500)requestAnimationFrame(tick)};requestAnimationFrame(tick);setTimeout(()=>done({frames,width:innerWidth,height:innerHeight}),520)})`
       })
-    ).result as { frames: number; width: number; height: number }
+    ).result
   /** The fewest frames of several half seconds in a row: a surface stops being drawn a moment after it is hidden. */
   const steadily = async (tools: BrowserTools, target: string) => {
     let fewest = Infinity
@@ -55,8 +55,8 @@ describe("tabs a conversation works on", () => {
 
   test("two conversations work in a tab each, one behind the other", async () => {
     ;[a, b] = await Promise.all([talks.agent(), talks.agent()])
-    behind = (await a("browser_open", { url: `${origin}/A` })).target
-    shown = (await b("browser_open", { url: `${origin}/B` })).target
+    behind = (await a<{ target: string }>("browser_open", { url: `${origin}/A` })).target
+    shown = (await b<{ target: string }>("browser_open", { url: `${origin}/B` })).target
     targets.push(behind, shown)
     // A caret blinking in a field repaints the page for as long as it is there, as real pages do.
     for (const [tools, target] of [
@@ -117,8 +117,11 @@ describe("tabs a conversation works on", () => {
   })
 
   test("a website is told languages as Chrome states them, without a script", async () => {
-    const { result } = await a("browser_evaluate", { target: behind, expression: "navigator.languages" })
-    for (const language of result as string[])
+    const { result } = await a<{ result: string[] }>("browser_evaluate", {
+      target: behind,
+      expression: "navigator.languages"
+    })
+    for (const language of result)
       assert.match(language, /^[a-z]{2,3}(-([A-Z]{2}|\d{3}))?$/, `${language} in ${JSON.stringify(result)}`)
   })
 })

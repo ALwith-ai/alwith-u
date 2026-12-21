@@ -75,7 +75,8 @@ export function TerminalWorkspacePane({
       from: string
     } | null>(null)
   const { ask, dialog } = useHostDialog()
-  const removed = useMemo(() => new Map<string, number>(), [sessionId])
+  // The removal order belongs to one session; a new session starts with a new record.
+  const removed = useMemo(() => ({ sessionId, order: new Map<string, number>() }), [sessionId]).order
   const entriesRef = useRef(entries)
   const searchFocus = useRef<HTMLElement | null>(null)
   entriesRef.current = entries

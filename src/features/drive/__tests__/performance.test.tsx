@@ -19,7 +19,7 @@ const bridge = vi.hoisted(() => ({
 }))
 await vi.mock("../controller", async () => {
   const { createDriveController } = await import("@alwith/module-drive")
-  const transport = { request: bridge.request, subscribe: async () => () => {} }
+  const transport = { request: bridge.request, subscribe: () => Promise.resolve(() => {}) }
   return { drive: createDriveController(transport), driveTransport: transport }
 })
 await vi.mock("../use-drive-visible", () => ({ useDriveVisible: () => true }))
@@ -67,10 +67,10 @@ test("failed transfer lookup settles instead of querying again after its own res
   await initI18n("en")
   const snapshot = initial()
   bridge.request.mockClear()
-  bridge.request.mockImplementation(async (request) => {
-    if (request.type === "snapshot") return { type: "snapshot", data: structuredClone(snapshot) }
-    if (request.type === "failedUploads") return { type: "failedUploads", data: [] }
-    throw new Error(`Unexpected request: ${request.type}`)
+  bridge.request.mockImplementation((request) => {
+    if (request.type === "snapshot") return Promise.resolve({ type: "snapshot", data: structuredClone(snapshot) })
+    if (request.type === "failedUploads") return Promise.resolve({ type: "failedUploads", data: [] })
+    return Promise.reject(new Error(`Unexpected request: ${request.type}`))
   })
   await drive.attach()
   vi.useFakeTimers()
@@ -85,10 +85,10 @@ test("unrelated synchronization events do not render document selectors and badg
   let listener!: (event: DriveEvent) => void
   const snapshot = initial()
   const controller = createDriveController({
-    request: async () => ({ type: "snapshot", data: snapshot }),
-    subscribe: async (receive) => {
+    request: () => Promise.resolve({ type: "snapshot", data: snapshot }),
+    subscribe: (receive) => {
       listener = receive
-      return () => {}
+      return Promise.resolve(() => {})
     }
   })
   await controller.attach()
@@ -136,18 +136,18 @@ test("background transfer tracking does not repaint the launcher on every sync e
   let listener!: (event: DriveEvent) => void
   const snapshot = initial()
   const controller = createDriveController({
-    subscribe: async (receive) => {
+    subscribe: (receive) => {
       listener = receive
-      return () => {}
+      return Promise.resolve(() => {})
     },
-    request: async (request) => {
+    request: (request) => {
       if (request.type === "ownershipGuard")
-        return {
+        return Promise.resolve({
           type: "ownershipGuard",
           data: { unknownPersonalRoots: 0, threshold: 10, active: false, syncAllPersonal: false }
-        }
-      if (request.type === "shared") return { type: "shared", data: [] }
-      return { type: "snapshot", data: structuredClone(snapshot) }
+        })
+      if (request.type === "shared") return Promise.resolve({ type: "shared", data: [] })
+      return Promise.resolve({ type: "snapshot", data: structuredClone(snapshot) })
     }
   })
   await controller.attach()
@@ -160,7 +160,7 @@ test("background transfer tracking does not repaint the launcher on every sync e
         mode="launcher"
         locale="en"
         onOpenProject={async () => {}}
-        confirm={async () => false}
+        confirm={() => Promise.resolve(false)}
       />
     </Profiler>
   )

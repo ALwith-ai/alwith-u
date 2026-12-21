@@ -13,8 +13,9 @@ const ipc = script
 async function dispatch(command: string, response: Response) {
   const logs: string[] = []
   const internals = {
-    invoke: async (_command: string, entry: { message: string }) => {
+    invoke: (_command: string, entry: { message: string }) => {
       logs.push(entry.message)
+      return Promise.resolve()
     },
     convertFileSrc: (path: string) => `http://ipc.localhost/${path}`,
     runCallback: (_id: number, _data: unknown) => {}
@@ -24,7 +25,7 @@ async function dispatch(command: string, response: Response) {
   })
   runInNewContext(ipc, {
     window: { __TAURI_INTERNALS__: internals },
-    fetch: async () => response,
+    fetch: () => Promise.resolve(response),
     Headers,
     TextDecoder,
     console

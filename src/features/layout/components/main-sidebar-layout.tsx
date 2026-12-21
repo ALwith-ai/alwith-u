@@ -83,11 +83,12 @@ export function MainSidebarLayout({
   const closeBrowser = () => setBrowser((state) => ({ ...state, hidden: true }))
   const [chatLinks, setChatLinks] = useState<readonly { id: string; url: string }[]>([])
   const openChatLink = useCallback(
-    async (url: string) => {
-      if (!capabilities?.embeddedBrowser) throw new Error(t("browser.embeddedUnavailable"))
+    (url: string) => {
+      if (!capabilities?.embeddedBrowser) return Promise.reject(new Error(t("browser.embeddedUnavailable")))
       const destination = new URL(url).href
       setChatLinks((links) => [...links, { id: crypto.randomUUID(), url: destination }])
       showBrowser()
+      return Promise.resolve()
     },
     [capabilities?.embeddedBrowser, showBrowser, t]
   )

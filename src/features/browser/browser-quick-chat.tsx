@@ -122,6 +122,9 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
     : `translate3d(${side === "right" ? `calc(${dock.x}px - 100%)` : `${dock.x}px`}, ${edge === "bottom" ? `calc(${dock.y}px - 100%)` : `${dock.y}px`}, 0)`
   const opened = useRef(false)
   const retryReplace = useRef(false)
+  // The store as last rendered, for effects that read it without following it.
+  const rendered = useRef(state)
+  rendered.current = state
 
   const prepare = async (replace = false) => {
     if (busyRef.current) return
@@ -192,7 +195,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
       setIconReady(true)
       return
     }
-    setMinimizedCorner({ side: state.side, edge: state.edge })
+    setMinimizedCorner({ side: rendered.current.side, edge: rendered.current.edge })
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const timer = window.setTimeout(() => setIconReady(true), reduced ? 0 : 260)
     return () => window.clearTimeout(timer)
@@ -240,7 +243,8 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
   }, [active, state.expanded])
   useEffect(() => {
     if (!active || !state.expanded) return
-    if (opened.current && state.sessionId !== null && client.state.sessions[state.sessionId]?.attached) return
+    const { sessionId } = rendered.current
+    if (opened.current && sessionId !== null && client.state.sessions[sessionId]?.attached) return
     opened.current = true
     void prepare()
   }, [active, state.expanded])

@@ -445,8 +445,7 @@ function Canvas({
     const current = store.getSnapshot() ?? { nodes: [], edges: [] }
     const parents = new Map<string, CanvasNode>()
     for (const group of current.nodes)
-      if (group.type === "group")
-        for (const id of nodesInside(current as CanvasDocument, group.id)) parents.set(id, group)
+      if (group.type === "group") for (const id of nodesInside(current, group.id)) parents.set(id, group)
     return { current, parents }
   }
   // Lay everything out along its links; what sits inside a group moves with the group.

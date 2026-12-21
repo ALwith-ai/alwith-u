@@ -81,7 +81,7 @@ Always answer the user in Chinese.
   Bun 1.5), with jsdom and jest-dom: component suites run in the `frontend` suite (jsdom,
   `bun-test.setup.ts` stubs), `src/agent` and `src/core` suites in the `engine` suite (node)
   because a DOM in scope breaks the ACP stream tests. Tests import their API from
-  `vitest`, which Bun provides. `vi.mock` replaces a module for the application's own
+  `bun:test`. `vi.mock` replaces a module for the application's own
   files only; to replace one that a dependency package imports, use `mock.module` from
   `bun:test`, and copy the real exports first when the mock keeps some of them.
   Vitest itself remains for the contracts and the Storybook checks, which have their

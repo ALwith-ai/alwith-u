@@ -56,7 +56,7 @@ test("a detached device waits for its conversation and receives a failed admissi
   renderHook(useDeviceWindowContext)
   const acceptance = Promise.withResolvers<string>()
   prompt.mockReturnValue(acceptance.promise)
-  const settled = vi.fn()
+  const settled = vi.fn<(failure: unknown) => void>()
   const submission = sendDetachedDeviceRemark("owner", {
     text: "Adjust this",
     context: "Selected region",

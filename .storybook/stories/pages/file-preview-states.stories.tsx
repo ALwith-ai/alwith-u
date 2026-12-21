@@ -158,7 +158,7 @@ export const SaveRetry = meta.story({
     }
   },
   play: async (context) => {
-    await SaveError.play!(context)
+    await SaveError.play(context)
     await context.userEvent.keyboard("{Meta>}s{/Meta}")
     await waitFor(() =>
       expect(new TextDecoder().decode(virtualFiles.get(`${PROJECT_DIRECTORY}/notes.txt`))).toContain(
@@ -189,7 +189,7 @@ export const SavePending = meta.story({
     const panel = canvasElement.querySelector<HTMLElement>("#file-workspace-panel")
     if (!panel) throw new Error("File workspace is missing")
     const buttons = within(panel).getAllByRole("button", { name: "更多操作" })
-    await userEvent.click(buttons[0]!)
+    await userEvent.click(buttons[0])
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole("menuitem", { name: "保存中…" })
     ).toBeDisabled()

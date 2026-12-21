@@ -215,14 +215,15 @@ export function ChatWindow({ preferences }: { preferences: Preferences }) {
           current.current.cwd !== target.cwd
         )
           return
-        await operation.run(async () => {
+        await operation.run(() => {
           setCwd(directory)
           setProjectId(undefined)
           if (current.current.selectedId === null || client.state.draftSessions[current.current.selectedId] === "chat")
-            return
+            return Promise.resolve()
           setSelectedId(null)
           importDraft(DRAFT_SESSION_ID, null)
           setGeneration((value) => value + 1)
+          return Promise.resolve()
         })
       })
       .catch(report)

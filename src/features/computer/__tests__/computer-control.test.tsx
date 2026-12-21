@@ -36,17 +36,20 @@ beforeEach(() => {
     diagnostics: "",
     permissions: { supported: true, accessibility: true, screenCapture: true }
   }
-  native.computerStatus.mockImplementation(async () => structuredClone(status))
-  native.computerStart.mockImplementation(async () => {
+  native.computerStatus.mockImplementation(() => Promise.resolve(structuredClone(status)))
+  native.computerStart.mockImplementation(() => {
     status.enabled = true
     status.phase = "ready"
+    return Promise.resolve()
   })
-  native.computerStop.mockImplementation(async () => {
+  native.computerStop.mockImplementation(() => {
     status.enabled = false
     status.phase = "disabled"
+    return Promise.resolve()
   })
-  settings.update.mockImplementation(async (changes: Record<string, boolean>) => {
+  settings.update.mockImplementation((changes: Record<string, boolean>) => {
     settings.get.mockReturnValue(changes["computer.enabled"])
+    return Promise.resolve()
   })
 })
 afterEach(() => {
@@ -118,10 +121,10 @@ test.each(["failed", "verifying", "stopping"])("polling never restarts a driver 
 
 test("failed automatic verification is visible and is not retried every second", async () => {
   settings.get.mockReturnValue(true)
-  native.computerStart.mockImplementation(async () => {
+  native.computerStart.mockImplementation(() => {
     status.phase = "failed"
     status.lastError = "capture unavailable"
-    throw new Error(status.lastError)
+    return Promise.reject(new Error(status.lastError))
   })
   const view = renderHook(useComputerStatus)
   await poll()
@@ -142,7 +145,7 @@ test("unmounting during a permission query prevents a late automatic start", asy
   )
   const view = renderHook(useComputerStatus)
   view.unmount()
-  await act(async () => resolve(status))
+  await act(() => Promise.resolve(resolve(status)))
   await poll(3000)
   expect(native.computerStart).not.toHaveBeenCalled()
   expect(native.computerStatus).toHaveBeenCalledOnce()

@@ -5,19 +5,16 @@ import { expect, vi } from "bun:test"
  * the engine project (node environment) only gets the matcher extension.
  */
 import * as matchers from "@testing-library/jest-dom/matchers"
-import type { TestingLibraryMatchers } from "@testing-library/jest-dom/matchers"
 
 // jest-dom ships these typings for bun:test but does not export them.
-declare module "bun:test" {
-  interface Matchers<T> extends TestingLibraryMatchers<AsymmetricMatcher, T> {}
-}
+import type {} from "./node_modules/@testing-library/jest-dom/types/bun"
 
 expect.extend(matchers)
 
 // No test window has focus unless a test says so: nothing is acknowledged as read by accident.
 await vi.mock("@/lib/window-focus", async (original) => ({
   ...(await original<typeof import("@/lib/window-focus")>()),
-  windowFocus: { current: async () => false, subscribe: async () => () => {} }
+  windowFocus: { current: () => Promise.resolve(false), subscribe: () => Promise.resolve(() => {}) }
 }))
 
 if (typeof document !== "undefined") {

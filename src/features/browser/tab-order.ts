@@ -8,11 +8,11 @@ interface Ordered {
 export function moveTab<T extends Ordered>(tabs: readonly T[], moved: string, target: string): T[] {
   const from = tabs.findIndex((tab) => tab.id === moved)
   const to = tabs.findIndex((tab) => tab.id === target)
-  if (from === -1 || to === -1 || from === to || Boolean(tabs[from]!.pinned) !== Boolean(tabs[to]!.pinned))
+  if (from === -1 || to === -1 || from === to || Boolean(tabs[from].pinned) !== Boolean(tabs[to].pinned))
     return [...tabs]
   const next = [...tabs]
   const [tab] = next.splice(from, 1)
-  next.splice(to, 0, tab!)
+  next.splice(to, 0, tab)
   return next
 }
 
@@ -29,7 +29,7 @@ export function pinTab<T extends Ordered>(tabs: readonly T[], id: string, pinned
 export function insertAfter<T extends Ordered>(tabs: readonly T[], id: string, created: T): T[] {
   const index = tabs.findIndex((tab) => tab.id === id)
   if (index === -1) return [...tabs, created]
-  const after = tabs[index]!.pinned && !created.pinned ? tabs.findLastIndex((tab) => tab.pinned) : index
+  const after = tabs[index].pinned && !created.pinned ? tabs.findLastIndex((tab) => tab.pinned) : index
   return [...tabs.slice(0, after + 1), created, ...tabs.slice(after + 1)]
 }
 

@@ -9,7 +9,7 @@ describe("runtime panels", () => {
   let capabilities: { backend: string; embeddedBrowser: boolean }
   // A window just made has no address for a moment, and listing fails until it has: asked again.
   const windows = async (): Promise<{ label: string; url: string }[] | undefined> =>
-    rpc("windows.list", {}).then(
+    rpc<{ windows: { label: string; url: string }[] }>("windows.list", {}).then(
       (list) => list.windows,
       () => undefined
     )
@@ -80,7 +80,7 @@ describe("runtime panels", () => {
     type Point = { x: number; y: number }
     type Size = { width: number; height: number }
     type Display = { position: Point; size: Size; scaleFactor: number; workArea: { position: Point; size: Size } }
-    const display = async (label: string) => (await ipc("plugin:window|current_monitor", { label })) as Display | null
+    const display = async (label: string) => ipc<Display | null>("plugin:window|current_monitor", { label })
     const target = await display("main")
     assert.ok(target)
     const { workArea } = target

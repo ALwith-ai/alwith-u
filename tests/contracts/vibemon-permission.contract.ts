@@ -70,10 +70,15 @@ test("a backgrounded main window presents and resolves each permission in the Vi
           `JSON.parse(document.querySelector('#root').dataset.result ?? 'null')?.outcome?.optionId === '${optionId}'`
         )
       }, `${kind} did not reach the original request`)
-      await waitFor(async () => !(await visible()), "The answered permission did not close").catch(async (error) => {
-        const state = await evaluate(pet, "Object.assign({}, document.querySelector('#root').dataset)")
-        throw new Error(`${error.message}. Pet fixture state ${JSON.stringify(state)}`, { cause: error })
-      })
+      await waitFor(async () => !(await visible()), "The answered permission did not close").catch(
+        async (error: unknown) => {
+          const state = await evaluate(pet, "Object.assign({}, document.querySelector('#root').dataset)")
+          throw new Error(
+            `${error instanceof Error ? error.message : String(error)}. Pet fixture state ${JSON.stringify(state)}`,
+            { cause: error }
+          )
+        }
+      )
     }
 
     await ipc("plugin:window|center", { label: main })

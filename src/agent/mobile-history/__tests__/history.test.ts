@@ -15,6 +15,43 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** A native reader that answers at once; what the reply throws rejects the read. */
+const native = (reply: (method: string, params: ObjectValue) => ObjectValue) => ({
+  read: (method: string, params: ObjectValue): Promise<ObjectValue> =>
+    new Promise((resolve) => resolve(reply(method, params)))
+})
+
+interface ContentRef {
+  kind: string
+  contentId: string
+  byteLength: number
+  entityId: string
+}
+interface Update {
+  sessionUpdate: string
+  messageId: string
+  content: { text: string }[]
+  _meta: {
+    codex: {
+      turnDurationMs?: number
+      reasoningDurationMs?: number
+      historyItemId?: string
+      historyError?: string
+      historyContent?: ContentRef
+      historyTurnStart?: boolean
+    }
+  }
+}
+/** The session update a history line carries. */
+const updateOf = (line: string): Update => (JSON.parse(line) as { params: { update: Update } }).params.update
+/** The deferred content the lines refer to. */
+const refsOf = (lines: string[]): ContentRef[] =>
+  lines.map((line) => updateOf(line)._meta.codex.historyContent).filter((ref): ref is ContentRef => Boolean(ref))
+type Block = { type: string; mimeType?: string; data?: string }
+/** The first block of the first entry in a cached content chunk. */
+const cachedBlock = (data: string): Block =>
+  (JSON.parse(Buffer.from(data, "base64").toString()) as { content: Block[] }[])[0].content[0]
+
 it("matches the published ACP entity identities and selects the display reasoning", () => {
   const user = { type: "userMessage", id: "native", content: [{ type: "text", text: "hello" }] }
   expect(project({ ...user, clientId: "steer" }, "turn")[0]).toMatchObject({
@@ -37,7 +74,7 @@ it("renders native question replies as readable history and preserves ordinary t
   const reply = { questionItemId: "q", question: "Where?", answer: "  Remote  " }
   const envelope = `<send_user_message_question_reply>\n${JSON.stringify([reply])}\n</send_user_message_question_reply>`
   const content = (text: string) =>
-    project({ type: "userMessage", id: "r", content: [{ type: "text", text }] }, "t")[0]!.content
+    project({ type: "userMessage", id: "r", content: [{ type: "text", text }] }, "t")[0].content
   expect(content(envelope)).toEqual([{ type: "text", text: "Where?\n  Remote  " }])
   expect(content(`Example: ${envelope}`)).toEqual([{ type: "text", text: `Example: ${envelope}` }])
 })
@@ -69,27 +106,25 @@ it.each([
     { id: "question", type: "userMessage", content: [{ type: "text", text: "question" }] }
   ]
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/turns/list") {
-          const full = params.itemsView === "full"
-          return {
-            data: [{ id: "turn", ...(legacy !== full ? {} : timing), ...(full ? { items: items.toReversed() } : {}) }],
-            nextCursor: null
-          }
+    native((method, params) => {
+      if (method === "thread/turns/list") {
+        const full = params.itemsView === "full"
+        return {
+          data: [{ id: "turn", ...(legacy !== full ? {} : timing), ...(full ? { items: items.toReversed() } : {}) }],
+          nextCursor: null
         }
-        if (legacy) throw new NativeError(-32601, "unsupported")
-        const i = Number(params.cursor ?? 0)
-        return { data: [{ turnId: "turn", item: items[i] }], nextCursor: i < 2 ? String(i + 1) : null }
       }
-    },
+      if (legacy) throw new NativeError(-32601, "unsupported")
+      const i = Number(params.cursor ?? 0)
+      return { data: [{ turnId: "turn", item: items[i] }], nextCursor: i < 2 ? String(i + 1) : null }
+    }),
     cache
   )
   let cursor: string | null = null
-  const updates = []
+  const updates: Update["_meta"]["codex"][] = []
   do {
     const page = await pages.read("s", cursor, 1024, signal)
-    updates.unshift(...page.lines.map((line) => JSON.parse(line).params.update._meta.codex))
+    updates.unshift(...page.lines.map((line) => updateOf(line)._meta.codex))
     cursor = page.nextCursor
   } while (cursor)
   expect(updates.map((meta) => meta.turnDurationMs)).toEqual([expected, expected, expected])
@@ -133,62 +168,58 @@ it("retains terminal, diff and MCP media payloads without opening paths", () => 
 it("binds page cursors to a session and keeps an empty failed turn", async () => {
   const calls: string[] = []
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        calls.push(method)
-        const older = !!params.cursor
-        if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
-        return {
-          data: [
-            {
-              id: older ? "old" : "failed",
-              items: older ? [{ id: "u", type: "userMessage", content: [{ type: "text", text: "old" }] }] : [],
-              error: older ? null : { message: "declined" }
-            }
-          ],
-          nextCursor: older ? null : "next"
-        }
+    native((method, params) => {
+      calls.push(method)
+      const older = !!params.cursor
+      if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
+      return {
+        data: [
+          {
+            id: older ? "old" : "failed",
+            items: older ? [{ id: "u", type: "userMessage", content: [{ type: "text", text: "old" }] }] : [],
+            error: older ? null : { message: "declined" }
+          }
+        ],
+        nextCursor: older ? null : "next"
       }
-    },
+    }),
     cache
   )
   const recent = await pages.read("s", null, 2048, signal)
-  expect(JSON.parse(recent.lines[0]).params.update.messageId).toBe("codex-error:failed")
+  expect(updateOf(recent.lines[0]).messageId).toBe("codex-error:failed")
   await expect(pages.read("other", recent.nextCursor, 2048, signal)).rejects.toThrow("expired")
   const old = await pages.read("s", recent.nextCursor, 2048, signal)
-  expect(JSON.parse(old.lines[0]).params.update.messageId).toBe("u")
+  expect(updateOf(old.lines[0]).messageId).toBe("u")
   expect(old.nextCursor).toBeNull()
   expect(calls.filter((x) => x === "thread/items/list")).toHaveLength(2)
 })
 
 it("continues paging after a failed image generation without an artifact", async () => {
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/turns/list") {
-          return params.cursor
-            ? { data: [{ id: "older" }], nextCursor: null }
-            : { data: [{ id: "latest" }], nextCursor: "older-turn" }
-        }
-        const item =
-          params.turnId === "latest"
-            ? {
-                type: "imageGeneration",
-                id: "image",
-                status: "failed",
-                revisedPrompt: null,
-                result: "",
-                failure: { reason: "policy" }
-              }
-            : { type: "agentMessage", id: "answer", text: "Earlier answer" }
-        return { data: [{ turnId: params.turnId, item }], nextCursor: null }
+    native((method, params) => {
+      if (method === "thread/turns/list") {
+        return params.cursor
+          ? { data: [{ id: "older" }], nextCursor: null }
+          : { data: [{ id: "latest" }], nextCursor: "older-turn" }
       }
-    },
+      const item =
+        params.turnId === "latest"
+          ? {
+              type: "imageGeneration",
+              id: "image",
+              status: "failed",
+              revisedPrompt: null,
+              result: "",
+              failure: { reason: "policy" }
+            }
+          : { type: "agentMessage", id: "answer", text: "Earlier answer" }
+      return { data: [{ turnId: params.turnId, item }], nextCursor: null }
+    }),
     cache
   )
   const latest = await pages.read("s", null, 2048, signal)
   expect(latest.lines).toHaveLength(1)
-  const { update } = JSON.parse(latest.lines[0]!).params
+  const update = updateOf(latest.lines[0])
   expect(update).toMatchObject({
     sessionUpdate: "tool_call",
     toolCallId: "image",
@@ -198,10 +229,10 @@ it("continues paging after a failed image generation without an artifact", async
     _meta: { codex: { turnId: "latest" } }
   })
   expect(update._meta.codex).not.toHaveProperty("historyContent")
-  expect(latest.nextCursor).toEqual(expect.any(String))
+  expect<unknown>(latest.nextCursor).toEqual(expect.any(String) as unknown)
 
   const older = await pages.read("s", latest.nextCursor, 2048, signal)
-  expect(JSON.parse(older.lines[0]!).params.update).toMatchObject({
+  expect(updateOf(older.lines[0])).toMatchObject({
     messageId: "answer",
     content: [{ type: "text", text: "Earlier answer" }]
   })
@@ -218,26 +249,24 @@ it("keeps image generation in progress while waiting for an artifact", () => {
 
 it("preserves completed image data and saved image links", () => {
   const item = { type: "imageGeneration", id: "image", status: "completed", savedPath: "/tmp/image.png" }
-  expect(project({ ...item, result: "AQID" }, "turn")[0]!.content).toEqual([
+  expect(project({ ...item, result: "AQID" }, "turn")[0].content).toEqual([
     { type: "content", content: { type: "image", mimeType: "image/png", data: "AQID" } }
   ])
-  expect(project({ ...item, result: "" }, "turn")[0]!.content).toEqual([
+  expect(project({ ...item, result: "" }, "turn")[0].content).toEqual([
     { type: "content", content: { type: "resource_link", name: "Image", uri: "/tmp/image.png" } }
   ])
 })
 
 it("rejects a native cursor cycle and prefers per-turn item pagination", async () => {
   const pages = new HistoryPages(
-    {
-      async read(method, params): Promise<ObjectValue> {
-        if (method === "thread/turns/list") {
-          expect(params.itemsView).toBe("summary")
-          return { data: [{ id: "turn" }], nextCursor: null }
-        }
-        expect(params.turnId).toBe("turn")
-        return { data: [{ turnId: "turn", item: { type: "agentMessage", id: "a", text: "hi" } }], nextCursor: "loop" }
+    native((method, params) => {
+      if (method === "thread/turns/list") {
+        expect(params.itemsView).toBe("summary")
+        return { data: [{ id: "turn" }], nextCursor: null }
       }
-    },
+      expect(params.turnId).toBe("turn")
+      return { data: [{ turnId: "turn", item: { type: "agentMessage", id: "a", text: "hi" } }], nextCursor: "loop" }
+    }),
     cache
   )
   const first = await pages.read("s", null, 2048, signal)
@@ -258,24 +287,24 @@ it("verifies unaligned content ranges, session binding and fixed expiry", async 
 
 it("isolates a deferred oversized item and continues with the older item in the same turn", async () => {
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/turns/list") return { data: [{ id: "turn" }], nextCursor: null }
-        if (method === "thread/items/read") {
-          expect(params.itemIds).toEqual(["big"])
-          throw new NativeBudgetError()
-        }
-        expect(params.deferOutput).toEqual({ commandExecution: true, mcpToolCall: true })
-        return params.cursor
-          ? { data: [{ turnId: "turn", item: { id: "ok", type: "agentMessage", text: "older" } }], nextCursor: null }
-          : { data: [{ turnId: "turn", item: { id: "big" }, outputDeferred: true }], nextCursor: "older" }
+    native((method, params) => {
+      if (method === "thread/turns/list") return { data: [{ id: "turn" }], nextCursor: null }
+      if (method === "thread/items/read") {
+        expect(params.itemIds).toEqual(["big"])
+        throw new NativeBudgetError()
       }
-    },
+      expect(params.deferOutput).toEqual({ commandExecution: true, mcpToolCall: true })
+      return params.cursor
+        ? { data: [{ turnId: "turn", item: { id: "ok", type: "agentMessage", text: "older" } }], nextCursor: null }
+        : { data: [{ turnId: "turn", item: { id: "big" }, outputDeferred: true }], nextCursor: "older" }
+    }),
     cache
   )
   const recent = await pages.read("s", null, 2 * 1024 * 1024, signal)
-  const updates = recent.lines.map((line) => JSON.parse(line).params.update)
-  expect(updates.find((u) => u._meta.codex.historyItemId === "big")._meta.codex.historyError).toBe("history_size_limit")
+  const updates = recent.lines.map(updateOf)
+  expect(updates.find((u) => u._meta.codex.historyItemId === "big")?._meta.codex.historyError).toBe(
+    "history_size_limit"
+  )
   const all = recent.nextCursor
     ? [...recent.lines, ...(await pages.read("s", recent.nextCursor, 2 * 1024 * 1024, signal)).lines]
     : recent.lines
@@ -284,36 +313,32 @@ it("isolates a deferred oversized item and continues with the older item in the 
 
 it("continues past a legacy unidentifiable oversized turn", async () => {
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
-        if (params.itemsView === "full" && !params.cursor) throw new NativeBudgetError()
-        return params.cursor
-          ? { data: [{ id: "good", items: [{ id: "before", type: "agentMessage", text: "older" }] }], nextCursor: null }
-          : { data: [{ id: "big" }], nextCursor: "before" }
-      }
-    },
+    native((method, params) => {
+      if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
+      if (params.itemsView === "full" && !params.cursor) throw new NativeBudgetError()
+      return params.cursor
+        ? { data: [{ id: "good", items: [{ id: "before", type: "agentMessage", text: "older" }] }], nextCursor: null }
+        : { data: [{ id: "big" }], nextCursor: "before" }
+    }),
     cache
   )
   const recent = await pages.read("s", null, 2 * 1024 * 1024, signal)
-  expect(JSON.parse(recent.lines[0]).params.update.messageId).toBe("history-size:turn:big")
+  expect(updateOf(recent.lines[0]).messageId).toBe("history-size:turn:big")
   expect((await pages.read("s", recent.nextCursor, 2 * 1024 * 1024, signal)).lines[0]).toContain("older")
 })
 
 it("keeps items above 256 KiB behind a reference even with a 2 MiB page", async () => {
   const text = "a".repeat(256 * 1024 + 1)
   const pages = new HistoryPages(
-    {
-      async read(method) {
-        if (method === "thread/turns/list") return { data: [{ id: "turn" }], nextCursor: null }
-        return { data: [{ turnId: "turn", item: { id: "a", type: "agentMessage", text } }], nextCursor: null }
-      }
-    },
+    native((method) => {
+      if (method === "thread/turns/list") return { data: [{ id: "turn" }], nextCursor: null }
+      return { data: [{ turnId: "turn", item: { id: "a", type: "agentMessage", text } }], nextCursor: null }
+    }),
     cache
   )
   const page = await pages.read("s", null, 2 * 1024 * 1024, signal)
   expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThan(8192)
-  const ref = JSON.parse(page.lines[0]).params.update._meta.codex.historyContent
+  const [ref] = refsOf(page.lines.slice(0, 1))
   expect(ref.byteLength).toBeGreaterThan(256 * 1024)
   expect(ref.entityId).toBe("a")
 })
@@ -332,30 +357,28 @@ it.each([false, true])("keeps public replies before a follow-up across history p
     { id: "answer", type: "agentMessage", phase: "final_answer", text: "done" }
   ]
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        const older = params.turnId === "older" || params.cursor === "previous-turn"
-        const turn = older ? "older" : "t"
-        const history = older ? [prompt("older question"), progress("older progress")] : items
-        if (method === "thread/turns/list") {
-          return { data: [{ id: turn, items: history }], nextCursor: older ? null : "previous-turn" }
-        }
-        if (legacy) throw new NativeError(-32601, "unsupported")
-        const i = Number(params.cursor ?? 0)
-        return {
-          data: [{ turnId: turn, item: history.at(-1 - i) }],
-          nextCursor: i + 1 < history.length ? String(i + 1) : null
-        }
+    native((method, params) => {
+      const older = params.turnId === "older" || params.cursor === "previous-turn"
+      const turn = older ? "older" : "t"
+      const history = older ? [prompt("older question"), progress("older progress")] : items
+      if (method === "thread/turns/list") {
+        return { data: [{ id: turn, items: history }], nextCursor: older ? null : "previous-turn" }
       }
-    },
+      if (legacy) throw new NativeError(-32601, "unsupported")
+      const i = Number(params.cursor ?? 0)
+      return {
+        data: [{ turnId: turn, item: history.at(-1 - i) }],
+        nextCursor: i + 1 < history.length ? String(i + 1) : null
+      }
+    }),
     cache
   )
   let cursor: string | null = null
-  const updates = []
+  const updates: Update[] = []
   let pageCount = 0
   do {
     const page = await pages.read("s", cursor, 1024, signal)
-    updates.unshift(...page.lines.map((line) => JSON.parse(line).params.update))
+    updates.unshift(...page.lines.map(updateOf))
     cursor = page.nextCursor
     pageCount++
   } while (cursor)
@@ -389,13 +412,11 @@ it("ships the complete image question and final answer without transferring imag
     }
   ]
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/turns/list") return { data: [{ id: "t" }], nextCursor: "older" }
-        const i = Number(params.cursor ?? 0)
-        return { data: [{ turnId: "t", item: items[i] }], nextCursor: i + 1 < items.length ? String(i + 1) : null }
-      }
-    },
+    native((method, params) => {
+      if (method === "thread/turns/list") return { data: [{ id: "t" }], nextCursor: "older" }
+      const i = Number(params.cursor ?? 0)
+      return { data: [{ turnId: "t", item: items[i] }], nextCursor: i + 1 < items.length ? String(i + 1) : null }
+    }),
     cache
   )
   const lines: string[] = []
@@ -404,13 +425,13 @@ it("ships the complete image question and final answer without transferring imag
     const page = await pages.read("s", cursor, 2 * 1024 * 1024, signal)
     lines.unshift(...page.lines)
     cursor = page.nextCursor
-  } while (cursor && !JSON.parse(lines[0]).params.update._meta.codex.historyTurnStart)
+  } while (cursor && !updateOf(lines[0])._meta.codex.historyTurnStart)
   const wire = lines.join("")
   expect(wire).toContain("full question")
   expect(wire).toContain("final_answer")
   expect(wire).toContain("4761")
   expect(wire).not.toMatch(/hidden reasoning|hidden progress|AQIDAQID/)
-  const refs = lines.map((line) => JSON.parse(line).params.update._meta.codex.historyContent).filter(Boolean)
+  const refs = refsOf(lines)
   expect(refs).toHaveLength(1)
   expect(refs[0]).toMatchObject({ kind: "image", role: "user", turnId: "t" })
   expect(cache.read("s", refs[0].contentId, 0, 1024).totalBytes).toBe(refs[0].byteLength)
@@ -418,41 +439,39 @@ it("ships the complete image question and final answer without transferring imag
 
 it("defers tool images but leaves adjacent tool output in the turn body", async () => {
   const pages = new HistoryPages(
-    {
-      async read(method) {
-        if (method === "thread/turns/list") return { data: [{ id: "t" }], nextCursor: null }
-        return {
-          data: [
-            {
-              turnId: "t",
-              item: {
-                type: "mcpToolCall",
-                id: "tool",
-                server: "x",
-                tool: "capture",
-                result: {
-                  content: [
-                    { type: "text", text: "tool result" },
-                    { type: "image", data: "AQID", mimeType: "image/png" }
-                  ]
-                }
+    native((method) => {
+      if (method === "thread/turns/list") return { data: [{ id: "t" }], nextCursor: null }
+      return {
+        data: [
+          {
+            turnId: "t",
+            item: {
+              type: "mcpToolCall",
+              id: "tool",
+              server: "x",
+              tool: "capture",
+              result: {
+                content: [
+                  { type: "text", text: "tool result" },
+                  { type: "image", data: "AQID", mimeType: "image/png" }
+                ]
               }
             }
-          ],
-          nextCursor: null
-        }
+          }
+        ],
+        nextCursor: null
       }
-    },
+    }),
     cache
   )
   const page = await pages.read("s", null, 2 * 1024 * 1024, signal)
-  const updates = page.lines.map((line) => JSON.parse(line).params.update)
+  const updates = page.lines.map(updateOf)
   expect(JSON.stringify(updates)).toContain("tool result")
   expect(JSON.stringify(updates)).not.toContain("AQID")
-  const ref = updates[1]._meta.codex.historyContent
+  const [ref] = refsOf(page.lines.slice(1, 2))
   expect(ref.kind).toBe("image")
   const bytes = cache.read("s", ref.contentId, 0, ref.byteLength)
-  expect(JSON.parse(Buffer.from(bytes.data, "base64").toString())[0].content[0].data).toBe("AQID")
+  expect(cachedBlock(bytes.data).data).toBe("AQID")
 })
 
 it("delivers session-owned generated image links as downloadable attachments", async () => {
@@ -479,23 +498,21 @@ it("delivers session-owned generated image links as downloadable attachments", a
       }
     }
     const pages = new HistoryPages(
-      {
-        async read(method) {
-          return { data: method === "thread/turns/list" ? [{ id: "t" }] : [{ turnId: "t", item }], nextCursor: null }
-        }
-      },
+      native((method) => {
+        return { data: method === "thread/turns/list" ? [{ id: "t" }] : [{ turnId: "t", item }], nextCursor: null }
+      }),
       cache
     )
     const page = await pages.read("s", null, 128 * 1024, signal)
-    const refs = page.lines.map((line) => JSON.parse(line).params.update._meta.codex.historyContent).filter(Boolean)
+    const refs = refsOf(page.lines)
     expect(refs).toHaveLength(4)
     const images = refs.map((ref) => {
       expect(ref.kind).toBe("image")
       const chunk = cache.read("s", ref.contentId, 0, ref.byteLength)
-      return JSON.parse(Buffer.from(chunk.data, "base64").toString())[0].content[0]
+      return cachedBlock(chunk.data)
     })
     expect(images[0]).toEqual({ type: "image", mimeType: "image/png", data: png.toString("base64") })
-    expect(images.slice(1)).toEqual(Array(3).fill({ type: "image", mimeType: "image/png" }))
+    expect(images.slice(1)).toEqual(Array<Block>(3).fill({ type: "image", mimeType: "image/png" }))
   } finally {
     vi.unstubAllEnvs()
     await rm(home, { recursive: true, force: true })
@@ -510,14 +527,12 @@ it("reuses one native full turn across pages and reads a fresh snapshot on reope
     text: `answer ${i}`
   }))
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
-        if (params.itemsView === "summary") return { data: [{ id: "turn" }], nextCursor: null }
-        fullReads++
-        return { data: [{ id: "turn", items }], nextCursor: null }
-      }
-    },
+    native((method, params) => {
+      if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
+      if (params.itemsView === "summary") return { data: [{ id: "turn" }], nextCursor: null }
+      fullReads++
+      return { data: [{ id: "turn", items }], nextCursor: null }
+    }),
     cache
   )
 
@@ -528,7 +543,7 @@ it("reuses one native full turn across pages and reads a fresh snapshot on reope
   const ids: string[] = []
   let page = first
   for (let n = 0; n < 60; n++) {
-    ids.unshift(...page.lines.map((line) => JSON.parse(line).params.update.messageId))
+    ids.unshift(...page.lines.map((line) => updateOf(line).messageId))
     if (page.nextCursor === null) break
     clock.mockReturnValue(started + (n + 1) * (TTL - 100))
     page = await pages.read("s", page.nextCursor, 4096, signal)
@@ -536,7 +551,7 @@ it("reuses one native full turn across pages and reads a fresh snapshot on reope
   await expect(pages.read("s", first.nextCursor, 4096, signal)).rejects.toThrow("history_cursor_expired")
   expect(page.nextCursor).toBeNull()
   expect(ids).toEqual(items.map((item) => item.id))
-  expect(JSON.parse(page.lines[0]).params.update._meta.codex.historyTurnStart).toBe(true)
+  expect(updateOf(page.lines[0])._meta.codex.historyTurnStart).toBe(true)
   expect(fullReads).toBe(1)
 
   items[59].text = "new answer"
@@ -565,14 +580,12 @@ it("resumes an evicted legacy turn from the next unread item", async () => {
   let current = [...items]
   const fullReads: string[] = []
   const pages = new HistoryPages(
-    {
-      async read(method, params) {
-        if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
-        if (params.itemsView === "summary") return { data: [{ id: "turn" }], nextCursor: null }
-        fullReads.push(String(params.threadId))
-        return { data: [{ id: "turn", items: current }], nextCursor: null }
-      }
-    },
+    native((method, params) => {
+      if (method === "thread/items/list") throw new NativeError(-32601, "unsupported")
+      if (params.itemsView === "summary") return { data: [{ id: "turn" }], nextCursor: null }
+      fullReads.push(String(params.threadId))
+      return { data: [{ id: "turn", items: current }], nextCursor: null }
+    }),
     cache
   )
   const read = (session: string, cursor: string | null) => pages.read(session, cursor, 2 * 1024 * 1024, signal)
@@ -582,7 +595,7 @@ it("resumes an evicted legacy turn from the next unread item", async () => {
   await read("b", null)
   current = [...items, { ...items[1], id: "newer" }]
   let page = second
-  const ids = (lines: string[]) => lines.map((line) => JSON.parse(line).params.update.messageId)
+  const ids = (lines: string[]) => lines.map((line) => updateOf(line).messageId)
   const received = [...ids(second.lines), ...ids(first.lines)]
   while (page.nextCursor) {
     page = await read("a", page.nextCursor)

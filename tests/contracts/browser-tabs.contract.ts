@@ -5,6 +5,22 @@ import { afterAll, afterEach, beforeAll, describe, test } from "vitest"
 
 import { type BrowserTools, conversations, ipc, reportFailure, requireBrowserFixture, ui, waitFor } from "./lib/app"
 
+/** What the browser tools answer, as far as this contract reads it. */
+interface Opened {
+  target: string
+}
+interface Listed {
+  id: string
+  available: boolean
+  ownerSessionId?: string
+}
+interface Listing {
+  targets: Listed[]
+}
+interface Evaluated {
+  result: unknown
+}
+
 describe("browser tabs", () => {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -20,10 +36,15 @@ describe("browser tabs", () => {
   const targets: string[] = []
   let a: BrowserTools
   let b: BrowserTools
-  let one: any
-  let two: any
+  let one: Opened
+  let two: Opened
   const draft = async (tools: BrowserTools, target: string) =>
-    (await tools("browser_evaluate", { target, expression: "document.querySelector('#draft').value" })).result
+    (
+      await tools<Evaluated>("browser_evaluate", {
+        target,
+        expression: "document.querySelector('#draft').value"
+      })
+    ).result
 
   beforeAll(async () => {
     await ipc("plugin:window|show", { label: "main" })
@@ -41,8 +62,8 @@ describe("browser tabs", () => {
   test("two conversations open a tab each at the same time", async () => {
     ;[a, b] = await Promise.all([talks.agent(), talks.agent()])
     ;[one, two] = await Promise.all([
-      a("browser_open", { url: `${origin}/A` }),
-      b("browser_open", { url: `${origin}/B` })
+      a<Opened>("browser_open", { url: `${origin}/A` }),
+      b<Opened>("browser_open", { url: `${origin}/B` })
     ])
     targets.push(one.target, two.target)
     assert.notEqual(one.target, two.target)
@@ -56,9 +77,9 @@ describe("browser tabs", () => {
   })
 
   test("a conversation sees ownership metadata but cannot reach another conversation's tab", async () => {
-    const target = (await a("browser_list")).targets.find((target: any) => target.id === two.target)
+    const target = (await a<Listing>("browser_list")).targets.find((target) => target.id === two.target)
     assert.equal(target?.available, false)
-    assert.ok(target.ownerSessionId)
+    assert.ok(target?.ownerSessionId)
     await assert.rejects(a("browser_read_page", { target: two.target }), /403/)
     await assert.rejects(
       b("browser_cdp", { target: one.target, method: "Runtime.evaluate", params: { expression: "document.title" } }),
@@ -83,8 +104,12 @@ describe("browser tabs", () => {
     await a("browser_click", { target: one.target, selector: 'role=button[name="Save"]' })
     await a("browser_wait", { target: one.target, selector: '#result:text-is("Saved")' })
     assert.equal(
-      (await b("browser_evaluate", { target: two.target, expression: "document.querySelector('#result').textContent" }))
-        .result,
+      (
+        await b<Evaluated>("browser_evaluate", {
+          target: two.target,
+          expression: "document.querySelector('#result').textContent"
+        })
+      ).result,
       ""
     )
     assert.equal(
@@ -110,9 +135,9 @@ describe("browser tabs", () => {
 
   test("closing one conversation's tab leaves the other's where it was", async () => {
     await b("browser_close", { target: two.target })
-    assert.ok(!(await b("browser_list")).targets.some((target: any) => target.id === two.target))
+    assert.ok(!(await b<Listing>("browser_list")).targets.some((target) => target.id === two.target))
     assert.equal(
-      (await a("browser_evaluate", { target: one.target, expression: "location.pathname" })).result,
+      (await a<Evaluated>("browser_evaluate", { target: one.target, expression: "location.pathname" })).result,
       "/A-next"
     )
   })

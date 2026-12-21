@@ -11,6 +11,22 @@ import { afterAll, beforeAll, describe, test } from "vitest"
 import { createBrowserTools } from "../../src/features/web-automation/engine.mjs"
 import { type BrowserTools, ipc, ui, waitFor } from "./lib/app"
 
+/** What the application and the browser tools answer, as far as this contract reads it. */
+interface Guest {
+  label: string
+  token: string
+}
+interface Descriptor {
+  token: string
+  env: { name: string; value: string }[]
+}
+interface Diagnostics {
+  messages: { type: string; text: string; status?: number }[]
+}
+interface Inspected {
+  box: { width: number }
+}
+
 describe("browser automation", () => {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -34,10 +50,10 @@ describe("browser automation", () => {
   let fixture: string
   let vite: ViteDevServer
   let viteUrl: string
-  let guest: { label: string; token: string } | undefined
+  let guest: Guest | undefined
   let run: BrowserTools
   let browser: Browser | undefined
-  let descriptor: any
+  let descriptor: Descriptor
   let env: Record<string, string>
   let headers: { Authorization: string }
   let endpoint: URL
@@ -45,8 +61,8 @@ describe("browser automation", () => {
   let page: Page
   const connect = (url: URL, timeout: number) =>
     chromium.connectOverCDP(url.href, { headers, noDefaults: true, timeout })
-  const call = async (body: unknown) => {
-    const response = await fetch(env.ALWITH_BROWSER_ENDPOINT!, {
+  const call = async (body: unknown): Promise<unknown> => {
+    const response = await fetch(env.ALWITH_BROWSER_ENDPOINT, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify(body)
@@ -85,15 +101,15 @@ describe("browser automation", () => {
     assert.ok(address && typeof address !== "string")
     viteUrl = `http://127.0.0.1:${address.port}`
 
-    guest = await ipc("cef_open_guest", { url: `http://127.0.0.1:${server.port}/` })
+    guest = await ipc<Guest>("cef_open_guest", { url: `http://127.0.0.1:${server.port}/` })
     await ui(
-      `(()=>{const e=document.createElement('embed');e.id='pw-fixture';e.type='application/x-chromium-surface-embed';e.setAttribute('data-content-id',${JSON.stringify(guest!.token)});e.style='position:fixed;left:32px;top:100px;width:700px;height:450px;z-index:1000';document.body.append(e)})()`
+      `(()=>{const e=document.createElement('embed');e.id='pw-fixture';e.type='application/x-chromium-surface-embed';e.setAttribute('data-content-id',${JSON.stringify(guest.token)});e.style='position:fixed;left:32px;top:100px;width:700px;height:450px;z-index:1000';document.body.append(e)})()`
     )
-    target = guest!.label
-    descriptor = await ipc("cef_browser_context")
-    env = Object.fromEntries(descriptor.env.map((v: { name: string; value: string }) => [v.name, v.value]))
+    target = guest.label
+    descriptor = await ipc<Descriptor>("cef_browser_context")
+    env = Object.fromEntries(descriptor.env.map((v) => [v.name, v.value]))
     headers = { Authorization: `Bearer ${env.ALWITH_BROWSER_TOKEN}` }
-    endpoint = new URL(env.ALWITH_BROWSER_ENDPOINT!)
+    endpoint = new URL(env.ALWITH_BROWSER_ENDPOINT)
     endpoint.protocol = "ws:"
     endpoint.pathname = `/cdp/${target}`
   })
@@ -125,11 +141,11 @@ describe("browser automation", () => {
       browser = await connect(endpoint, 15000)
       return browser
     })
-    assert.equal((await run("browser_read_page", { target })).title, "Playwright guest fixture")
+    assert.equal((await run<{ title: string }>("browser_read_page", { target })).title, "Playwright guest fixture")
     // The button is covered for a while: the click waits for it.
     await run("browser_click", { target, selector: 'role=button[name="Delayed action"]' })
     await run("browser_type", { target, selector: "#entry", text: "中文 Playwright", replace: true })
-    page = browser!.contexts()[0]!.pages()[0]!
+    page = browser!.contexts()[0].pages()[0]!
     assert.equal(await page.locator("#entry").inputValue(), "中文 Playwright")
     assert.equal(await page.locator("#tap").innerText(), "Clicked")
   })
@@ -143,17 +159,25 @@ describe("browser automation", () => {
     // Repeated rejected connections must not release the incumbent lease.
     for (let attempt = 0; attempt < 3; attempt++) await assert.rejects(connect(endpoint, 3000), /409/)
     assert.equal(await page.title(), "Playwright guest fixture")
-    const evaluated = await run("browser_evaluate", { target, expression: "document.querySelector('#entry').value" })
+    const evaluated = await run<{ result: unknown }>("browser_evaluate", {
+      target,
+      expression: "document.querySelector('#entry').value"
+    })
     assert.equal(evaluated.result, "中文 Playwright")
   })
 
   test("raw protocol methods answer with the page's metrics", async () => {
-    const metrics = await run("browser_cdp", { target, method: "Page.getLayoutMetrics" })
+    const metrics = await run<{ cssLayoutViewport: { clientWidth: number } }>("browser_cdp", {
+      target,
+      method: "Page.getLayoutMetrics"
+    })
     assert.ok(metrics.cssLayoutViewport.clientWidth > 0)
   })
 
   test("console output, failed requests and page errors reach diagnostics", async () => {
-    assert.ok((await run("browser_diagnostics", { target })).messages.some((m: any) => m.text === "fixture clicked"))
+    assert.ok(
+      (await run<Diagnostics>("browser_diagnostics", { target })).messages.some((m) => m.text === "fixture clicked")
+    )
     const failedResponse = page.waitForResponse((response) => response.url().endsWith("/fail"))
     await page.evaluate(() => {
       void fetch("/fail")
@@ -164,10 +188,10 @@ describe("browser automation", () => {
     await failedResponse
     await waitFor(
       async () => {
-        const { messages } = await run("browser_diagnostics", { target })
+        const { messages } = await run<Diagnostics>("browser_diagnostics", { target })
         return (
-          messages.some((m: any) => m.type === "http" && m.status === 503) &&
-          messages.some((m: any) => m.type === "pageerror" && m.text.includes("fixture exception"))
+          messages.some((m) => m.type === "http" && m.status === 503) &&
+          messages.some((m) => m.type === "pageerror" && m.text.includes("fixture exception"))
         )
       },
       "Console and network diagnostics were not delivered",
@@ -177,7 +201,10 @@ describe("browser automation", () => {
 
   test("a request is answered by a route set through Playwright", async () => {
     await page.route("**/mock-api", (route) => route.fulfill({ json: { source: "playwright" } }))
-    assert.equal(await page.evaluate(async () => (await (await fetch("/mock-api")).json()).source), "playwright")
+    assert.equal(
+      await page.evaluate(async () => ((await (await fetch("/mock-api")).json()) as { source: string }).source),
+      "playwright"
+    )
     await page.unroute("**/mock-api")
   })
 
@@ -188,10 +215,10 @@ describe("browser automation", () => {
   test("a stylesheet edited on disk restyles the open page", async () => {
     await run("browser_navigate", { target, url: viteUrl })
     await run("browser_wait", { target, selector: '#version:text-is("before")' })
-    assert.equal((await run("browser_inspect", { target, selector: "#version" })).box.width, 80)
+    assert.equal((await run<Inspected>("browser_inspect", { target, selector: "#version" })).box.width, 80)
     await writeFile(join(fixture, "ui.css"), ".panel { width:160px }")
     await page.waitForFunction(() => document.querySelector("#version")?.getBoundingClientRect().width === 160)
-    assert.equal((await run("browser_inspect", { target, selector: "#version" })).box.width, 160)
+    assert.equal((await run<Inspected>("browser_inspect", { target, selector: "#version" })).box.width, 160)
   })
 
   test("a module edited on disk is replaced without losing what was typed", async () => {
@@ -219,6 +246,6 @@ describe("browser automation", () => {
   test("revoking the conversation drops its connection", async () => {
     browser = await connect(endpoint, 15000)
     await ipc("cef_browser_revoke", { sessionId })
-    await waitFor(async () => !browser!.isConnected(), "The connection outlived its conversation", 5000)
+    await waitFor(() => Promise.resolve(!browser!.isConnected()), "The connection outlived its conversation", 5000)
   })
 })

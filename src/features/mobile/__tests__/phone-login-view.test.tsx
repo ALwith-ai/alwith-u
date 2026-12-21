@@ -45,7 +45,7 @@ test.each([
   expect(confirm).toBeDisabled()
   expect(screen.getByText(displayed)).toBeVisible()
   expect(request).toHaveBeenCalledWith("/api/v1/auth/qr/mobile-tickets/confirm", "POST", { qr_ticket: "ticket" })
-  await act(async () => confirmation.resolve())
+  await act(() => Promise.resolve(confirmation.resolve()))
   expect(screen.getByText("Phone sign-in approved")).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "Continue to pair with this U" }))
   expect(continuePairing).toHaveBeenCalledOnce()

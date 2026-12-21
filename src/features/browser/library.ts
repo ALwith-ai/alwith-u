@@ -226,9 +226,9 @@ export function parseBookmarks(file: string): Bookmark[] {
     return pages
   }
   const decode = (text: string) =>
-    text.replaceAll(/&(amp|lt|gt|quot|#39|apos);/g, (_, name: string) => entities[name]!).trim()
+    text.replaceAll(/&(amp|lt|gt|quot|#39|apos);/g, (_, name: string) => entities[name]).trim()
   for (const [, url, title] of file.matchAll(/<a\s[^>]*?href\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi))
-    add(decode(url!), decode(title!.replaceAll(/<[^>]*>/g, "")))
+    add(decode(url), decode(title.replaceAll(/<[^>]*>/g, "")))
   if (pages.length === 0 && !/<a\s/i.test(file)) throw new Error(i18n.t("browser.notBookmarkFile"))
   return pages
 }

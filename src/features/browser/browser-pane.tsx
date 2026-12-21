@@ -255,8 +255,12 @@ export function BrowserPane({
   const [error, setError] = useState<string | null>(null)
   const acknowledged = useRef<string | null>(null)
   const mountGeneration = useRef(0)
+  // What the tab was mounted with; its guest is opened once, from these.
+  const mounted = useRef({ adopted, request, isPrivate, initialUrl, initialHistory })
   useEffect(() => {
+    const { adopted, request, isPrivate, initialUrl, initialHistory } = mounted.current
     const generation = ++mountGeneration.current
+    const current = () => mountGeneration.current === generation
     let disposed = false
     let opened: Guest | null = null
     const close = (value: Guest) => void invoke("cef_close_guest", { label: value.label }).catch(reportError)
@@ -291,7 +295,7 @@ export function BrowserPane({
       disposed = true
       // React's development effect replay remounts synchronously; only report a real removal.
       queueMicrotask(() => {
-        if (mountGeneration.current === generation && request && acknowledged.current !== request.id) {
+        if (current() && request && acknowledged.current !== request.id) {
           acknowledged.current = request.id
           tracePreview(request.id, "ack-requested")
           void invoke("cef_preview_ready", { id: request.id, label: null, error: "Tab closed while opening" }).catch(
@@ -301,7 +305,7 @@ export function BrowserPane({
       })
       if (adopted)
         queueMicrotask(() => {
-          if (mountGeneration.current === generation) close(adopted)
+          if (current()) close(adopted)
         })
       else if (opened) close(opened)
     }

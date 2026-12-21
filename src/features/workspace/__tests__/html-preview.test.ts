@@ -74,7 +74,7 @@ test("an outside HTML report uses its canonical directory for opening and resour
     }
   })
   vi.mocked(convertFileSrc).mockReturnValue("http://preview-html.localhost/token")
-  const invoke = vi.fn(async () => ({ token: "token", path: "report #1.html" }))
+  const invoke = vi.fn(() => Promise.resolve({ token: "token", path: "report #1.html" }))
   const host = createHtmlPreviewHost(root, fs, invoke, directory)
   const source =
     '<link rel="stylesheet" href="assets/site.css"><script src="assets/app.js"></script><img src="assets/a.png">'

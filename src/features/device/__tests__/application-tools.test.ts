@@ -11,12 +11,14 @@ afterEach(() => clearMocks())
 
 beforeEach(() => {
   mockIPC((command, args) => invoke(command, args))
-  invoke.mockReset().mockImplementation(async (command: string, args: { sessionId: string }) => {
+  invoke.mockReset().mockImplementation((command: string, args: { sessionId: string }) => {
     if (command === "plugin:alwith-device|tools")
-      return ["control", "logs"].map((name) => ({ name, description: name, inputSchema: { type: "object" } }))
+      return Promise.resolve(
+        ["control", "logs"].map((name) => ({ name, description: name, inputSchema: { type: "object" } }))
+      )
     if (command === "plugin:alwith-device|tool_call")
-      return { isError: false, content: [{ type: "text", text: args.sessionId }] }
-    throw new Error(`Unexpected command: ${command}`)
+      return Promise.resolve({ isError: false, content: [{ type: "text", text: args.sessionId }] })
+    return Promise.reject(new Error(`Unexpected command: ${command}`))
   })
 })
 
@@ -48,7 +50,7 @@ test("new, resumed and forked sessions call the shared native device service wit
           sessionId,
           name: "control",
           arguments: { action: "list_devices" },
-          requestId: expect.any(String)
+          requestId: expect.any(String) as string
         })
       )
     }

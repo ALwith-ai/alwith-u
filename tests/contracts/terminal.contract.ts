@@ -11,13 +11,13 @@ import { ipc, ui, waitFor } from "./lib/app"
 
 const sessionId = `terminal-contract-${crypto.randomUUID()}`
 const inApplication = (source: string) =>
-  ui(`(() => {
+  ui<boolean>(`(() => {
   const script = document.createElement('script')
   script.textContent = ${JSON.stringify(source)}
   document.body.append(script)
   script.remove()
   return true
-})()`) as Promise<boolean>
+})()`)
 async function expectError(method: string, params: Record<string, unknown>, code: string) {
   const args = { method, params: { sessionId, ...params } }
   await inApplication(`(() => {
@@ -27,16 +27,16 @@ async function expectError(method: string, params: Record<string, unknown>, code
       .then(() => { data.terminalCode = 'UNEXPECTED_SUCCESS' }, error => { data.terminalCode = error.code ?? JSON.stringify(error) })
   })()`)
   const actual = await waitFor(
-    () => ui("document.documentElement.dataset.terminalCode || ''") as Promise<string>,
+    () => ui<string>("document.documentElement.dataset.terminalCode || ''"),
     `${method} did not settle`
   )
   assert.equal(actual, code)
 }
 const call = <T>(method: string, params: Record<string, unknown> = {}) =>
-  ipc("plugin:alwith-terminal|request", {
+  ipc<T>("plugin:alwith-terminal|request", {
     method,
     params: { sessionId, ...params }
-  }) as Promise<T>
+  })
 type Snapshot = {
   terminalId: string
   generation: number
@@ -83,12 +83,12 @@ describe("application terminals", () => {
       })()`
       await inApplication(watch)
       const receive = () =>
-        ui(`(() => {
+        ui<(TerminalOutput & { closed?: false }) | { closed: true } | null>(`(() => {
         const stream = document.documentElement.dataset
         const event = JSON.parse(stream.terminalEvent || 'null')
         delete stream.terminalEvent
         return event
-      })()`) as Promise<(TerminalOutput & { closed?: false }) | { closed: true } | null>
+      })()`)
       const subscription = await waitFor<string>(async () => {
         const error = String(await ui("document.documentElement.dataset.terminalError || ''"))
         if (error) throw Error(error)

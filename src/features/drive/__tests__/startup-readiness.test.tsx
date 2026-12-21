@@ -138,14 +138,15 @@ test("startup finishes engine initialization before exposing configuration reads
       return useDriveContentHost(save)
     })
     await act(() => started.promise)
-    await act(async () => {
+    await act(() => {
       previousConfiguration.resolve({
         type: "configuration",
         data: { deviceId: "test", userId: "1", userName: "Previous User", clientConfig: null }
       })
+      return Promise.resolve()
     })
     const initializingUserName = view.result.current.userName
-    await act(async () => finish.resolve())
+    await act(() => Promise.resolve(finish.resolve()))
     await waitFor(() => expect(view.result.current.userName).toBe("Current User"))
     expect(initializingUserName).toBe("")
     expect(mock.error).not.toHaveBeenCalled()

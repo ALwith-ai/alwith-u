@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "bun:test"
+import { compileFunction } from "node:vm"
 
 import script from "../../../src-tauri/patches/tauri/src/window/scripts/drag.js?raw"
 
@@ -12,8 +13,8 @@ function setup(platform: "macos" | "windows") {
   const titlebar = page.createElement("header")
   titlebar.setAttribute("data-tauri-drag-region", "")
   page.body.append(titlebar)
-  const load = new Function("window", "document", script.replace("__TEMPLATE_os_name__", JSON.stringify(platform)))
-  load(host, page)
+  const load = compileFunction(script.replace("__TEMPLATE_os_name__", JSON.stringify(platform)), ["window", "document"])
+  Reflect.apply(load, undefined, [host, page])
 
   function mouse(target: EventTarget, type: string, options: MouseEventInit) {
     target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 20, ...options }))

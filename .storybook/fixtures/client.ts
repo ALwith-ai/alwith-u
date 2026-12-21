@@ -28,15 +28,10 @@ import {
 } from "./catalog"
 
 // Only the UI projection is used. No preview can acquire a native Runtime connection.
-export const client = new CodexClient(
-  () => {
-    return Promise.reject(new Error("Native Runtime is disabled in Storybook"))
-  },
-  {
-    agentId: "storybook",
-    launch: { engine: "storybook" }
-  }
-)
+export const client = new CodexClient(() => Promise.reject(new Error("Native Runtime is disabled in Storybook")), {
+  agentId: "storybook",
+  launch: { engine: "storybook" }
+})
 const projectContext = {
   homeDirectory: "/Users/demo",
   codexChatDirectory: QUICK_DIRECTORY,
@@ -101,12 +96,13 @@ export function resetClient(
 ): void {
   client.unarchive = unarchive
   client.delete = deleteSession
-  client.installedApps = async () => ({
-    apps: [
-      { id: "preview-figma", runtimeName: "Figma", enabled: true, callable: true },
-      { id: "preview-sites", runtimeName: "Sites", enabled: true, callable: true }
-    ]
-  })
+  client.installedApps = () =>
+    Promise.resolve({
+      apps: [
+        { id: "preview-figma", runtimeName: "Figma", enabled: true, callable: true },
+        { id: "preview-sites", runtimeName: "Sites", enabled: true, callable: true }
+      ]
+    })
   for (const timer of timers) clearTimeout(timer)
   timers = []
   connectionCase = options.connection ?? "ready"
@@ -184,11 +180,12 @@ client.connect = async () => {
 }
 client.listSessions = async () => {}
 client.listArchived = async () => {}
-client.refreshProjectContext = async () => projectContext
-client.listProjectSessions = async (cwd) => client.state.sessionList.filter((thread) => thread.cwd === cwd)
-client.listHistorySessions = async () => [...client.state.sessionList, ...client.state.archivedSessions]
-client.readSessionSummary = async (id) => client.state.sessionList.find((thread) => thread.sessionId === id) ?? null
-client.activityReply = async () => "页面与交互检查已完成，交付资料已经更新。"
+client.refreshProjectContext = () => Promise.resolve(projectContext)
+client.listProjectSessions = (cwd) => Promise.resolve(client.state.sessionList.filter((thread) => thread.cwd === cwd))
+client.listHistorySessions = () => Promise.resolve([...client.state.sessionList, ...client.state.archivedSessions])
+client.readSessionSummary = (id) =>
+  Promise.resolve(client.state.sessionList.find((thread) => thread.sessionId === id) ?? null)
+client.activityReply = () => Promise.resolve("页面与交互检查已完成，交付资料已经更新。")
 client.prepareDraft = async (owner, cwd, model) => {
   if (draftFailure)
     throw Object.assign(new Error(draftFailure), draftFailureCode === null ? {} : { code: draftFailureCode })

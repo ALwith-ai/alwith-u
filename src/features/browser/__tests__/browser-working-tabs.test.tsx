@@ -7,19 +7,21 @@ import { useEffect, useRef } from "react"
 import { BrowserWorkspace } from "../browser-workspace"
 
 const native = vi.hoisted(() => ({
-  controls: {} as Record<string, { sessionId: string; stopping: boolean }>,
+  controls: {},
   changed: () => {}
 }))
 await vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (command: string) => (command === "web_automation_controls" ? native.controls : undefined)
+  invoke: (command: string) => Promise.resolve(command === "web_automation_controls" ? native.controls : undefined)
 }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (event: string, handler: () => void) => {
+  listen: (event: string, handler: () => void) => {
     if (event === "browser-control-changed") native.changed = handler
-    return () => {}
+    return Promise.resolve(() => {})
   }
 }))
-await vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }) }))
+await vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ onFocusChanged: () => Promise.resolve(() => {}) })
+}))
 await vi.mock("../browser-quick-chat", () => ({ BrowserQuickChat: () => null }))
 await vi.mock("../browser-pane", () => ({
   BrowserPane: ({ request, onGuest }: { request?: { id: string }; onGuest: (label: string) => void }) => {
@@ -55,7 +57,7 @@ const first = { id: "a", url: "https://first.example/", sessionId: "ai-a" }
 const second = { id: "b", url: "https://second.example/", sessionId: "ai-b" }
 const control = async (controls: typeof native.controls) => {
   native.controls = controls
-  await act(async () => native.changed())
+  await act(() => Promise.resolve(native.changed()))
 }
 /** Two tabs of two conversations; the second is the one shown. */
 async function open(active = true) {

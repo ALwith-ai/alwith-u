@@ -18,17 +18,17 @@ await mock.module("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: 
 await mock.module("@tauri-apps/api/webviewWindow", () => ({
   getCurrentWebviewWindow: () => ({
     setZoom,
-    listen: async (name: string, callback: () => void) => {
+    listen: (name: string, callback: () => void) => {
       menu.set(name, callback)
-      return () => menu.delete(name)
+      return Promise.resolve(() => menu.delete(name))
     }
   })
 }))
 await mock.module("@tauri-apps/api/event", () => ({
   emit: vi.fn(async () => {}),
-  listen: async (name: string, callback: (event: { payload: number }) => void) => {
+  listen: (name: string, callback: (event: { payload: number }) => void) => {
     broadcast.set(name, callback)
-    return () => broadcast.delete(name)
+    return Promise.resolve(() => broadcast.delete(name))
   }
 }))
 
@@ -44,7 +44,7 @@ afterEach(cleanup)
 
 test("U's menu route uses shell state and the shared feedback buttons", async () => {
   render(<DesktopZoomFeedback />)
-  await act(async () => menu.get("alwith-shell:zoom-in")?.())
+  await act(() => Promise.resolve(menu.get("alwith-shell:zoom-in")?.()))
   expect(await screen.findByRole("status")).toHaveTextContent("110%")
   expect(setZoom).toHaveBeenLastCalledWith(1.1)
   fireEvent.click(screen.getByRole("button", { name: "实际大小" }))
@@ -54,7 +54,7 @@ test("U's menu route uses shell state and the shared feedback buttons", async ()
 
 test("other windows follow shell broadcasts without opening feedback", async () => {
   render(<DesktopZoomFeedback />)
-  await act(async () => broadcast.get("alwith-shell:zoom")?.({ payload: 1.5 }))
+  await act(() => Promise.resolve(broadcast.get("alwith-shell:zoom")?.({ payload: 1.5 })))
   await waitFor(() => expect(setZoom).toHaveBeenLastCalledWith(1.5))
   expect(zoomLevel()).toBe(1.5)
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
@@ -62,7 +62,7 @@ test("other windows follow shell broadcasts without opening feedback", async () 
 
 test("settings keeps feedback silent while shell menu controls remain active", async () => {
   render(<DesktopZoomFeedback showFeedback={false} />)
-  await act(async () => menu.get("alwith-shell:zoom-out")?.())
+  await act(() => Promise.resolve(menu.get("alwith-shell:zoom-out")?.()))
   await waitFor(() => expect(setZoom).toHaveBeenLastCalledWith(0.9))
   expect(zoomLevel()).toBe(0.9)
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
@@ -82,7 +82,7 @@ test("the appearance setting reads and writes the same shell level as the menu",
   fireEvent.click(option)
   await waitFor(() => expect(setZoom).toHaveBeenLastCalledWith(1.25))
   expect(select).toHaveTextContent("125%")
-  await act(async () => menu.get("alwith-shell:actual-size")?.())
+  await act(() => Promise.resolve(menu.get("alwith-shell:actual-size")?.()))
   await waitFor(() => expect(select).toHaveTextContent("100%"))
   expect(screen.queryByRole("status")).not.toBeInTheDocument()
 })

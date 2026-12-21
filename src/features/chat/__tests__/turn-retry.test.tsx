@@ -100,8 +100,9 @@ test("capacity failure offers one manual retry and never submits on a timer", as
   const button = screen.getByRole("button", { name: "Retry" })
   await act(() => vi.advanceTimersByTime(391_000))
   expect(retry).not.toHaveBeenCalled()
-  await act(async () => {
+  await act(() => {
     fireEvent.click(button)
+    return Promise.resolve()
   })
   expect(retry).toHaveBeenCalledExactlyOnceWith("session", "turn", "manual")
 })

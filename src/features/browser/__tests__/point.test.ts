@@ -55,11 +55,14 @@ describe("where the remark is written", () => {
   const box = { width: 0.3, height: 0.1 }
 
   test("under the thing, starting at its left", () => {
-    expect(remarkPlace([0.1, 0.2, 0.3, 0.1], box)).toEqual({ left: 0.1, top: expect.closeTo(0.3) })
+    expect<unknown>(remarkPlace([0.1, 0.2, 0.3, 0.1], box)).toEqual({ left: 0.1, top: expect.closeTo(0.3) as unknown })
   })
 
   test("over the thing when there is no room underneath", () => {
-    expect(remarkPlace([0.1, 0.85, 0.3, 0.1], box)).toEqual({ left: 0.1, top: expect.closeTo(0.75) })
+    expect<unknown>(remarkPlace([0.1, 0.85, 0.3, 0.1], box)).toEqual({
+      left: 0.1,
+      top: expect.closeTo(0.75) as unknown
+    })
   })
 
   test("never past the right edge", () => {

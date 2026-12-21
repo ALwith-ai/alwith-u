@@ -14,11 +14,12 @@ export function generatedImageLinks(item: ObjectValue): string[] {
   const result = item.result as { content?: unknown } | undefined
   if (!Array.isArray(result?.content)) return []
   return result.content
-    .flatMap((block) =>
-      block?.type === "resource_link" && typeof block.uri === "string" && block.uri.startsWith(scheme)
+    .flatMap((entry: unknown) => {
+      const block = entry as { type?: unknown; uri?: unknown } | null | undefined
+      return block?.type === "resource_link" && typeof block.uri === "string" && block.uri.startsWith(scheme)
         ? [block.uri.slice(scheme.length)]
         : []
-    )
+    })
     .slice(0, 16)
 }
 

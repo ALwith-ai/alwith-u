@@ -52,7 +52,7 @@ export async function announceChatReady() {
     client.store.setState((state) => ({
       sessions: {
         ...state.sessions,
-        [previous.id]: { ...state.sessions[previous.id]!, attached: previous.attached, restoring: previous.restoring }
+        [previous.id]: { ...state.sessions[previous.id], attached: previous.attached, restoring: previous.restoring }
       }
     }))
   }

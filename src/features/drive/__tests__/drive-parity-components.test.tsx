@@ -135,15 +135,20 @@ test("launcher search follows the sidebar toggle and clears its hidden query", (
   const host: DriveHost = {
     searchShortcut: false,
     searchVisible: false,
-    readDirectory: async () => [],
-    pathExists: async () => true,
+    readDirectory: () => Promise.resolve([]),
+    pathExists: () => Promise.resolve(true),
     onOpenEntry: async () => {},
     onRevealPath: async () => {},
     onOpenExternal: async () => {},
     pinnedDocs: [],
     onPinnedDocsChange: async () => {}
   }
-  const props = { controller: f.controller, controls, onOpenProject: async () => {}, confirm: async () => false }
+  const props = {
+    controller: f.controller,
+    controls,
+    onOpenProject: async () => {},
+    confirm: () => Promise.resolve(false)
+  }
   const view = render(<DrivePanel {...props} host={host} mode="launcher" />)
   expect(screen.queryByRole("textbox", { name: "Search all projects" })).toBeNull()
   view.rerender(<DrivePanel {...props} host={{ ...host, searchVisible: true }} mode="launcher" />)
@@ -994,7 +999,7 @@ test("sync status deduplicates raw errors and reveals them only on request", () 
       mode="status"
       locale="en"
       onOpenProject={async () => {}}
-      confirm={async () => false}
+      confirm={() => Promise.resolve(false)}
     />
   )
   expect(screen.getAllByText(message)).toHaveLength(1)
@@ -1023,9 +1028,9 @@ test("failed transfer keeps retry visible while paths and diagnostics are collap
         errors: []
       }
     },
-    async (request) => {
+    (request) => {
       if (request.type === "failedUploads")
-        return {
+        return Promise.resolve({
           type: "failedUploads",
           data: [
             {
@@ -1043,8 +1048,8 @@ test("failed transfer keeps retry visible while paths and diagnostics are collap
               nextAttemptAt: "2026-11-03T00:00:02Z"
             }
           ]
-        }
-      return { type: "done" }
+        })
+      return Promise.resolve({ type: "done" })
     }
   )
   render(
@@ -1054,7 +1059,7 @@ test("failed transfer keeps retry visible while paths and diagnostics are collap
       mode="status"
       locale="en"
       onOpenProject={async () => {}}
-      confirm={async () => false}
+      confirm={() => Promise.resolve(false)}
     />
   )
   expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible()

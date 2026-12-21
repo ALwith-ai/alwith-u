@@ -9,7 +9,7 @@ import { BoardPane } from "../board-pane"
 import { BOARD_FILE, type BoardStore, createBoardStore } from "../store"
 import { memoryFiles } from "./memory-files"
 
-const stores = vi.hoisted(() => ({ current: null as unknown }))
+const stores = vi.hoisted((): { current: unknown } => ({ current: null }))
 await vi.mock("../service", () => ({ showBoard: () => Promise.resolve(stores.current) }))
 await vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 const clipboard = vi.hoisted(() => ({ text: "" }))

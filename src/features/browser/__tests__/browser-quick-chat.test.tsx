@@ -23,10 +23,10 @@ const windowFocus = vi.hoisted(() => ({ onChange: (_event: { payload: boolean })
 await vi.mock("@tauri-apps/api/webviewWindow", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/webviewWindow")>()),
   getCurrentWebviewWindow: () => ({
-    isFocused: async () => false,
-    onFocusChanged: async (callback: typeof windowFocus.onChange) => {
+    isFocused: () => Promise.resolve(false),
+    onFocusChanged: (callback: typeof windowFocus.onChange) => {
       windowFocus.onChange = callback
-      return () => {}
+      return Promise.resolve(() => {})
     }
   })
 }))

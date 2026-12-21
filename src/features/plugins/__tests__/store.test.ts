@@ -16,7 +16,7 @@ await vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), mess
 
 function createPluginsStore(api: ReturnType<typeof fakeApi>) {
   // U shows what the store reports as toasts.
-  return createStore(api, api, async () => [], {
+  return createStore(api, api, () => Promise.resolve([]), {
     t: (key, values) => i18n.t(key, { ...values, ns: "alwithChat" }),
     notify: (message) => {
       toast.success(message)
@@ -65,9 +65,9 @@ function fakeApi(): PluginsApi & PluginCatalogApi & { calls: string[]; installed
     plugins: [plugin("alpha", true), plugin("beta", false)]
   }
   return {
-    identity: async () => "account",
-    catalogPlugins: async () => ({ data: [], nextCursor: null }),
-    searchPlugins: async () => ({ data: [], nextCursor: null }),
+    identity: () => Promise.resolve("account"),
+    catalogPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
+    searchPlugins: () => Promise.resolve({ data: [], nextCursor: null }),
     calls,
     installed,
     listSkills(cwds) {
@@ -695,7 +695,7 @@ test("background project discovery reads small batches, publishes progressively 
       errors: []
     }))
   })
-  api.listSkills = vi.fn((cwds = []) => Promise.resolve(response(cwds)))
+  api.listSkills = vi.fn((cwds: string[] = []) => Promise.resolve(response(cwds)))
   const plugins = vi.spyOn(api, "listPlugins")
   const store = createPluginsStore(api)
   await store.getState().refresh(["/current"], { cached: true })

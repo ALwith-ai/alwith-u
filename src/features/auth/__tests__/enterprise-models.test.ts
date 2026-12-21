@@ -26,9 +26,11 @@ beforeEach(() => {
 function fixture() {
   const host = {
     environment: "production" as const,
-    labels: vi.fn<() => Promise<Record<string, string> | null>>(async () => ({
-      "deepseek-V4.1-flash": "企业内部模型123"
-    })),
+    labels: vi.fn<() => Promise<Record<string, string> | null>>(() =>
+      Promise.resolve({
+        "deepseek-V4.1-flash": "企业内部模型123"
+      })
+    ),
     account: () => "alice" as string | null,
     email: () => "alice@alwith.example" as string | null,
     validate: vi.fn(async () => {}),
@@ -66,9 +68,9 @@ test("an absent platform account or email cannot begin enterprise preparation", 
 
 test("account replacement during native binding cannot refresh the old enterprise session", async () => {
   const { host, models } = fixture()
-  native.bind.mockImplementationOnce(async () => {
+  native.bind.mockImplementationOnce(() => {
     host.account = () => "bob"
-    return 3
+    return Promise.resolve(3)
   })
   await expect(models.refresh()).rejects.toThrow("account changed")
   expect(native.refresh).not.toHaveBeenCalled()
@@ -76,9 +78,9 @@ test("account replacement during native binding cannot refresh the old enterpris
 
 test("account replacement while loading labels cannot apply old metadata", async () => {
   const { host, models } = fixture()
-  host.labels.mockImplementationOnce(async () => {
+  host.labels.mockImplementationOnce(() => {
     host.account = () => "bob"
-    return { "deepseek-V4.1-flash": "Previous account" }
+    return Promise.resolve({ "deepseek-V4.1-flash": "Previous account" })
   })
   await expect(models.refresh()).rejects.toThrow("account changed")
   expect(native.refresh).not.toHaveBeenCalled()

@@ -33,7 +33,8 @@ describe("pages and scripts that never answer", () => {
   const talks = conversations("held-pages-contract")
   let run: BrowserTools
   let target: string
-  const shown = async () => (await run("browser_evaluate", { target, expression: "document.title" })).result
+  const shown = async () =>
+    (await run<{ result: unknown }>("browser_evaluate", { target, expression: "document.title" })).result
   const elapsed = async (work: () => Promise<unknown>) => {
     const started = performance.now()
     await work()
@@ -44,7 +45,7 @@ describe("pages and scripts that never answer", () => {
     await ipc("plugin:window|show", { label: "main" })
     await requireBrowserFixture()
     run = await talks.agent()
-    target = (await run("browser_open", { url: `${origin}/a` })).target
+    target = (await run<{ target: string }>("browser_open", { url: `${origin}/a` })).target
   })
   afterEach(reportFailure)
   afterAll(async () => {
@@ -61,7 +62,7 @@ describe("pages and scripts that never answer", () => {
     )
     // Not held any more: the next call answers at once instead of running out of time in its turn.
     assert.ok((await elapsed(async () => assert.equal(await shown(), "Here a"))) < 2000)
-    assert.match((await run("browser_snapshot", { target })).text, /heading "Here"/)
+    assert.match((await run<{ text: string }>("browser_snapshot", { target })).text, /heading "Here"/)
   })
 
   test("a followed link that does not arrive holds one call, which stops it and says so", async () => {
@@ -95,14 +96,21 @@ describe("pages and scripts that never answer", () => {
   test("staying on a page that asks before it is left is the answer given, not a failure", async () => {
     await run("browser_navigate", { target, url: `${origin}/draft` })
     await run("browser_type", { target, selector: "#draft", text: "unsaved", replace: true })
-    const leaving = await run("browser_navigate", { target, url: `${origin}/b` })
+    const leaving = await run<{ dialog?: { type: string; id: unknown } }>("browser_navigate", {
+      target,
+      url: `${origin}/b`
+    })
     assert.equal(leaving.dialog?.type, "beforeunload", JSON.stringify(leaving))
-    const stayed = await run("browser_dialog", { target, id: leaving.dialog.id, accept: false })
+    const stayed = await run<{ ok: boolean; outcome: string }>("browser_dialog", {
+      target,
+      id: leaving.dialog.id,
+      accept: false
+    })
     assert.equal(stayed.ok, true)
     assert.match(stayed.outcome, /stayed on the page/)
     assert.equal(
       (
-        await run("browser_evaluate", {
+        await run<{ result: unknown }>("browser_evaluate", {
           target,
           expression: "location.pathname + document.querySelector('#draft').value"
         })

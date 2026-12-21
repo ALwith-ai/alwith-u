@@ -92,7 +92,7 @@ test("login merges credentials into the existing CAS store and logout clears the
   f.state.configured = false
   f.state.generation++
   await syncDrivePlugin(f.host, () => false)
-  expect(f.stored()).toEqual(expect.objectContaining({ token: "", custom: 42 }))
+  expect(f.stored()).toEqual<unknown>(expect.objectContaining({ token: "", custom: 42 }))
   expect(f.stored()).not.toHaveProperty("_alwithUDrive")
 })
 
@@ -109,12 +109,12 @@ test("archive takeover declines both plugin stores and disabling Drive never re-
   const f = fixture()
   f.state.archive = true
   await syncDrivePlugin(f.host, () => false)
-  expect(f.stored()).toEqual(expect.objectContaining({ _sessionsSync: { consented: "declined" } }))
+  expect(f.stored()).toEqual<unknown>(expect.objectContaining({ _sessionsSync: { consented: "declined" } }))
   expect(f.decline).toHaveBeenCalledOnce()
   f.state.archive = false
   await syncDrivePlugin(f.host, () => false)
   expect(f.archive).toHaveBeenLastCalledWith(false)
-  expect(f.stored()).toEqual(expect.objectContaining({ _sessionsSync: { consented: "declined" } }))
+  expect(f.stored()).toEqual<unknown>(expect.objectContaining({ _sessionsSync: { consented: "declined" } }))
   expect(f.decline).toHaveBeenCalledOnce()
 })
 
@@ -136,7 +136,7 @@ test("a concurrently saved configuration is reread after CAS conflict", async ()
   f.write.mockRejectedValueOnce({ code: "conflict", message: "data revision changed" })
   await syncDrivePlugin(f.host, () => false)
   expect(f.write).toHaveBeenCalledTimes(2)
-  expect(f.stored()).toEqual(expect.objectContaining({ token: "first-token", custom: 42 }))
+  expect(f.stored()).toEqual<unknown>(expect.objectContaining({ token: "first-token", custom: 42 }))
 })
 
 test("uninstalled plugins receive no credentials or private file writes", async () => {

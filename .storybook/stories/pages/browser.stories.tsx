@@ -17,7 +17,8 @@ export const pageMeta = {
       </main>
     )
   ],
-  beforeEach: ({ parameters }) => prepareBrowser(parameters.browserScenario ?? "empty")
+  beforeEach: ({ parameters }) =>
+    prepareBrowser((parameters.browserScenario as Parameters<typeof prepareBrowser>[0] | undefined) ?? "empty")
 } satisfies SharedMeta<ComponentProps<typeof BrowserWorkspace>>
 
 const meta = preview.meta({
@@ -59,7 +60,7 @@ export const TabMenu = meta.story({
     await userEvent.click(add)
     await userEvent.click(add)
     await userEvent.pointer({
-      target: canvas.getAllByRole("tab")[1]!,
+      target: canvas.getAllByRole("tab")[1],
       keys: "[MouseRight]",
       coords: { x: 250, y: 20 }
     })

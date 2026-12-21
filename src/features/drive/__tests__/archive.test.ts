@@ -143,7 +143,7 @@ test("archive uploads carry the initial profile generation for native atomic val
   }
   const archive = createDriveArchive({ source: history, request, onError: vi.fn() })
   await archive.sync()
-  expect(uploads).toEqual([
+  expect(uploads).toEqual<unknown>([
     expect.objectContaining({
       type: "archiveSession",
       expectedGeneration: 17,

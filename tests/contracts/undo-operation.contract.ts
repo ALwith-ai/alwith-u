@@ -28,6 +28,11 @@ const create = (root: string) => ({
   patch: "--- /dev/null\n+++ a\n@@ -0,0 +1 @@\n+created\n"
 })
 const command = "plugin:alwith-fs|workspace_patch_operation"
+/** What the operation answers: which patches are undone, and what this request changed, if anything. */
+interface PatchOutcome {
+  undone: boolean[]
+  result: { applied: number[]; failed: { index: number } } | null
+}
 
 afterAll(async () => {
   for (const root of roots) await rm(root, { recursive: true, force: true })
@@ -59,17 +64,17 @@ test.each([false, true])(
       }
     ]
     const args = { root, patches, operationId: crypto.randomUUID() }
-    expect((await ipc(command, { ...args, reverse: null })).undone).toEqual([false, false, false, false])
-    const undone = await ipc(command, { ...args, reverse: true })
+    expect((await ipc<PatchOutcome>(command, { ...args, reverse: null })).undone).toEqual([false, false, false, false])
+    const undone = await ipc<PatchOutcome>(command, { ...args, reverse: true })
     expect(undone.undone).toEqual([true, true, true, true])
-    expect(undone.result.applied).toEqual([3, 2, 1, 0])
+    expect(undone.result!.applied).toEqual([3, 2, 1, 0])
     expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("before\n")
     expect(await readFile(join(root, "deleted.txt"), "utf8")).toBe("keep\n")
     expect(await exists(join(root, "added.txt"))).toBe(false)
     expect(await readFile(join(root, "original.txt"), "utf8")).toBe("move\n")
-    expect((await ipc(command, { ...args, reverse: null })).undone).toEqual(undone.undone)
-    expect((await ipc(command, { ...args, reverse: true })).result).toBeNull()
-    expect((await ipc(command, { ...args, reverse: false })).undone).toEqual([false, false, false, false])
+    expect((await ipc<PatchOutcome>(command, { ...args, reverse: null })).undone).toEqual(undone.undone)
+    expect((await ipc<PatchOutcome>(command, { ...args, reverse: true })).result).toBeNull()
+    expect((await ipc<PatchOutcome>(command, { ...args, reverse: false })).undone).toEqual([false, false, false, false])
     expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("after\n")
     expect(await readFile(join(root, "added.txt"), "utf8")).toBe("created\n")
     expect(await exists(join(root, "deleted.txt"))).toBe(false)
@@ -83,16 +88,16 @@ test("partial failure survives a fresh read and reapply touches only the confirm
   await writeFile(join(root, "modify.txt"), "manual\n")
   await writeFile(join(root, "added.txt"), "created\n")
   const args = { root, operationId: crypto.randomUUID(), patches: [modify(root, "before", "after"), create(root)] }
-  const result = await ipc(command, { ...args, reverse: true })
-  expect(result.result.applied).toEqual([1])
-  expect(result.result.failed.index).toBe(0)
-  expect((await ipc(command, { ...args, reverse: null })).undone).toEqual([false, true])
+  const result = await ipc<PatchOutcome>(command, { ...args, reverse: true })
+  expect(result.result!.applied).toEqual([1])
+  expect(result.result!.failed.index).toBe(0)
+  expect((await ipc<PatchOutcome>(command, { ...args, reverse: null })).undone).toEqual([false, true])
   expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("manual\n")
-  expect((await ipc(command, { ...args, reverse: false })).result.applied).toEqual([1])
+  expect((await ipc<PatchOutcome>(command, { ...args, reverse: false })).result!.applied).toEqual([1])
   expect(await readFile(join(root, "added.txt"), "utf8")).toBe("created\n")
   expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("manual\n")
   await writeFile(join(root, "modify.txt"), "after\n")
-  expect((await ipc(command, { ...args, reverse: true })).undone).toEqual([true, true])
+  expect((await ipc<PatchOutcome>(command, { ...args, reverse: true })).undone).toEqual([true, true])
 })
 
 test("sequential edits of the same file reverse in order and duplicate requests are idempotent", async () => {
@@ -103,11 +108,11 @@ test("sequential edits of the same file reverse in order and duplicate requests 
     operationId: crypto.randomUUID(),
     patches: [modify(root, "one", "two"), modify(root, "two", "three")]
   }
-  const first = await ipc(command, { ...args, reverse: true })
-  const duplicate = await ipc(command, { ...args, reverse: true })
-  expect(first.result.applied).toEqual([1, 0])
+  const first = await ipc<PatchOutcome>(command, { ...args, reverse: true })
+  const duplicate = await ipc<PatchOutcome>(command, { ...args, reverse: true })
+  expect(first.result!.applied).toEqual([1, 0])
   expect(duplicate.result).toBeNull()
   expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("one\n")
-  await ipc(command, { ...args, reverse: false })
+  await ipc<PatchOutcome>(command, { ...args, reverse: false })
   expect(await readFile(join(root, "modify.txt"), "utf8")).toBe("three\n")
 })

@@ -11,9 +11,9 @@ const { invoke, listeners } = vi.hoisted(() => ({
 }))
 await vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 await vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
+  listen: (name: string, handler: (event: { payload: unknown }) => void) => {
     listeners.set(name, handler)
-    return () => listeners.delete(name)
+    return Promise.resolve(() => listeners.delete(name))
   }
 }))
 const action = (extra: Partial<ExtensionAction>): ExtensionAction => ({
@@ -35,12 +35,12 @@ beforeEach(() => {
   invoke.mockReset()
   listeners.clear()
   popupUrl = ""
-  invoke.mockImplementation(async (command: string) => {
-    if (command === "cef_guest_extension_actions") return actions
-    if (command === "cef_guest_extension_trigger") return popupUrl
-    if (command === "cef_open_guest") return { label: "popup-guest", token: "popup-token" }
-    if (command === "cef_extension_popup_state") return { width: 300, height: 420, closing }
-    return undefined
+  invoke.mockImplementation((command: string) => {
+    if (command === "cef_guest_extension_actions") return Promise.resolve(actions)
+    if (command === "cef_guest_extension_trigger") return Promise.resolve(popupUrl)
+    if (command === "cef_open_guest") return Promise.resolve({ label: "popup-guest", token: "popup-token" })
+    if (command === "cef_extension_popup_state") return Promise.resolve({ width: 300, height: 420, closing })
+    return Promise.resolve(undefined)
   })
 })
 
@@ -110,10 +110,10 @@ test("a button changes when the browser says so, and one the user took out is no
     await waitFor(() => expect(onActions).toHaveBeenLastCalledWith(actions))
     // Another tab's change is not this one's.
     const calls = invoke.mock.calls.length
-    await act(async () => listeners.get("browser-extension-actions")!({ payload: { label: "other" } }))
+    await act(() => Promise.resolve(listeners.get("browser-extension-actions")!({ payload: { label: "other" } })))
     expect(invoke.mock.calls.length).toBe(calls)
-    actions = [action({ badge: "4" }), actions[1]!]
-    await act(async () => listeners.get("browser-extension-actions")!({ payload: { label: "tab" } }))
+    actions = [action({ badge: "4" }), actions[1]]
+    await act(() => Promise.resolve(listeners.get("browser-extension-actions")!({ payload: { label: "tab" } })))
     await waitFor(() => expect(blocker).toHaveTextContent("4"))
     act(() => hiddenExtensions.setState([], true))
     expect(screen.getByRole("button", { name: "Reader" })).toBeInTheDocument()

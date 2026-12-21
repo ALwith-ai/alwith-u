@@ -352,7 +352,7 @@ test("opening a hidden task panel measures populated content without resize or a
     expect(f.call).toHaveBeenCalledWith("bubble-size", { width: 340, height: 180 })
     expect(f.call).toHaveBeenCalledWith(
       "bubble-blur",
-      expect.objectContaining({ enabled: true, radius: 0, path: expect.any(Array) })
+      expect.objectContaining({ enabled: true, radius: 0, path: expect.any(Array) as unknown[] })
     )
     f.call.mockClear()
     await f.update({ taskFeed: { tasks: [task], panel: "hidden", mainMinimized: false } })

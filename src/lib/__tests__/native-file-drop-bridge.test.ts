@@ -33,7 +33,7 @@ test("the unpatched CEF bridge forwards native positions while the app blocks du
   const script = source.match(/const DRAG_DROP_INIT_SCRIPT: &str = r#"([\s\S]*?)"#;/)?.[1]
   if (!script) throw new Error("The installed CEF runtime has no drag bridge")
   expect(script).not.toContain("stopImmediatePropagation")
-  const fetch = vi.fn(async (_url: string) => ({}))
+  const fetch = vi.fn((_url: string) => Promise.resolve({}))
   runInNewContext(script, {
     window: {
       location: window.location,
@@ -56,7 +56,7 @@ test("the unpatched CEF bridge forwards native positions while the app blocks du
     expect(event.defaultPrevented, name).toBe(true)
   }
   expect(handler).not.toHaveBeenCalled()
-  expect(fetch.mock.calls.map(([url]) => JSON.parse(new URL(url).searchParams.get("payload")!))).toEqual([
+  expect(fetch.mock.calls.map(([url]): unknown => JSON.parse(new URL(url).searchParams.get("payload")!))).toEqual([
     { type: "enter", x: 200, y: 300 },
     { type: "over", x: 200, y: 300 },
     { type: "drop", x: 200, y: 300 }

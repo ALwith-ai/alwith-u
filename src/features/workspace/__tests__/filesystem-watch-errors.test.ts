@@ -10,9 +10,9 @@ await mock.module("@tauri-apps/api/event", () => ({ ...actualApiEvent, listen: n
 test("native watch errors invalidate the root before reporting and stop cleanly", async () => {
   let notify!: (event: { payload: { root: string; paths: string[]; error: string | null } }) => void
   const stop = vi.fn()
-  native.listen.mockImplementation(async (_name, handler) => {
+  native.listen.mockImplementation((_name: string, handler: typeof notify) => {
     notify = handler
-    return stop
+    return Promise.resolve(stop)
   })
   const watch = vi.spyOn(commands, "workspaceWatch").mockResolvedValue(null)
   const changed = vi.fn()
@@ -26,7 +26,7 @@ test("native watch errors invalidate the root before reporting and stop cleanly"
     notify({ payload: { root: "/repo", paths: [], error: "Watched root removed" } })
     expect(changed).toHaveBeenCalledWith(["/repo"])
     expect(error).toHaveBeenCalledWith(new Error("Watched root removed"))
-    const [path, , subscriptionId] = watch.mock.calls[0]!
+    const [path, , subscriptionId] = watch.mock.calls[0]
     dispose()
     expect(stop).toHaveBeenCalledOnce()
     expect(watch).toHaveBeenLastCalledWith(path, false, subscriptionId)

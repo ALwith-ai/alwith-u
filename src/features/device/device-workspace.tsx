@@ -101,9 +101,10 @@ export function DeviceWorkspacePane({
   const [moving, setMoving] = useState(false)
   const [generation, setGeneration] = useState(0)
   const controls = useContext(PanelControlsContext)
+  // A failed release replaces the presentation: each generation owns a new one.
   const presentation = useMemo(() => {
     const bridge = deviceBridge(sessionId)
-    return devicePresentation({
+    const value = devicePresentation({
       ...bridge,
       attach: (udid, platform) =>
         detached
@@ -118,7 +119,8 @@ export function DeviceWorkspacePane({
       copyText: writeText,
       revealCapture: (path: string) => revealItemsInDir([path])
     })
-  }, [sessionId, detached, generation])
+    return { generation, value }
+  }, [sessionId, detached, generation]).value
   const move = useCallback(
     async (atCursor = false) => {
       if (moving) return

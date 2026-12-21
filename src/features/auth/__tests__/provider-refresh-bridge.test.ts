@@ -78,9 +78,7 @@ test("an absent main window times out and releases the response listener", async
 test("ALwith and enterprise requests have independent handlers and results", async () => {
   const wire = bus()
   const alwith = vi.fn(async () => {})
-  const enterprise = vi.fn(async () => {
-    throw new Error("enterprise_authorization_required")
-  })
+  const enterprise = vi.fn(() => Promise.reject(new Error("enterprise_authorization_required")))
   const stopAlwith = await serveProviderRefresh(alwith, wire.events)
   const stopEnterprise = await serveProviderRefresh(enterprise, wire.events, "enterprise")
   const requestAlwith = createProviderRefreshClient("settings", wire.events)

@@ -20,15 +20,15 @@ test("opening a visible file preserves the explorer scroll position", async () =
       controller,
       onOpenFile: vi.fn(),
       onError: reportError,
-      requestName: async (): Promise<null> => null,
-      confirmDelete: async (): Promise<boolean> => false
+      requestName: (): Promise<null> => Promise.resolve(null),
+      confirmDelete: (): Promise<boolean> => Promise.resolve(false)
     }
     const view = render(<FileTree {...props} />)
     const viewport = view.container.querySelector<HTMLDivElement>(".alwith-tree-rows")!
     Object.defineProperty(viewport, "clientHeight", { value: 714 })
     viewport.scrollTop = 198
     viewport.scrollTo = vi.fn()
-    await act(async () => view.rerender(<FileTree {...props} activePath="/root/file-28.txt" />))
+    await act(() => Promise.resolve(view.rerender(<FileTree {...props} activePath="/root/file-28.txt" />)))
     expect(viewport.scrollTop).toBe(198)
     expect(reportError).not.toHaveBeenCalled()
   } finally {

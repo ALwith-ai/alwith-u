@@ -129,7 +129,7 @@ test("sending a cropped region keeps pointing available for the next remark", as
   expect(send).toHaveAttribute("aria-busy", "true")
   expect(onRemark).toHaveBeenCalledWith({
     text: "Adjust this area",
-    context: expect.stringContaining("width 201, height 437, in logical points"),
+    context: expect.stringContaining("width 201, height 437, in logical points") as string,
     screenshot: "Y3JvcA=="
   })
   expect(gesture).not.toHaveBeenCalled()

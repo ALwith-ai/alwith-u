@@ -29,7 +29,7 @@ function pdf(): Buffer {
 
 test("routes links in the main and floating chat window to their designated surfaces", async () => {
   await requireBrowserFixture()
-  const runtime = await ipc("runtime_capabilities")
+  const runtime = await ipc<{ embeddedBrowser: boolean; backend: string }>("runtime_capabilities")
   const original = String(await ui("location.href"))
   const root = await realpath(await mkdtemp(join(tmpdir(), "alwith-chat-links-")))
   const project = join(root, "project")
@@ -138,7 +138,7 @@ test("routes links in the main and floating chat window to their designated surf
     const systemOpened = (window: string) =>
       evaluated(window, "document.documentElement.dataset.systemOpened ?? null").catch(() => null)
     const treeSelection = () =>
-      ui(
+      ui<string[]>(
         `[...document.querySelectorAll('[data-file-path][aria-selected=true]')].map(e=>e.getAttribute('data-file-path'))`
       )
     await verify("main project file and source position", async () => {
@@ -178,8 +178,8 @@ test("routes links in the main and floating chat window to their designated surf
       ["Outside HTML", "outside.html", "outside"]
     ]) {
       await verify(`main ${legend} renders its stylesheet`, async () => {
-        await clickText("main", legend!)
-        await selected(name!)
+        await clickText("main", legend)
+        await selected(name)
         await waitFor(
           () => ui(`document.documentElement.dataset.chatHtml===${JSON.stringify(marker)}`),
           "Missing HTML preview"
@@ -195,8 +195,8 @@ test("routes links in the main and floating chat window to their designated surf
       ["Archive file", "archive.zip"]
     ]) {
       await verify(`main ${legend} selects the file area`, async () => {
-        await clickText("main", legend!)
-        await selected(name!)
+        await clickText("main", legend)
+        await selected(name)
         if (name === "sample.pdf")
           await waitFor(() => ui(`!!document.querySelector('.pdfViewer canvas')`), "PDF did not render")
       })
@@ -242,7 +242,7 @@ test("routes links in the main and floating chat window to their designated surf
             "Missing capability message"
           )
         } else {
-          await waitFor(async () => received.has("main"), "Embedded browser did not load the page")
+          await waitFor(() => Promise.resolve(received.has("main")), "Embedded browser did not load the page")
           await selected("Chat link contract")
         }
       }
@@ -271,7 +271,7 @@ test("routes links in the main and floating chat window to their designated surf
       ["Board file", join(project, "project.canvas")]
     ]) {
       await verify(`chat ${legend} is handed to the system opener`, async () => {
-        await clickText("chat", legend!)
+        await clickText("chat", legend)
         await waitFor(async () => (await systemOpened("chat")) === path, "The system opener did not receive the path")
       })
     }

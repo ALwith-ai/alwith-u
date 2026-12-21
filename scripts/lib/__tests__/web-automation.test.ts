@@ -3,14 +3,15 @@ import { expect, test } from "bun:test"
 import type { Browser } from "playwright-core"
 
 import { createBrowserTools } from "../../../src/features/web-automation/engine.mjs"
+import type { ScriptRun } from "../../../src/features/web-automation/script-runner.mjs"
 
 test("invalid targets and navigation are rejected before connecting", async () => {
   let attached = false
   const run = createBrowserTools(
-    async () => ({}),
-    async () => {
+    () => Promise.resolve({}),
+    () => {
       attached = true
-      throw Error("unexpected")
+      return Promise.reject(Error("unexpected"))
     }
   )
   await expect(run("browser_click", { selector: "button" })).rejects.toThrow("explicit guest")
@@ -60,10 +61,10 @@ test("invalid targets and navigation are rejected before connecting", async () =
 test("attachment failures remain retryable and disposal prevents new work", async () => {
   let attempts = 0
   const run = createBrowserTools(
-    async () => ({}),
-    async () => {
+    () => Promise.resolve({}),
+    () => {
       attempts++
-      throw Error("guest closed")
+      return Promise.reject(Error("guest closed"))
     }
   )
   await expect(run("browser_read_page", { target: "guest" })).rejects.toThrow("guest closed")
@@ -76,9 +77,9 @@ test("attachment failures remain retryable and disposal prevents new work", asyn
 
 test("opening a website needs no existing tab or project", async () => {
   const requests: unknown[] = []
-  const run = createBrowserTools(async (request) => {
+  const run = createBrowserTools((request) => {
     requests.push(request)
-    return { target: "browser-new" }
+    return Promise.resolve({ target: "browser-new" })
   })
   expect(await run("browser_open", { url: "https://example.com" })).toEqual({
     target: "browser-new"
@@ -109,8 +110,13 @@ test("an opened tab is answered once its page can be read, and says so when it c
     }
   }
   const run = createBrowserTools(
-    async () => ({ target: "browser-new" }),
-    async () => ({ contexts: () => [{ pages: () => [page] }], on() {}, close: async () => {} }) as unknown as Browser
+    () => Promise.resolve({ target: "browser-new" }),
+    () =>
+      Promise.resolve({
+        contexts: () => [{ pages: () => [page] }],
+        on() {},
+        close: async () => {}
+      } as unknown as Browser)
   )
   try {
     let answered = false
@@ -151,9 +157,9 @@ test("an opened tab is answered once its page can be read, and says so when it c
 test("application executor scopes native calls by session and never reuses a changed credential", async () => {
   const { createExecutor } = await import("../../../src/features/web-automation/worker.mjs")
   const calls: string[] = []
-  const executor = createExecutor(undefined, async (_url, init) => {
+  const executor = createExecutor(undefined, (_url, init) => {
     calls.push(new Headers(init?.headers).get("Authorization")!)
-    return Response.json({ targets: [] })
+    return Promise.resolve(Response.json({ targets: [] }))
   })
   const request = {
     version: 1,
@@ -196,9 +202,9 @@ test("application executor scopes native calls by session and never reuses a cha
 test("application executor does not retry an ambiguous write failure", async () => {
   const { createExecutor } = await import("../../../src/features/web-automation/worker.mjs")
   let calls = 0
-  const executor = createExecutor(undefined, async () => {
+  const executor = createExecutor(undefined, () => {
     calls++
-    throw Error("connection lost after delivery")
+    return Promise.reject(Error("connection lost after delivery"))
   })
   try {
     await expect(
@@ -225,23 +231,24 @@ test("releasing a page disconnects only its controller before relinquishing nati
     setDefaultNavigationTimeout() {},
     on() {},
     frames: () => [],
-    mainFrame: () => ({ evaluate: async () => "fixture" }),
+    mainFrame: () => ({ evaluate: () => Promise.resolve("fixture") }),
     url: () => "https://example.test"
   }
   const run = createBrowserTools(
-    async ({ target, method }) => {
+    ({ target, method }) => {
       events.push(`${method}:${target}`)
-      return { released: true }
+      return Promise.resolve({ released: true })
     },
-    async (target) => {
+    (target) => {
       events.push(`attach:${target}`)
-      return {
+      return Promise.resolve({
         contexts: () => [{ pages: () => [page] }],
         on() {},
-        close: async () => {
+        close: () => {
           events.push(`detach:${target}`)
+          return Promise.resolve()
         }
-      } as unknown as Browser
+      } as unknown as Browser)
     }
   )
   try {
@@ -272,22 +279,23 @@ test("application cache retains idle connections across conversations and invali
     setDefaultNavigationTimeout() {},
     on() {},
     frames: () => [],
-    mainFrame: () => ({ evaluate: async () => "preserved draft" }),
+    mainFrame: () => ({ evaluate: () => Promise.resolve("preserved draft") }),
     url: () => "https://example.test"
   }
   const executor = createExecutor(
-    async (url, options) => {
+    (url, options) => {
       attached.push(url)
       expect(options.headers?.Authorization).toBe("Bearer application")
-      return {
+      return Promise.resolve({
         contexts: () => [{ pages: () => [page] }],
         on() {},
-        close: async () => {
+        close: () => {
           detached.push(url)
+          return Promise.resolve()
         }
-      } as unknown as Browser
+      } as unknown as Browser)
     },
-    async () => Response.json({ ok: true })
+    () => Promise.resolve(Response.json({ ok: true }))
   )
   const request = {
     version: 1,
@@ -328,9 +336,9 @@ test("handoff cancels calls still awaiting their native claim before they can at
   let authorize!: (response: Response) => void
   let attached = false
   const executor = createExecutor(
-    async () => {
+    () => {
       attached = true
-      throw Error("must not attach")
+      return Promise.reject(Error("must not attach"))
     },
     () =>
       new Promise<Response>((resolve) => {
@@ -347,7 +355,7 @@ test("handoff cancels calls still awaiting their native claim before they can at
     name: "browser_evaluate",
     args: { target: "tab", expression: "document.title" }
   })
-  const rejected = operation.catch((error) => error)
+  const rejected = operation.catch((error: unknown) => error)
   const release = executor.dispatch({
     version: 1,
     kind: "releaseTarget",
@@ -375,17 +383,18 @@ test("a script needs a file or source, a sane time limit, and takes the tab over
   const browser = {
     contexts: () => [{ pages: () => [page] }],
     on() {},
-    close: async () => void closed++
+    close: () => {
+      closed++
+      return Promise.resolve()
+    }
   } as unknown as Browser
   const started: unknown[] = []
   const run = createBrowserTools(
-    async () => ({}),
-    async () => browser,
+    () => Promise.resolve({}),
+    () => Promise.resolve(browser),
     {
-      runScript: async (target: string, args: Record<string, unknown>) => (
-        started.push([target, args, closed]),
-        { ok: true }
-      )
+      runScript: (target: string, args: Record<string, unknown>) =>
+        Promise.resolve((started.push([target, args, closed]), { ok: true }))
     }
   )
   await expect(run("browser_run", { target: "guest" })).rejects.toThrow("either script or code")
@@ -398,22 +407,22 @@ test("a script needs a file or source, a sane time limit, and takes the tab over
   await run("browser_diagnostics", { target: "guest" })
   expect(await run("browser_run", { target: "guest", code: "1" })).toEqual({ ok: true })
   expect(started).toEqual([["guest", { target: "guest", code: "1" }, 1]])
-  await expect(createBrowserTools(async () => ({}))("browser_run", { target: "guest", code: "1" })).rejects.toThrow(
-    "cannot run"
-  )
+  await expect(
+    createBrowserTools(() => Promise.resolve({}))("browser_run", { target: "guest", code: "1" })
+  ).rejects.toThrow("cannot run")
 })
 
 test("a script runs under the engine's sandbox, against its one tab, and stops when the tab is released", async () => {
   const { createExecutor } = await import("../../../src/features/web-automation/worker.mjs")
-  const runs: Record<string, any>[] = []
+  const runs: ScriptRun[] = []
   let stopped = 0
   let finish!: (value: unknown) => void
   const executor = createExecutor(
     undefined,
-    async () => Response.json({}),
-    (options: Record<string, any>) => {
+    () => Promise.resolve(Response.json({})),
+    (options: ScriptRun) => {
       runs.push(options)
-      options.onStart(() => {
+      options.onStart!(() => {
         stopped++
         finish({ ok: false, stopped: "canceled" })
       })
@@ -444,7 +453,7 @@ test("a script runs under the engine's sandbox, against its one tab, and stops w
       tab: { host: "127.0.0.1", port: 12345, path: "/cdp/guest%201", token: "host" },
       timeoutMs: 60000
     })
-    expect(runs[0]!.launcher).toMatch(/codex(\.exe)?$/)
+    expect(runs[0].launcher).toMatch(/codex(\.exe)?$/)
     await executor.dispatch({
       version: 1,
       kind: "releaseTarget",

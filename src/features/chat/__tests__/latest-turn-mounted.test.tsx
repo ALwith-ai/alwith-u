@@ -13,7 +13,7 @@ await initI18n("en")
 const initialState = client.state
 
 afterEach(async () => {
-  await act(async () => cleanup())
+  await act(() => Promise.resolve(cleanup()))
   client.store.setState(initialState, true)
   vi.unstubAllGlobals()
 })

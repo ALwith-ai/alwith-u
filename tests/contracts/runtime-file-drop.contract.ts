@@ -43,7 +43,7 @@ test.skipIf(!file)(
         "No native file drop received",
         300000
       )
-      const { paths, position } = JSON.parse(result)
+      const { paths, position } = JSON.parse(result) as { paths: string[]; position: { x: number; y: number } }
       assert.deepEqual(paths, [resolve(file)])
       assert.equal(
         await ui(`document.elementFromPoint(${position.x}/devicePixelRatio, ${position.y}/devicePixelRatio)?.id`),

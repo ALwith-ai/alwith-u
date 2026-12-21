@@ -10,7 +10,7 @@ import { menuEntries, PageContextMenu, type PageMenu, type PageMenuItem, type Wo
 const words: Words = (key, values = {}) => {
   const text = (catalog.pageMenu as Record<string, string>)[key]
   if (text === undefined) throw new Error(`No pageMenu.${key}`)
-  return text.replaceAll(/{{(\w+)}}/g, (_, name: string) => values[name]!)
+  return text.replaceAll(/{{(\w+)}}/g, (_, name: string) => values[name])
 }
 await vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -141,7 +141,7 @@ test("an extension's entries keep their titles, their submenus and their checks"
   })
 })
 
-test("the menu opens where it was asked for, runs what is chosen and is dismissed when left", async () => {
+test("the menu opens where it was asked for, runs what is chosen and is dismissed when left", () => {
   const onChoose = vi.fn()
   const onDismiss = vi.fn()
   const page = menu({

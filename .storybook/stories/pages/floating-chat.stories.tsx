@@ -124,7 +124,7 @@ export const OpenFromActivity = meta.story({
     docs: { description: { story: "在活动列表点击带浮窗标记的会话，唤回浮窗并打开该会话。" } }
   },
   args: { page: "chat", sidebarView: "activity", chatCase: "conversation", floatingChatCase: "running" },
-  beforeEach: async () => {
+  beforeEach: () => {
     client.store.setState((state) => ({ sessionWindows: { ...state.sessionWindows, running: "chat" } }))
     useChatWindowSurface.setState({ sessionId: "running", visible: false })
   }

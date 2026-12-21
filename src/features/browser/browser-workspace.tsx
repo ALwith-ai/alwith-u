@@ -119,7 +119,7 @@ function initialState(request?: PreviewRequest): State {
   const grouped = first ? addSessionTab(saved, groups, first, request?.sessionId) : { tabs: saved, groups }
   const tabs = grouped.tabs
   if (tabs.length === 0) tabs.push({ id: crypto.randomUUID(), title: "" })
-  const selected = (first ?? restoredSelection ?? tabs[0]!).id
+  const selected = (first ?? restoredSelection ?? tabs[0]).id
   const shown = tabs.find((tab) => tab.id === selected)?.group
   return {
     tabs,
@@ -271,7 +271,7 @@ export function BrowserWorkspace({
   useEffect(() => {
     if (!workspace || !active) return
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect
+      const { width, height } = entry.contentRect
       if (width === 0 || height === 0) return
       setShownSize((size) => (size?.width === width && size.height === height ? size : { width, height }))
     })
@@ -348,11 +348,13 @@ export function BrowserWorkspace({
       }).catch(reportError("cef_browser_tabs_ready"))
     }
   }, [tabs, opened, selected])
+  const addTab = useRef(add)
+  addTab.current = add
   const lastRequest = useRef(request?.id)
   useEffect(() => {
     if (!request || lastRequest.current === request.id) return
     lastRequest.current = request.id
-    add({ id: request.id, title: new URL(request.url).hostname, request })
+    addTab.current({ id: request.id, title: new URL(request.url).hostname, request })
   }, [request])
   useEffect(() => {
     if (!chatLinks?.length) return
@@ -397,6 +399,8 @@ export function BrowserWorkspace({
     })
   const close = (match: { id: string } | { label: string }) =>
     closeTabs((tabs) => tabs.filter((tab) => ("id" in match ? tab.id === match.id : tab.label === match.label)))
+  const closeTab = useRef(close)
+  closeTab.current = close
   const run = (command: BrowserCommand, from?: string) => {
     const source = from ?? current.current.selected
     if (isPaneCommand(command)) {
@@ -454,7 +458,7 @@ export function BrowserWorkspace({
         case "next-tab": {
           if (index === -1) return state
           const step = command === "next-tab" ? 1 : state.tabs.length - 1
-          return select(state, state.tabs[(index + step) % state.tabs.length]!.id)
+          return select(state, state.tabs[(index + step) % state.tabs.length].id)
         }
         case "tab-last":
           return select(state, state.tabs.at(-1)?.id ?? "")
@@ -553,7 +557,7 @@ export function BrowserWorkspace({
       setTabs((tabs) => tabs.map((tab) => (tab.label === payload.label ? { ...tab, audible: payload.audible } : tab)))
     })
     void subscribe<{ label: string }>("browser-tab-closed", ({ payload }) => {
-      if (!disposed) close({ label: payload.label })
+      if (!disposed) closeTab.current({ label: payload.label })
     })
     const refreshControls = () => {
       void invoke<Record<string, { sessionId: string; stopping: boolean }>>("web_automation_controls")
@@ -603,7 +607,7 @@ export function BrowserWorkspace({
             url
           }))
           // One asked for behind the others loads there; the user stays where they are.
-          const front = created.findLast((_, index) => !requests[index]!.background)
+          const front = created.findLast((_, index) => !requests[index].background)
           setState((state) => {
             const next = {
               ...state,
@@ -784,11 +788,9 @@ export function BrowserWorkspace({
                             {tab.label && controls[tab.label] ? (
                               <span
                                 aria-label={t("browser.aiTab")}
-                                title={
-                                  sessionTitles?.[controls[tab.label]!.sessionId] || controls[tab.label]!.sessionId
-                                }
+                                title={sessionTitles?.[controls[tab.label].sessionId] || controls[tab.label].sessionId}
                               >
-                                {controls[tab.label]!.stopping ? " · …" : " · AI"}
+                                {controls[tab.label].stopping ? " · …" : " · AI"}
                               </span>
                             ) : null}
                             {tab.private && (
@@ -901,7 +903,7 @@ export function BrowserWorkspace({
                                   (a, b) =>
                                     groups.filter((entry) => entry.color === a).length -
                                     groups.filter((entry) => entry.color === b).length
-                                )[0]!
+                                )[0]
                               }
                               return {
                                 ...state,
@@ -927,7 +929,7 @@ export function BrowserWorkspace({
                             </ContextMenuItem>
                           ))}
                         {tab.label && controls[tab.label] && (
-                          <ContextMenuItem disabled={controls[tab.label]!.stopping} onClick={() => release(tab)}>
+                          <ContextMenuItem disabled={controls[tab.label].stopping} onClick={() => release(tab)}>
                             {t("browser.releaseControl")}
                           </ContextMenuItem>
                         )}

@@ -8,7 +8,7 @@ import { ipc, requireBrowserFixture, rpc, ui, waitFor } from "./lib/app"
 
 test("browser quick-chat links share the main file and browser areas", async () => {
   await requireBrowserFixture()
-  const runtime = await ipc("runtime_capabilities")
+  const runtime = await ipc<{ embeddedBrowser: boolean }>("runtime_capabilities")
   expect(runtime.embeddedBrowser).toBe(true)
   const original = new URL(String(await ui("location.href")))
   const root = await realpath(await mkdtemp(join(tmpdir(), "alwith-quick-links-")))
@@ -34,7 +34,7 @@ test("browser quick-chat links share the main file and browser areas", async () 
     ui(`[...document.querySelectorAll('[role=tab][aria-selected=true]')].some(
       e=>e.textContent.trim()===${JSON.stringify(title)})`)
   const selectedTree = () =>
-    ui(
+    ui<string[]>(
       `[...document.querySelectorAll('[data-file-path][aria-selected=true]')].map(e=>e.getAttribute('data-file-path'))`
     )
   try {

@@ -11,7 +11,7 @@ import { ProviderSection } from "../provider-section"
 const port = vi.hoisted(() => ({
   read: vi.fn(),
   save: vi.fn(),
-  onChanged: vi.fn(async () => () => {})
+  onChanged: vi.fn(() => Promise.resolve(() => {}))
 }))
 const account = vi.hoisted(() => ({ refresh: vi.fn(async () => {}), topUp: vi.fn(async () => {}) }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))

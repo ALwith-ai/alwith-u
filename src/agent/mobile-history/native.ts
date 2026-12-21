@@ -69,7 +69,7 @@ export class NativeHistory {
     let parts: Buffer[] = []
     let length = 0
     for await (const chunk of child.stdout) {
-      const bytes = Buffer.from(chunk)
+      const bytes = Buffer.from(chunk as Uint8Array)
       let start = 0
       while (start < bytes.length) {
         const stop = bytes.indexOf(10, start)

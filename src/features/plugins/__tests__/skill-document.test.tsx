@@ -52,7 +52,7 @@ test("reads the actual skill file through the shared filesystem plugin", async (
     },
     undefined
   )
-  expect(fetched.mock.calls[0]![0]).toContain("token/SKILL.md")
+  expect(fetched.mock.calls[0][0]).toContain("token/SKILL.md")
   expect(invoke).toHaveBeenCalledWith("plugin:alwith-fs|workspace_revoke_url", { token: "token" }, undefined)
 })
 

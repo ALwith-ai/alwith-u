@@ -137,7 +137,7 @@ beforeEach(async () => {
   adapter = createMemoryAdapter({ "/a/one.txt": "first", "/b/two.txt": "second" })
   links.clear()
   vi.stubGlobal("fetch", async (url: string) => {
-    const path = links.get(new URL(url).pathname.split("/")[1]!)
+    const path = links.get(new URL(url).pathname.split("/")[1])
     return path === undefined
       ? new Response("This file address is not open", { status: 403 })
       : new Response(new Uint8Array(await adapter.readFile(path)))
@@ -335,7 +335,7 @@ test.each(["deleted", "directory", "during-read", "missing-outside-parent"])(
     if (mode !== "missing-outside-parent") {
       await adapter.writeFile(oldPath, new TextEncoder().encode("old"), { mode: "create" })
     }
-    await adapter.writeFile(paths[2]!, new TextEncoder().encode("next"), {
+    await adapter.writeFile(paths[2], new TextEncoder().encode("next"), {
       mode: "create"
     })
     localStorage.setItem(
@@ -365,8 +365,8 @@ test.each(["deleted", "directory", "during-read", "missing-outside-parent"])(
         return read(path)
       })
     } else {
-      await adapter.remove(paths[1]!)
-      if (mode === "directory") await adapter.createDirectory(paths[1]!)
+      await adapter.remove(paths[1])
+      if (mode === "directory") await adapter.createDirectory(paths[1])
     }
     const errors = vi.spyOn(toast, "error")
     render(<Surface cwd="/a" />)
@@ -427,7 +427,7 @@ test.each(["stat", "readFile"] as const)(
         tabs: { path: string }[]
         tabLayout: { tabs: { path?: string }[] }
       }
-      expect(saved.tabs.map(({ path }) => path)).toEqual(expect.arrayContaining(paths))
+      expect(saved.tabs.map(({ path }) => path)).toEqual<unknown>(expect.arrayContaining(paths))
       expect(saved.tabLayout.tabs.flatMap((tab) => (tab.path ? [tab.path] : []))).toEqual(paths)
     })
     view.unmount()
@@ -533,7 +533,7 @@ test("a browser render crash keeps the chat usable and lets the browser retry", 
     },
     { shouldMockEvents: true }
   )
-  const host = required(native.invoke.getMockImplementation())
+  const host: (command: string, ...args: unknown[]) => unknown = required(native.invoke.getMockImplementation())
   native.invoke.mockImplementation((command: string, ...args: unknown[]) =>
     command === "runtime_capabilities"
       ? Promise.resolve({ backend: "cef", embeddedBrowser: true })
@@ -565,7 +565,7 @@ test("a browser render crash keeps the chat usable and lets the browser retry", 
     expect(await screen.findByRole("button", { name: "New browser tab", hidden: true })).toBeInTheDocument()
     expect(browserError).not.toBeInTheDocument()
   } finally {
-    await act(async () => view.unmount())
+    await act(() => Promise.resolve(view.unmount()))
     clearMocks()
   }
 })
@@ -748,7 +748,7 @@ test("the simulator stays open when a chat sends with the embedded browser enabl
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: message } })
     fireEvent.click(screen.getByRole("button", { name: "Send" }))
-    await waitFor(() => expect(fake.prompts).toEqual([expect.objectContaining({ sessionId, text: message })]))
+    await waitFor(() => expect(fake.prompts).toEqual<unknown>([expect.objectContaining({ sessionId, text: message })]))
     expect(document.querySelector("[data-device-workspace]")).toBeInTheDocument()
     expect(caught).not.toHaveBeenCalled()
     expect(errors).not.toHaveBeenCalled()
@@ -833,7 +833,10 @@ test("a chat link opens an outside tab while preserving the project tree selecti
   expect(screen.queryByRole("treeitem", { name: "two.txt" })).toBeNull()
   expect(native.invoke).toHaveBeenCalledWith(`${FS}workspace_open`, { path: "/b" }, undefined)
   await waitFor(() => {
-    const saved = JSON.parse(required(localStorage.getItem("workspace:/a")))
+    const saved = JSON.parse(required(localStorage.getItem("workspace:/a"))) as {
+      activePath: string
+      tabLayout: { tabs: unknown[] }
+    }
     expect(saved.activePath).toBe("/b/two.txt")
     expect(saved.tabLayout.tabs).toContainEqual({ kind: "file", path: "/b/two.txt" })
   })
@@ -1566,8 +1569,9 @@ test("double-clicking a Windows Drive file sends a link that renders in the chat
   const name = "report #1.txt"
   adapter = createMemoryAdapter({ [`${root}/${name}`]: "first" })
   const session = { ...createSession("drive-reference", root), attached: true }
-  const submit = vi.fn(async (prompt: Parameters<typeof addPrompt>[1]): Promise<void> => {
+  const submit = vi.fn((prompt: Parameters<typeof addPrompt>[1]): Promise<void> => {
     renderTimeline(addPrompt(session, prompt, "drive-message"))
+    return Promise.resolve()
   })
   const view = render(
     <Surface cwd={root}>
