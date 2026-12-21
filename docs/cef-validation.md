@@ -31,8 +31,7 @@ Local evidence and screenshots live in the external build workspace's
 - Atlas native gestures are deferred.
 - The component CEF build emits duplicate Objective-C class warnings; it is not a
   production distribution. Windows compatibility has not been tested.
-- `bun lint` is unavailable in the installed stable Bun (the inherited configuration
-  requires Canary). Knip reports inherited Storybook files, an obsolete updater fixture
+- Knip reports inherited Storybook files, an obsolete updater fixture
   import, the motion dependency, ShortcutHint export and a stale ignore entry.
 - The old WebKit-only protocol regression runner was removed from this CEF checkout;
   native CEF protocol and browser lifecycle coverage must replace it before release.

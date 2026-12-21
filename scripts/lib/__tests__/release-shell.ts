@@ -24,5 +24,6 @@ export function runReleaseStep(script: string, env: Record<string, string>): { c
     stdin: Buffer.from(setup + script),
     env: { ...process.env, ...env, TEST_BUN: process.execPath, TEST_JQ: import.meta.path }
   })
+  if (result.exitCode === null) throw new Error(`Release step was terminated by ${result.signalCode}`)
   return { code: result.exitCode, error: result.stderr.toString() }
 }

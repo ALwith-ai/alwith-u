@@ -12,7 +12,7 @@ registry = "https://registry.npmmirror.com"
 # Storybook prereleases may be absent from the mirror CDN.
 "@storybook" = { url = "https://registry.npmjs.org" }
 
-# Formatting uses Bun; built-in lint requires Bun Canary.
+# Formatting and lint use Bun.
 [fmt]
 printWidth = 120
 semi = false
