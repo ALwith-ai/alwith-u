@@ -18,6 +18,7 @@ export function ComputerSection() {
   const [error, setError] = useState<string | null>(null)
   const busy = pending || status?.phase === "verifying" || status?.phase === "stopping"
   const permitted = status?.permissions.accessibility && status.permissions.screenCapture
+  const canReconnect = status?.phase === "failed" && status.available && status.permissions.supported && permitted
   const showPermissions = isMac() && status?.permissions.supported
   const description =
     showPermissions && !status.enabled && !permitted ? t("computer.permissionsRequired") : t("computer.description")
@@ -61,9 +62,8 @@ export function ComputerSection() {
                 desc={t(status.permissions[permission] ? "computer.granted" : "computer.notGranted")}
               >
                 <Button
-                  variant={status.permissions[permission] ? "ghost" : "outline"}
+                  variant="outline"
                   size="sm"
-                  className="h-9"
                   onClick={() =>
                     void perform(() => commands.requestPermissions(permission, !status.permissions[permission]))
                   }
@@ -72,23 +72,27 @@ export function ComputerSection() {
                 </Button>
               </SettingRow>
             ))}
-          {status?.phase === "failed" && status.available && status.permissions.supported && permitted && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                setPending(true)
-                void perform(reconnectComputer).finally(() => setPending(false))
-              }}
-            >
-              {pending ? t("computer.verifying") : t("computer.reconnect")}
-            </Button>
-          )}
-          {status?.lastError && (
-            <p role="alert" className="text-sm text-destructive">
-              {status.lastError}
-            </p>
+          {(status?.lastError || canReconnect) && (
+            <div className="flex items-center justify-end gap-2 py-3">
+              {status?.lastError && (
+                <p role="alert" className="min-w-0 flex-1 text-sm break-words text-destructive">
+                  {status.lastError}
+                </p>
+              )}
+              {canReconnect && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setPending(true)
+                    void perform(reconnectComputer).finally(() => setPending(false))
+                  }}
+                >
+                  {pending ? t("computer.verifying") : t("computer.reconnect")}
+                </Button>
+              )}
+            </div>
           )}
           {status?.diagnostics?.trim() && (
             <details className="py-3 text-xs text-muted-foreground">
