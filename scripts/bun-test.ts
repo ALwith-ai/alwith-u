@@ -32,9 +32,9 @@ const paths = args.filter((argument) => !argument.startsWith("-")).map((file) =>
 let failed = false
 for (const suite of SUITES) {
   // A path names a test file or a directory of them.
-  const files = Array.from(new Bun.Glob(suite.include).scanSync()).filter(
+  const files = [...new Bun.Glob(suite.include).scanSync()].filter(
     (file) =>
-      (suite.exclude === undefined || !suite.exclude.test(file)) &&
+      suite.exclude?.test(file) !== true &&
       (paths.length === 0 || paths.some((path) => file === path || file.startsWith(`${path.replace(/\/$/, "")}/`)))
   )
   if (files.length === 0) continue
