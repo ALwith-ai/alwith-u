@@ -367,7 +367,7 @@ export function BrowserPane({
         const kept = before?.entries[before.shown]
         const shown = payload.history.entries[payload.history.shown]
         told.current =
-          kept?.state !== undefined && shown && kept.url === shown.url
+          kept?.state !== undefined && kept.url === shown?.url
             ? {
                 ...payload.history,
                 entries: payload.history.entries.map((entry) =>

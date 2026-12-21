@@ -144,7 +144,7 @@ const WorkflowStep = memo(function WorkflowStep({
       )}
       {!result.ready && (
         <span role={result.error ? "alert" : "status"}>
-          {result.error ? "页面加载失败：" + result.error : "正在准备页面…"}
+          {result.error ? `页面加载失败：${result.error}` : "正在准备页面…"}
         </span>
       )}
     </div>
@@ -152,7 +152,7 @@ const WorkflowStep = memo(function WorkflowStep({
 })
 
 const seconds = 3
-const clock = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0")
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`
 
 function WorkflowDiagram({
   config,

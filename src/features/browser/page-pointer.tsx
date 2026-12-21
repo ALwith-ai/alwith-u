@@ -276,7 +276,7 @@ export function PagePointer({
       }}
       onPointerUp={(event) => {
         const press = gesture.current
-        if (!press || press.pointerId !== event.pointerId) return
+        if (press?.pointerId !== event.pointerId) return
         gesture.current = null
         setDragRect(null)
         const rect = dragAt(press, event)

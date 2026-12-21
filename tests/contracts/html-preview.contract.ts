@@ -12,7 +12,7 @@ test("opens an HTML file from the file tree and renders its relative stylesheet"
   const original = String(await ui("location.href"))
   const directory = await mkdtemp(join(tmpdir(), "alwith-html-preview-"))
   const file = "示例 & #1.html"
-  const preview = "iframe[src$=" + JSON.stringify("/" + encodeURIComponent(file)) + "]"
+  const preview = `iframe[src$=${JSON.stringify(`/${encodeURIComponent(file)}`)}]`
   try {
     await writeFile(
       join(directory, file),
@@ -37,7 +37,7 @@ test("opens an HTML file from the file tree and renders its relative stylesheet"
       "Workspace toolbar did not load"
     )
     await rpc("click", { window: "main", selector: toggle })
-    const row = `[data-file-path$=${JSON.stringify("/" + file)}]`
+    const row = `[data-file-path$=${JSON.stringify(`/${file}`)}]`
     await waitFor(() => ui(`!!document.querySelector(${JSON.stringify(row)})`), "HTML file was missing from the tree")
     await ui(`(() => {
       window.addEventListener("message", (event) => {

@@ -311,7 +311,7 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
   }
   const move = (e: ReactPointerEvent) => {
     const g = gesture.current
-    if (!g || g.pointer !== e.pointerId) return
+    if (g?.pointer !== e.pointerId) return
     const p = point(e)
     g.current = p
     const delta = { x: p.x - g.start.x, y: p.y - g.start.y }
@@ -346,20 +346,19 @@ export function BrowserQuickChat({ active }: { active: boolean }) {
               state.edge
             )
           }
-    if (frame.current === null)
-      frame.current = requestAnimationFrame(() => {
-        frame.current = null
-        const next = pendingVisual.current
-        pendingVisual.current = null
-        if (!gesture.current || !next) return
-        if (next.offset) setOffset(next.offset)
-        if (next.size) setLiveSize(next.size)
-      })
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null
+      const next = pendingVisual.current
+      pendingVisual.current = null
+      if (!gesture.current || !next) return
+      if (next.offset) setOffset(next.offset)
+      if (next.size) setLiveSize(next.size)
+    })
   }
 
   const finish = (e: ReactPointerEvent, cancel = false, lostCapture = false) => {
     const g = gesture.current
-    if (!g || g.pointer !== e.pointerId) return
+    if (g?.pointer !== e.pointerId) return
     if (frame.current !== null) cancelAnimationFrame(frame.current)
     frame.current = null
     pendingVisual.current = null

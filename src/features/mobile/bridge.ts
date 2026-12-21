@@ -70,7 +70,8 @@ export async function initializeMobile(): Promise<void> {
   await initializeMobileSessionOrigins()
   await listen<MobilePrompt>("bridge:send-prompt", ({ payload }) => {
     void (async () => {
-      const existing = client.state.runStates[payload.sessionId]
+      // A session the registry has not reported yet has no record.
+      const existing = client.state.runStates[payload.sessionId] as (typeof client.state.runStates)[string] | undefined
       const wasDraft =
         existing?.reusableDraft !== false &&
         !client.state.sessionList.some((session) => session.sessionId === payload.sessionId)

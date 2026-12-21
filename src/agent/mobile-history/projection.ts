@@ -32,7 +32,7 @@ function userText(value: string): string {
     if (!part || typeof part !== "object" || Array.isArray(part)) return value
     const { questionItemId, question, answer } = object(part)
     if (typeof questionItemId !== "string" || typeof question !== "string" || typeof answer !== "string") return value
-    answers.push(question + "\n" + answer)
+    answers.push(`${question}\n${answer}`)
   }
   return answers.join("\n\n")
 }
@@ -155,7 +155,7 @@ export function project(item: ObjectValue, turnId: string, hasLaterUserMessage =
       ]
     case "mcpToolCall":
       return [
-        tool("mcp." + string(item.server) + "." + string(item.tool), "execute", {
+        tool(`mcp.${string(item.server)}.${string(item.tool)}`, "execute", {
           rawInput: { server: item.server, tool: item.tool, arguments: item.arguments },
           rawOutput: { result: item.result, error: item.error }
         })

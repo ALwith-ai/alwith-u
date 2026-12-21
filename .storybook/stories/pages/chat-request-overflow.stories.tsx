@@ -90,7 +90,7 @@ const verifyScrolling: Play = async ({ canvasElement, userEvent }) => {
     })
   }
   const reject = cards.at(-1)!.querySelectorAll<HTMLElement>('[role="option"]')
-  await userEvent.click(reject[reject.length - 1])
+  await userEvent.click([...reject].at(-1)!)
   await expect(actionsTaken).toContainEqual({
     type: "respond",
     id: lastRequestId,

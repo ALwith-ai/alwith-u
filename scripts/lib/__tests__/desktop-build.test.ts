@@ -29,7 +29,7 @@ test("instance numbers are canonical and cannot silently select another profile"
   }
   expect(instanceName(1)).toBe("Dev1")
   expect(instanceName(9)).toBe("Dev9")
-  for (const value of [0, 10, 19, 20, 1.5, NaN]) expect(() => instanceConfig(value)).toThrow("Instance must")
+  for (const value of [0, 10, 19, 20, 1.5, Number.NaN]) expect(() => instanceConfig(value)).toThrow("Instance must")
   expect(() => instanceArguments(["--instance", "1", "--instance=2"])).toThrow("once")
   expect(instanceArguments(["--instance=2", "--debug"])).toEqual({ instance: 2, rest: ["--debug"] })
 })

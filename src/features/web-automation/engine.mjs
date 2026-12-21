@@ -46,7 +46,7 @@ function documentText(element, { mode, find, occurrence, collapse }) {
     groups.set(block, group)
   }
   // Space between two blocks in the page's source is no block of its own.
-  const blocks = [...groups.values()].filter((group) => group.text.replace(/[\s​-‍⁠﻿]/g, "") !== "")
+  const blocks = [...groups.values()].filter((group) => group.text.replaceAll(/[\s​-‍⁠﻿]/g, "") !== "")
   if (mode === "blocks") return { texts: blocks.map((group) => group.text) }
   // Only the blocks inside the part that was named are looked in.
   const within = blocks.filter(({ block }) => element.contains(block) || block.contains(element))
@@ -93,7 +93,7 @@ function documentText(element, { mode, find, occurrence, collapse }) {
 }
 
 /** The text of a document's blocks as a person reads it: without the characters of no width editors keep. */
-const shownBlocks = (texts) => texts.map((text) => text.replace(/[​-‍⁠﻿]/g, ""))
+const shownBlocks = (texts) => texts.map((text) => text.replaceAll(/[​-‍⁠﻿]/g, ""))
 
 /** What a tab is told when it shows a document the browser displays itself, whose text is not in any page. */
 const DOCUMENT_NOTE =
@@ -782,7 +782,7 @@ export function createBrowserTools(call, attach, { nativeDownloads = false, nati
             ? Array.from(
                 { length: (await locator.evaluate(documentText, { mode: "count", find: args.find })).count },
                 (_, index) => index + 1
-              ).reverse()
+              ).toReversed()
             : [args.occurrence]
           if (places.length === 0) throw Error("The text is not in the document as written; read the document again")
           const type = async (text) => {

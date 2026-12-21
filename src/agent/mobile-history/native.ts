@@ -73,11 +73,11 @@ export class NativeHistory {
       let start = 0
       while (start < bytes.length) {
         const stop = bytes.indexOf(10, start)
-        const part = bytes.subarray(start, stop < 0 ? bytes.length : stop)
+        const part = bytes.subarray(start, stop === -1 ? bytes.length : stop)
         length += part.length
         if (length > MAX_BYTES) throw new NativeBudgetError("Native history response exceeds 64 MiB")
         parts.push(part)
-        if (stop < 0) break
+        if (stop === -1) break
         const frame = object(JSON.parse(Buffer.concat(parts, length).toString("utf8")))
         parts = []
         length = 0
@@ -105,7 +105,7 @@ export class NativeHistory {
     try {
       return await new Promise((resolve, reject) => {
         this.pending = { id, resolve, reject }
-        child.stdin.write(JSON.stringify({ id, method, params }) + "\n")
+        child.stdin.write(`${JSON.stringify({ id, method, params })}\n`)
       })
     } finally {
       signal.removeEventListener("abort", abort)

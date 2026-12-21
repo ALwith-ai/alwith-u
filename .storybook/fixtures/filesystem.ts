@@ -148,15 +148,16 @@ function patchLines(lines: string[], patch: string, reverse: boolean): string[] 
   for (const line of patch.split("\n")) {
     const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
     if (header) hunks.push({ start: Number(header[reverse ? 2 : 1]), before: [], after: [] })
-    else if (hunks.length === 0 || line === "" || line === "\\ No newline at end of file") continue
+    else if (hunks.length === 0 || line === "" || line === String.raw`\ No newline at end of file`) continue
     else {
       const hunk = hunks.at(-1)!
       const text = line.slice(1)
       const removed = reverse ? "+" : "-"
       const added = reverse ? "-" : "+"
-      if (line[0] !== " " && line[0] !== removed && line[0] !== added) throw new Error(`Malformed patch line: ${line}`)
-      if (line[0] !== added) hunk.before.push(text)
-      if (line[0] !== removed) hunk.after.push(text)
+      if (!line.startsWith(" ") && !line.startsWith(removed) && !line.startsWith(added))
+        throw new Error(`Malformed patch line: ${line}`)
+      if (!line.startsWith(added)) hunk.before.push(text)
+      if (!line.startsWith(removed)) hunk.after.push(text)
     }
   }
   if (hunks.length === 0) throw new Error("Missing patch content")

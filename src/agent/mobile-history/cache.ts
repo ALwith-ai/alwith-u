@@ -42,7 +42,7 @@ export class ContentCache {
       this.forget(id, entry)
     }
     const contentId = randomUUID()
-    const file = join(tmpdir(), "alwith-mobile-history-" + contentId)
+    const file = join(tmpdir(), `alwith-mobile-history-${contentId}`)
     const fd = openSync(file, "wx+", 0o600)
     try {
       // Keep only a private open handle, so even forced process termination releases the file.
@@ -77,7 +77,7 @@ export class ContentCache {
   read(sessionId: string, contentId: string, offset: number, budget: number) {
     this.prune()
     const entry = this.entries.get(contentId)
-    if (!entry || entry.sessionId !== sessionId) throw new Error("history_content_expired: reload history")
+    if (entry?.sessionId !== sessionId) throw new Error("history_content_expired: reload history")
     if (
       !Number.isSafeInteger(offset) ||
       offset < 0 ||

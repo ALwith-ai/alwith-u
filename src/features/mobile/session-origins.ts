@@ -36,7 +36,7 @@ function previewLine(text: string): string | null {
     .find(Boolean)
   if (!firstLine) return null
   const characters = [...firstLine]
-  return characters.length > 120 ? characters.slice(0, 119).join("") + "…" : firstLine
+  return characters.length > 120 ? `${characters.slice(0, 119).join("")}…` : firstLine
 }
 
 export async function recordAcceptedMobileTitle(sessionId: string, text: string, hasImages: boolean): Promise<void> {

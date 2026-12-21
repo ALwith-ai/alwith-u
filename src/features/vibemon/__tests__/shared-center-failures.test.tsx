@@ -176,7 +176,7 @@ test.each(["resource", "decode"])("successful draws recover from %s failure with
   if (failure === "decode")
     Object.defineProperty(HTMLImageElement.prototype, "decode", {
       configurable: true,
-      value: function (this: HTMLImageElement) {
+      value(this: HTMLImageElement) {
         return failResult && this.src.endsWith("/won-decode.png")
           ? Promise.reject(new Error("Broken image"))
           : Promise.resolve()

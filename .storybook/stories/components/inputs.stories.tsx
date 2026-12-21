@@ -27,7 +27,7 @@ function FontSize({ initial }: { initial: number }) {
   const [value, set] = useState(String(initial))
   return (
     <NumberInput
-      aria-label={"字号，初始值 " + initial}
+      aria-label={`字号，初始值 ${initial}`}
       min={8}
       max={40}
       value={value}

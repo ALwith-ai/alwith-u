@@ -84,15 +84,15 @@ async function receive(line: string): Promise<void> {
         requests.delete(id)
       }
     } else throw new Error("Unsupported history worker method")
-    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n")
+    process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`)
   } catch (error) {
     if (id != null)
       process.stdout.write(
-        JSON.stringify({
+        `${JSON.stringify({
           jsonrpc: "2.0",
           id,
           error: { code: -32000, message: error instanceof Error ? error.message : String(error) }
-        }) + "\n"
+        })}\n`
       )
   }
 }

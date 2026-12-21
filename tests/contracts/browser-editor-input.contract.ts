@@ -72,7 +72,7 @@ test.each(editors)(
       if (process.env.BROWSER_WORKFLOWS_CEF === "1") {
         const { conversations, ipc, requireBrowserFixture } = await import("./lib/app")
         await requireBrowserFixture()
-        const sessions = conversations(`editor-input-${fixture.name.replace(/\W+/g, "-").toLowerCase()}`)
+        const sessions = conversations(`editor-input-${fixture.name.replaceAll(/\W+/g, "-").toLowerCase()}`)
         run = await sessions.agent()
         target = (await run("browser_open", { url: server.url.href })).target
         close = async () => {

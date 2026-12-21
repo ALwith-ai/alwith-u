@@ -215,8 +215,9 @@ test("large preview sanitizes HTML, renders formulas and leaves persisted text u
 
 test.each([false, true])("Markdown image failures stay inline (large file: %s)", async (large) => {
   const props = fixture(
-    "![missing](missing.png)\n\n![broken](data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E)\n\nEnd" +
-      (large ? "\n\n<!--" + "x".repeat(1048576) + "-->" : "")
+    `![missing](missing.png)\n\n![broken](data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E)\n\nEnd${
+      large ? `\n\n<!--${"x".repeat(1048576)}-->` : ""
+    }`
   )
   props.host.imageLabels = { failed: "无法显示此图片" }
   props.host.resolveResource = vi.fn().mockRejectedValue(new Error("Preview resource is outside the project"))

@@ -31,7 +31,7 @@ export function pointedContext(
   page: { url: string; tab: string; selection?: string },
   say: (key: "browser.pointLabel" | "browser.pointLabelPlain", values: Record<string, string>) => string
 ): string {
-  const selection = page.selection?.replace(/\s+/g, " ").trim() ?? ""
+  const selection = page.selection?.replaceAll(/\s+/g, " ").trim() ?? ""
   const what = selection ? pointedWords({ name: selection, text: "" }) : pointedWords(pointed)
   const lines = [
     what ? say("browser.pointLabel", { what }) : say("browser.pointLabelPlain", {}),

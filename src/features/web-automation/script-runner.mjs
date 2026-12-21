@@ -36,7 +36,7 @@ export function serveTab(socketPath, { host, port, path, token }) {
     const onData = (chunk) => {
       head = Buffer.concat([head, chunk])
       const boundary = head.indexOf("\r\n\r\n")
-      if (boundary < 0) {
+      if (boundary === -1) {
         if (head.length > 16384) end()
         return
       }

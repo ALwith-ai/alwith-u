@@ -35,12 +35,11 @@ it("matches the published ACP entity identities and selects the display reasonin
 
 it("renders native question replies as readable history and preserves ordinary text", () => {
   const reply = { questionItemId: "q", question: "Where?", answer: "  Remote  " }
-  const envelope =
-    "<send_user_message_question_reply>\n" + JSON.stringify([reply]) + "\n</send_user_message_question_reply>"
+  const envelope = `<send_user_message_question_reply>\n${JSON.stringify([reply])}\n</send_user_message_question_reply>`
   const content = (text: string) =>
     project({ type: "userMessage", id: "r", content: [{ type: "text", text }] }, "t")[0]!.content
   expect(content(envelope)).toEqual([{ type: "text", text: "Where?\n  Remote  " }])
-  expect(content("Example: " + envelope)).toEqual([{ type: "text", text: "Example: " + envelope }])
+  expect(content(`Example: ${envelope}`)).toEqual([{ type: "text", text: `Example: ${envelope}` }])
 })
 
 it("preserves async question titles and options in the mobile history page", () => {
@@ -385,7 +384,7 @@ it("ships the complete image question and final answer without transferring imag
       type: "userMessage",
       content: [
         { type: "text", text: "full question" },
-        { type: "image", url: "data:image/png;base64," + "AQID".repeat(100000) }
+        { type: "image", url: `data:image/png;base64,${"AQID".repeat(100000)}` }
       ]
     }
   ]
@@ -475,7 +474,7 @@ it("delivers session-owned generated image links as downloadable attachments", a
       result: {
         content: paths.map((path) => ({
           type: "resource_link",
-          uri: "alwith-generated-image:generated_images/" + path
+          uri: `alwith-generated-image:generated_images/${path}`
         }))
       }
     }
@@ -558,12 +557,12 @@ it("reads a one-MiB history range across cache block boundaries", async () => {
 it("resumes an evicted legacy turn from the next unread item", async () => {
   const padding = "x".repeat(33 * 1024 * 1024)
   const items = Array.from({ length: 400 }, (_, i) => ({
-    id: "answer-" + i,
+    id: `answer-${i}`,
     type: "agentMessage",
     phase: i === 0 ? "commentary" : "final_answer",
     text: i === 0 ? padding : "answer"
   }))
-  let current = items.slice()
+  let current = [...items]
   const fullReads: string[] = []
   const pages = new HistoryPages(
     {

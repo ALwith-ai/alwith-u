@@ -55,8 +55,8 @@ try {
         return (
           style.outlineStyle === "solid" &&
           style.outlineColor === "rgb(79, 93, 255)" &&
-          parseFloat(style.outlineWidth) === 2 &&
-          parseFloat(style.outlineOffset) <= 1 &&
+          Number.parseFloat(style.outlineWidth) === 2 &&
+          Number.parseFloat(style.outlineOffset) <= 1 &&
           style.boxShadow === "none" &&
           style.animationName === "none"
         )

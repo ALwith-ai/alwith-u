@@ -91,7 +91,7 @@ export async function instanceWorkspace(
         )
       }
     })
-    await writeFile(join(staging, marker), JSON.stringify({ instance, source }) + "\n")
+    await writeFile(join(staging, marker), `${JSON.stringify({ instance, source })}\n`)
     await rename(staging, destination)
   } catch (error) {
     await rm(staging, { recursive: true, force: true })

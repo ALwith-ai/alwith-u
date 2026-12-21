@@ -3,8 +3,8 @@ import { errorDetails, logBackgroundError } from "./background-errors"
 // Mask home names before escaping paths, including native errors with JSON-escaped separators.
 function mask(value: string): string {
   return value
-    .replace(/([/\\]|%5c|%2f)(Users|home)([/\\]+|%5c|%2f)(?:(?!%5c|%2f)[^/\\\r\n"<>])+/gi, "$1$2$3[user]")
-    .replace(/\?(?![/\\])[^\s"']*/g, "?[redacted]")
+    .replaceAll(/([/\\]|%5c|%2f)(Users|home)([/\\]+|%5c|%2f)(?:(?!%5c|%2f)[^/\\\r\n"<>])+/gi, "$1$2$3[user]")
+    .replaceAll(/\?(?![/\\])[^\s"']*/g, "?[redacted]")
 }
 
 export function logFileOpenFailure(

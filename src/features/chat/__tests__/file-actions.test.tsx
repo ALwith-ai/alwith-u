@@ -41,25 +41,25 @@ function setup(cwd = "/repo") {
 }
 
 test.each([
-  ["C:\\YUP Drive\\项目", "C:/YUP Drive/项目"],
-  ["\\\\?\\C:\\YUP Drive\\项目", "//?/C:/YUP Drive/项目"],
-  ["\\\\server\\share\\项目", "//server/share/项目"],
-  ["C:\\100%20\\#1", "C:/100%20/#1"]
+  [String.raw`C:\YUP Drive\项目`, "C:/YUP Drive/项目"],
+  [String.raw`\\?\C:\YUP Drive\项目`, "//?/C:/YUP Drive/项目"],
+  [String.raw`\\server\share\项目`, "//server/share/项目"],
+  [String.raw`C:\100%20\#1`, "C:/100%20/#1"]
 ])("relative JSONL links stay local under %s", (cwd, base) => {
   const { result, openFile } = setup(cwd)
   const url = vi.spyOn(opener, "openUrl").mockResolvedValue()
   act(() => result.current("debug/trace%201.jsonl#L2"))
   expect(url).not.toHaveBeenCalled()
-  expect(openFile).toHaveBeenCalledExactlyOnceWith(base + "/debug/trace 1.jsonl", cwd, {
+  expect(openFile).toHaveBeenCalledExactlyOnceWith(`${base}/debug/trace 1.jsonl`, cwd, {
     lineNumber: 2,
     column: 1
   })
 })
 
 test.each(["C:/", "/C:/", "file:///C:/", "/C%3A/"])("Windows chat resolves %s to the same file", (prefix) => {
-  const cwd = "C:\\YUP Drive\\项目"
+  const cwd = String.raw`C:\YUP Drive\项目`
   const { result, openFile } = setup(cwd)
-  act(() => result.current(prefix + "YUP%20Drive/项目/debug-traces/trace.jsonl#L3"))
+  act(() => result.current(`${prefix}YUP%20Drive/项目/debug-traces/trace.jsonl#L3`))
   expect(openFile).toHaveBeenCalledExactlyOnceWith("C:/YUP Drive/项目/debug-traces/trace.jsonl", cwd, {
     lineNumber: 3,
     column: 1
@@ -184,7 +184,7 @@ test("the floating chat reports a system open failure", async () => {
 })
 
 test("Windows link errors retain the route, filename and OS code without the home name or query", async () => {
-  const { result, openFile } = setup("C:\\Users\\Test Person\\YUP Drive")
+  const { result, openFile } = setup(String.raw`C:\Users\Test Person\YUP Drive`)
   openFile.mockRejectedValue({
     code: "permissionDenied",
     message: "拒绝访问 (os error 5)"

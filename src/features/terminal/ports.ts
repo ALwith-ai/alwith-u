@@ -8,7 +8,7 @@ export type TerminalPorts = Readonly<Record<string, readonly number[]>>
 
 /** Native PTY metadata supplements ports without changing Runtime run states. */
 export function useTerminalPorts(sessionIds: readonly string[]): TerminalPorts {
-  const key = JSON.stringify([...new Set(sessionIds)].sort())
+  const key = JSON.stringify([...new Set(sessionIds)].toSorted())
   const [ports, setPorts] = useState<TerminalPorts>({})
   useEffect(() => {
     setPorts({})
@@ -33,5 +33,5 @@ export function useTerminalPorts(sessionIds: readonly string[]): TerminalPorts {
 }
 
 export function mergeListeningPorts(runtime: readonly number[], terminal: readonly number[] = []): number[] {
-  return [...new Set([...runtime, ...terminal])].sort((a, b) => a - b)
+  return [...new Set([...runtime, ...terminal])].toSorted((a, b) => a - b)
 }

@@ -225,7 +225,7 @@ test("U excludes account-only app entries in both main and floating composers", 
   }
 })
 
-test.each(["//?/C:/YUP Drive/项目", "//?/C:\\YUP Drive\\项目"])(
+test.each(["//?/C:/YUP Drive/项目", String.raw`//?/C:\YUP Drive\项目`])(
   "restores native Windows separators for chat creation and resume from %s",
   async (cwd) => {
     const fake = createFakeAgent()
@@ -234,7 +234,7 @@ test.each(["//?/C:/YUP Drive/项目", "//?/C:\\YUP Drive\\项目"])(
     const transport = eventBus()
     const stop = await serveChatClient(owner, transport)
     const remote = new RemoteChatClient(transport)
-    const expected = "\\\\?\\C:\\YUP Drive\\项目"
+    const expected = String.raw`\\?\C:\YUP Drive\项目`
     try {
       await remote.connect()
       const draft = await owner.prepareDraft("main", cwd)
@@ -440,8 +440,7 @@ function eventBus(): ChatEvents {
     },
     emitTo: (_target, event, payload) => {
       return Promise.try(() => {
-        for (const callback of handlers.get(event) ?? [])
-          callback(JSON.parse(JSON.stringify({ event, id: 0, payload })))
+        for (const callback of handlers.get(event) ?? []) callback(structuredClone({ event, id: 0, payload }))
       })
     }
   }

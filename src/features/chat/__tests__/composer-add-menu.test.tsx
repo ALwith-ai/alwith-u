@@ -438,7 +438,7 @@ test.each([" ", "\t", "\n", "　", ",", "，", "。", "@", "/", "\\", "🙂"])(
     vi.spyOn(client, "installedApps").mockResolvedValue({ apps: [] })
     render(<Composer session={session} />)
     const input = await slash("/rev")
-    const value = "/rev" + separator
+    const value = `/rev${separator}`
     fireEvent.change(input, { target: { value } })
     act(() => {
       input.setSelectionRange(value.length, value.length)
@@ -697,7 +697,7 @@ test("file completion shows the filename and keeps only one resource reference",
     const name = /example.ts.*src\/example.ts/
     await screen.findByRole("option", { name })
     for (const separator of ["，", "　", "/", "🙂"]) {
-      const value = "Read @example" + separator
+      const value = `Read @example${separator}`
       fireEvent.change(input, { target: { value } })
       act(() => {
         input.setSelectionRange(value.length, value.length)

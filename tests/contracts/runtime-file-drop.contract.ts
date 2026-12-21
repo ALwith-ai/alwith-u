@@ -17,7 +17,7 @@ test.skipIf(!file)(
       await ui(`(() => {
       const target = document.createElement("div")
       target.id = "file-drop"
-      target.textContent = ${JSON.stringify("Drop " + basename(file) + " here")}
+      target.textContent = ${JSON.stringify(`Drop ${basename(file)} here`)}
       target.style.cssText = "padding:60px;text-align:center;border:2px dashed currentColor"
       target.ondragover = target.ondrop = event => event.preventDefault()
       document.body.append(target)

@@ -317,7 +317,7 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
         return pluginCreatorDraft(t("plugins.createPrompt"), installed.interface)
       const page = await pluginMarketplace.searchPlugins({ searchTerm: "Plugin Creator" })
       const creator = page.data.find(({ plugin }) => plugin.id === pluginCreatorId)
-      if (!creator || creator.plugin.availability !== "AVAILABLE" || creator.plugin.installPolicy === "NOT_AVAILABLE")
+      if (creator?.plugin.availability !== "AVAILABLE" || creator.plugin.installPolicy === "NOT_AVAILABLE")
         throw new Error(t("plugins.createUnavailable"))
       await pluginsStore.getState().install({
         plugin: creator.plugin,

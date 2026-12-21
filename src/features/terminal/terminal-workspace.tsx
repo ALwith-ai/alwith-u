@@ -178,7 +178,7 @@ export function TerminalWorkspacePane({
           dirty: false,
           closable: entry.interactive
         }))
-        .sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)),
+        .toSorted((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)),
       activeId: active
     })
   }, [tabs, entries, active])

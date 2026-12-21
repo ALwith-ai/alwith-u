@@ -11,7 +11,7 @@ import { renderTimeline } from "./timeline-host"
 await initI18n("en")
 afterEach(cleanup)
 
-const root = "C:\\projects\\alwith\\alwith-u"
+const root = String.raw`C:\projects\alwith\alwith-u`
 
 type FileEdit = Extract<DiffChange, { operation: "modify" | "add" | "delete" }>
 
@@ -49,16 +49,16 @@ function editedSession(content: ToolItem["content"]): Session {
 }
 
 test("counts quoted Windows patches per file, including hidden rows and repeated edits", async () => {
-  const path = root + "\\node_modules\\@nyssance\\tauri-runtime-cef\\rust\\Cargo.toml"
+  const path = `${root}\\node_modules\\@nyssance\\tauri-runtime-cef\\rust\\Cargo.toml`
   const session = editedSession([
     edit({ path, operation: "modify" }, "@@ -1 +1,2 @@\n-old\n+new\n+extra"),
-    edit({ path: root + "\\src\\client\\mod.rs", operation: "add" }, "@@ -0,0 +1 @@\n+new"),
-    edit({ path: root + "\\src\\webview.rs", operation: "delete" }, "@@ -1,2 +0,0 @@\n-old\n-obsolete"),
-    edit({ path: root + "\\more files\\说明.md", operation: "modify" }, "@@ -1 +1 @@\n-before\n+after"),
+    edit({ path: `${root}\\src\\client\\mod.rs`, operation: "add" }, "@@ -0,0 +1 @@\n+new"),
+    edit({ path: `${root}\\src\\webview.rs`, operation: "delete" }, "@@ -1,2 +0,0 @@\n-old\n-obsolete"),
+    edit({ path: `${root}\\more files\\说明.md`, operation: "modify" }, "@@ -1 +1 @@\n-before\n+after"),
     edit({ path, operation: "modify" }, "@@ -2 +2 @@\n-extra\n+final"),
-    edit({ path: root + "\\src\\lib.rs", operation: "modify" }, "@@ -1 +1 @@\n-old\n+new"),
-    edit({ path: root + "\\src\\nested\\lib.rs", operation: "add" }, "@@ -0,0 +1,2 @@\n+one\n+two"),
-    edit({ path: root + "\\src\\old.rs", operation: "delete" }, "@@ -1 +0,0 @@\n-last")
+    edit({ path: `${root}\\src\\lib.rs`, operation: "modify" }, "@@ -1 +1 @@\n-old\n+new"),
+    edit({ path: `${root}\\src\\nested\\lib.rs`, operation: "add" }, "@@ -0,0 +1,2 @@\n+one\n+two"),
+    edit({ path: `${root}\\src\\old.rs`, operation: "delete" }, "@@ -1 +0,0 @@\n-last")
   ])
   const view = renderTimeline(session)
   await act(async () => {})
@@ -75,8 +75,8 @@ test("keeps relative Git sections separate on replay, including lines that resem
     {
       type: "diff",
       changes: [
-        { operation: "modify", path: root + "\\src\\a.txt" },
-        { operation: "delete", path: root + "\\src\\b.txt" }
+        { operation: "modify", path: `${root}\\src\\a.txt` },
+        { operation: "delete", path: `${root}\\src\\b.txt` }
       ],
       patch: {
         format: "git_patch",

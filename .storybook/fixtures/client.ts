@@ -332,7 +332,7 @@ client.respond = (id, value) => {
           publish(
             applyUpdate(session, {
               sessionUpdate: "tool_call_update",
-              toolCallId: "async-question-reply:preview-" + action.id,
+              toolCallId: `async-question-reply:preview-${action.id}`,
               name: "request_user_input_async",
               title: "Answered questions",
               kind: "other",

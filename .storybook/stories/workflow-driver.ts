@@ -130,7 +130,7 @@ export function workflowStory<T extends ReactTypes, TInput extends StoryAnnotati
         await waitFor(
           () => {
             const pages = context.canvasElement.querySelectorAll("[data-workflow-step]")
-            const pending = Array.from(pages).find(
+            const pending = [...pages].find(
               (page) => page.getAttribute("data-ready") !== "true" || page.hasAttribute("data-error")
             )
             if (pending || pages.length !== config.labels.length)

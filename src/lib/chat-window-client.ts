@@ -296,7 +296,7 @@ export class RemoteChatClient extends CodexClient {
       this.transport.listen<Received>(RECEIVED, ({ payload }) => {
         if (payload.connectionId !== this.connectionId) return
         const pending = this.pending.get(payload.id)
-        if (!pending || pending.timer === null) return
+        if (!pending?.timer) return
         clearTimeout(pending.timer)
         pending.timer = null
       }),

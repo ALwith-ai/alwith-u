@@ -3,7 +3,7 @@ export function installNativeFileDropGuard(target: Window): () => void {
   let entered = false
   const events = ["dragenter", "dragover", "drop", "dragleave"] as const
   const handle = (event: DragEvent): void => {
-    if (!entered && !Array.from(event.dataTransfer?.types ?? []).includes("Files")) return
+    if (!entered && !event.dataTransfer?.types.includes("Files")) return
 
     // The runtime's initialization listener runs first and retains native paths
     // and viewport positions. Components must not consume the same files again.

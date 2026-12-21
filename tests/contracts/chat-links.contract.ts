@@ -24,7 +24,7 @@ function pdf(): Buffer {
   const xref = source.length
   source += "xref\n0 5\n0000000000 65535 f \n"
   source += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")
-  return Buffer.from(source + `trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`, "latin1")
+  return Buffer.from(`${source}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`, "latin1")
 }
 
 test("routes links in the main and floating chat window to their designated surfaces", async () => {

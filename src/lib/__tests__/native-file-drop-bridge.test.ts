@@ -6,7 +6,7 @@ import { installNativeFileDropGuard } from "../native-file-drop"
 
 const cleanups: (() => void)[] = []
 afterEach(() => {
-  for (const cleanup of cleanups.splice(0).reverse()) cleanup()
+  for (const cleanup of cleanups.splice(0).toReversed()) cleanup()
   document.body.replaceChildren()
 })
 

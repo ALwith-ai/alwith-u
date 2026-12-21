@@ -260,7 +260,7 @@ test("Chats defaults to updated time and switches to creation time without chang
     useSessionsUiStore.setState({ view: "sessions", projectOpen: new Map([["/project", true]]) })
     const view = showSidebar()
     const order = () =>
-      Array.from(view.container.querySelectorAll("[data-session-id]")).map((row) => row.getAttribute("data-session-id"))
+      [...view.container.querySelectorAll("[data-session-id]")].map((row) => row.getAttribute("data-session-id"))
     expect(order()).toEqual(["older", "newer"])
     fireEvent.click(view.getByRole("button", { name: "Filter" }))
     expect(await view.findByRole("menuitemradio", { name: "Sort by update time" })).toHaveAttribute(
@@ -328,7 +328,7 @@ test("group order follows the selected timestamp while quick chats stays first",
     const view = showSidebar()
     for (const name of ["Quick chats", "alpha", "beta", "unknown"]) fireEvent.click(view.getByRole("button", { name }))
     const order = () =>
-      Array.from(view.container.querySelectorAll("[data-session-id]")).map((row) => row.getAttribute("data-session-id"))
+      [...view.container.querySelectorAll("[data-session-id]")].map((row) => row.getAttribute("data-session-id"))
     expect(order()).toEqual(["quick", "a-active", "a-new", "b-new", "unknown"])
     fireEvent.click(view.getByRole("button", { name: "Filter" }))
     fireEvent.click(await view.findByRole("menuitemradio", { name: "Sort by creation time" }))

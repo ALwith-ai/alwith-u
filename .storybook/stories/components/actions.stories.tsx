@@ -38,7 +38,7 @@ export const Sizes = meta.story({
       </div>
       <div className="flex items-center gap-3">
         {(["icon-xs", "icon-sm", "icon", "icon-lg"] as const).map((size) => (
-          <Button key={size} size={size} variant="outline" aria-label={"搜索 " + size}>
+          <Button key={size} size={size} variant="outline" aria-label={`搜索 ${size}`}>
             <Search />
           </Button>
         ))}

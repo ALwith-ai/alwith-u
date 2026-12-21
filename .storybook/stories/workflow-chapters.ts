@@ -419,14 +419,14 @@ export function instructionFor(config: WorkflowConfig, step: number) {
     pointer: ["右键", "在文件树中右键点击 notes.txt"],
     hover: ["悬停", "将鼠标移到 Token 用量上，查看用量详情"],
     paste: ["粘贴", "粘贴包含重复模型 ID 的 JSON 配置"],
-    完成: ["查看", "核对" + target],
+    完成: ["查看", `核对${target}`],
     关闭弹窗: ["按键", "按 Esc 关闭当前弹窗"],
     关闭文件标签: ["按键", "按 Delete 尝试关闭文件标签"],
     保存文件: ["按键", "按 ⌘S 保存当前文件"],
     键盘操作: ["按键", "使用键盘完成操作"],
     编辑文件: ["编辑", "在编辑器中修改文件内容"]
   }
-  const [kind, fallback] = special[verb] ?? [verb, target ? verb + "「" + target + "」" : verb]
+  const [kind, fallback] = special[verb] ?? [verb, target ? `${verb}「${target}」` : verb]
   const custom = instructions[id]?.[step - 1]
   if (custom) return { kind, text: custom }
   if (verb === "点击" && target === "测试连接") return { kind, text: "点击「测试连接」，检查供应商返回的状态和提示" }
@@ -449,6 +449,6 @@ export function instructionFor(config: WorkflowConfig, step: number) {
   if (verb === "输入" && target.includes("搜索")) return { kind, text: "输入 no-match-937，查看无匹配结果的提示" }
   if (verb === "输入" && target.includes("密钥")) return { kind, text: "在密钥栏填写演示用 API 密钥" }
   if (id.startsWith("plugin-recovery-") && step === config.labels.length - 1)
-    return { kind, text: "出现失败提示后，再次点击「" + target + "」" }
+    return { kind, text: `出现失败提示后，再次点击「${target}」` }
   return { kind, text: fallback }
 }

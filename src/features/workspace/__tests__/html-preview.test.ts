@@ -65,10 +65,10 @@ test("refreshes on sibling and nested saves and unsubscribes on close", async ()
 
 test("an outside HTML report uses its canonical directory for opening and resource changes", async () => {
   const directory = "C:/Users/ALWITH/AppData/Local/Temp/report"
-  const root = "//?/" + directory
-  const path = directory + "/report #1.html"
+  const root = `//?/${directory}`
+  const path = `${directory}/report #1.html`
   const fs = createFileSystem({
-    adapter: createMemoryAdapter({ [root + "/assets/site.css"]: "body{}" }),
+    adapter: createMemoryAdapter({ [`${root}/assets/site.css`]: "body{}" }),
     reportError: (error) => {
       throw error
     }
@@ -79,14 +79,14 @@ test("an outside HTML report uses its canonical directory for opening and resour
   const source =
     '<link rel="stylesheet" href="assets/site.css"><script src="assets/app.js"></script><img src="assets/a.png">'
   const preview = await host.open(path, source)
-  expect(invoke).toHaveBeenCalledWith("html_preview_open", { root, path: root + "/report #1.html", source })
+  expect(invoke).toHaveBeenCalledWith("html_preview_open", { root, path: `${root}/report #1.html`, source })
   expect(preview.url).toBe("http://preview-html.localhost/token/report%20%231.html")
   for (const resource of ["assets/site.css", "assets/app.js", "assets/a.png"]) {
-    expect(new URL(resource, preview.url).pathname).toBe("/token/" + resource)
+    expect(new URL(resource, preview.url).pathname).toBe(`/token/${resource}`)
   }
   const refresh = vi.fn()
   const off = await host.subscribe(path, refresh, vi.fn())
-  await fs.writeFile(root + "/assets/site.css", new TextEncoder().encode("body{margin:0}"))
+  await fs.writeFile(`${root}/assets/site.css`, new TextEncoder().encode("body{margin:0}"))
   expect(refresh).toHaveBeenCalledTimes(1)
   off()
   await preview.dispose()

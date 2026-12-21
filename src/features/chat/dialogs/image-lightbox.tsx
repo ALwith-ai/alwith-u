@@ -330,7 +330,7 @@ export function ImageLightbox({ sessionId, onSend }: { sessionId?: string; onSen
   const backgroundPress = useRef<{ pointerId: number; x: number; y: number; released: boolean } | null>(null)
   const checkBackgroundPress = (event: PointerEvent): void => {
     const press = backgroundPress.current
-    if (!press || press.pointerId !== event.pointerId) return
+    if (press?.pointerId !== event.pointerId) return
     const released = event.type === "pointerup"
     if (
       Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5 ||

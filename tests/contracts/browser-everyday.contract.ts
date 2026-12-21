@@ -373,14 +373,22 @@ describe("everyday browsing", () => {
 
   test("an untrusted certificate is explained by the browser's own page, uncovered and not called secure", async () => {
     const keys = `${tmpdir()}/alwith-u-tls-${process.pid}`
-    const made = Bun.spawnSync(
-      ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=127.0.0.1"].concat([
-        "-keyout",
-        `${keys}.key`,
-        "-out",
-        `${keys}.pem`
-      ])
-    )
+    const made = Bun.spawnSync([
+      "openssl",
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-days",
+      "2",
+      "-subj",
+      "/CN=127.0.0.1",
+      "-keyout",
+      `${keys}.key`,
+      "-out",
+      `${keys}.pem`
+    ])
     assert.equal(made.exitCode, 0, "A test certificate could not be made")
     const distrusted = Bun.serve({
       port: 0,

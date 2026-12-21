@@ -248,7 +248,7 @@ describe("persisted browser workflows", () => {
                     if (definition.name !== "browser_list")
                       assert.equal(args.target, target, "Only the test guest is authorized")
                     if (definition.name === "browser_navigate")
-                      assert.ok(String(args.url).startsWith(fixture.url + "/"))
+                      assert.ok(String(args.url).startsWith(`${fixture.url}/`))
                     if (definition.name === "browser_upload")
                       assert.deepEqual(args.paths, [join(directory, "evidence.txt")])
                     calls++

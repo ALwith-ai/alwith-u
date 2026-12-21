@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto"
 
-import { CHUNK, ContentCache, TTL } from "./cache"
+import type { ContentCache } from "./cache"
+import { CHUNK, TTL } from "./cache"
 import { generatedImageLinks, readGeneratedImage } from "./generated-images"
-import { array, NativeBudgetError, NativeError, NativeHistory, object, type ObjectValue, string } from "./native"
+import type { NativeHistory } from "./native"
+import { array, NativeBudgetError, NativeError, object, type ObjectValue, string } from "./native"
 import { project } from "./projection"
 
 type Trail = { value: string; previous?: Trail }
@@ -48,7 +50,7 @@ function frame(sessionId: string, update: ObjectValue, durationMs: number | unde
 }
 
 function unavailable(sessionId: string, turnId: string, durationMs: number | undefined, itemId?: string): string {
-  const messageId = itemId ? "history-size:item:" + turnId + ":" + itemId : "history-size:turn:" + turnId
+  const messageId = itemId ? `history-size:item:${turnId}:${itemId}` : `history-size:turn:${turnId}`
   const text = itemId
     ? "This history item exceeds the 64 MiB reading limit."
     : "Codex could not return this turn within the 64 MiB reading limit."
@@ -126,7 +128,7 @@ export class HistoryPages {
     const turns = array(full.data)
     if (turns.length !== 1 || object(turns[0]).id !== turnId) throw new Error("history_cursor_expired: turn changed")
     const turn = object(turns[0])
-    const items = array(turn.items).map(object).reverse()
+    const items = array(turn.items).map(object).toReversed()
     if (new Set(items.map((item) => string(item.id))).size !== items.length)
       throw new Error("Duplicate history item identity")
     return { items, older: next(full.nextCursor), durationMs: turnDuration(turn) }
@@ -174,7 +176,7 @@ export class HistoryPages {
     let position: Position = {}
     if (cursor != null) {
       const entry = this.cursors.get(string(cursor))
-      if (!entry || entry.sessionId !== sessionId) throw new Error("history_cursor_expired: reload history")
+      if (entry?.sessionId !== sessionId) throw new Error("history_cursor_expired: reload history")
       position = entry.position
     }
     const page: Page = { sessionId, lines: [], nextCursor: null }
@@ -215,7 +217,7 @@ export class HistoryPages {
         durationMs = turnDuration(turn)
         if (position.turnId && position.turnId !== turnId) throw new Error("history_cursor_expired: turn changed")
         if (!position.turnId && turn.error) {
-          const itemId = "codex-error:" + turnId
+          const itemId = `codex-error:${turnId}`
           const item = { id: itemId, type: "agentMessage", text: string(object(turn.error).message) }
           page.lines.push(...(await this.lines(sessionId, item, turnId, durationMs, budget, signal)))
         }
@@ -289,7 +291,7 @@ export class HistoryPages {
           } else throw error
         }
       }
-      const trail = position.turnId ? position.trail : advance(position.trail, "turn:" + turnId)
+      const trail = position.turnId ? position.trail : advance(position.trail, `turn:${turnId}`)
       // Items are read newest first. Carry this fact only across cursors within the same turn.
       let hasLaterUserMessage = position.hasLaterUserMessage ?? false
       const continueTurn = (index: number): string => {
@@ -335,10 +337,10 @@ export class HistoryPages {
           turnId,
           itemCursor,
           hasLaterUserMessage,
-          trail: advance(trail, turnId + ":item:" + itemCursor)
+          trail: advance(trail, `${turnId}:item:${itemCursor}`)
         })
       } else if (older) {
-        position = { turnCursor: older, trail: advance(trail, "native:" + older) }
+        position = { turnCursor: older, trail: advance(trail, `native:${older}`) }
         if (!page.lines.length) continue
         page.nextCursor = this.cursor(sessionId, position)
       }
@@ -363,7 +365,7 @@ export class HistoryPages {
     )
     const kind = ["agentMessage", "userMessage", "reasoning", "plan"].includes(String(item.type)) ? "text" : "tool"
     const body = await this.encode(sessionId, item, turnId, role, kind, updates, durationMs, budget, signal)
-    const baseID = "history-images:" + string(item.id)
+    const baseID = `history-images:${string(item.id)}`
     const appendImages = async (id: string, content: ObjectValue[]): Promise<void> => {
       const group = {
         sessionUpdate: role === "user" ? "user_message" : "agent_message",
@@ -388,7 +390,7 @@ export class HistoryPages {
     if (images.length) await appendImages(baseID, images)
     // Encode each file before opening the next so a batch never needs all original files in memory.
     for (const [index, link] of generatedImageLinks(item).entries()) {
-      const id = index === 0 && !images.length ? baseID : baseID + ":file:" + index
+      const id = index === 0 && !images.length ? baseID : `${baseID}:file:${index}`
       await appendImages(id, [await readGeneratedImage(sessionId, link, signal)])
     }
     return body
@@ -432,7 +434,7 @@ export class HistoryPages {
         sessionId,
         {
           sessionUpdate: role === "user" ? "user_message" : "agent_message",
-          messageId: "history-content:" + reference.contentId,
+          messageId: `history-content:${reference.contentId}`,
           content: [{ type: "text", text: preview }],
           _meta: {
             codex: {

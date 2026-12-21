@@ -25,7 +25,7 @@ function List({ count }: { count: number }) {
           <ItemContent className="min-w-0">
             <PanelItemTitle>
               {["产品工作台", "品牌网站", "整理产品需求和本周交付清单，补充文件预览与交互的验证记录"][i] ??
-                "项目 " + (i + 1)}
+                `项目 ${i + 1}`}
             </PanelItemTitle>
           </ItemContent>
         </PanelItem>

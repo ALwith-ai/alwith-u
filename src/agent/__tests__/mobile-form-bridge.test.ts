@@ -34,8 +34,8 @@ test("a pending async form reaches a late phone and is answered once through its
   })
   const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
-    const handler = bus.events.get("bridge:" + name)
-    if (!handler) throw new Error("Missing listener " + name)
+    const handler = bus.events.get(`bridge:${name}`)
+    if (!handler) throw new Error(`Missing listener ${name}`)
     handler({ payload })
   }
   try {
@@ -95,7 +95,7 @@ test("a pending async form reaches a late phone and is answered once through its
     for (const messageId of ["first-question", "next-question"]) {
       await asking(messageId)
       await vi.waitFor(() => {
-        emit("get-session-actions", { sessionId, deviceId: "phone", requestId: "after-" + messageId })
+        emit("get-session-actions", { sessionId, deviceId: "phone", requestId: `after-${messageId}` })
         expect(bus.invoke.mock.calls.at(-1)?.[1]).toMatchObject({
           sessionId,
           actions: [{ id: action!.id, params: { _meta: { alwith: { displayMessageId: "first-question" } } } }]
@@ -180,8 +180,8 @@ test("a phone submits Other with its linked note exactly once", async () => {
   })
   const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
-    const handler = bus.events.get("bridge:" + name)
-    if (!handler) throw new Error("Missing listener " + name)
+    const handler = bus.events.get(`bridge:${name}`)
+    if (!handler) throw new Error(`Missing listener ${name}`)
     handler({ payload })
   }
   try {
@@ -249,7 +249,7 @@ test("an answer sent outside the chat store retires the phone action even when a
   const client = new CodexClient(async () => port, { agentId: "codex", launch: { engine: "codex" } })
   const emit = (name: string, payload: unknown): void => {
     const handler = bus.events.get(name)
-    if (!handler) throw new Error("Missing listener " + name)
+    if (!handler) throw new Error(`Missing listener ${name}`)
     handler({ payload })
   }
   try {

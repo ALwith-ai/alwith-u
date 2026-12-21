@@ -49,7 +49,7 @@ beforeEach(() => {
     const translation = this.style.transform.match(/translate3d\((.*?), (.*?), 0(?:px)?\)/)
     const coordinate = (value: string | undefined, size: number) => {
       if (!value) return 0
-      const normalized = value.replace(/\s/g, "")
+      const normalized = value.replaceAll(/\s/g, "")
       const pixels = normalized.match(/(-?[\d.]+)px/)
       const percent = normalized.match(/(-?[\d.]+)%/)
       return Number(pixels?.[1] ?? 0) + (Number(percent?.[1] ?? 0) * size) / 100

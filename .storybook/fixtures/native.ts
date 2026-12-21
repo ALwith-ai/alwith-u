@@ -135,7 +135,7 @@ globalThis.fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init
 
 type InvokeOptions = { headers?: Record<string, string> }
 function header(command: string, options: InvokeOptions | undefined, name: string): string {
-  const value = options === undefined || options.headers === undefined ? undefined : options.headers[name]
+  const value = options?.headers === undefined ? undefined : options.headers[name]
   if (value === undefined) throw new Error(`${command} must send the ${name} header`)
   return value
 }

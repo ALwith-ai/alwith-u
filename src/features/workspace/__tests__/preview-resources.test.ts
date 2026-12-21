@@ -45,16 +45,16 @@ test.each([
 test("an external report resolves images under its canonical Windows directory", async () => {
   const directory = "C:/Users/ALWITH/AppData/Local/Temp/report"
   const root = "//?/C:/Users/ALWITH/AppData/Local/Temp/report"
-  const path = root + "/160/screen shot.png"
+  const path = `${root}/160/screen shot.png`
   const fs = createFileSystem({
     adapter: createMemoryAdapter({ [path]: "png" }),
     reportError: (error) => {
       throw error
     }
   })
-  const report = directory + "/REPORT.md"
+  const report = `${directory}/REPORT.md`
   await expect(
-    resolvePreviewResource(fs, root, report, directory + "\\160\\screen shot.png", directory)
+    resolvePreviewResource(fs, root, report, `${directory}\\160\\screen shot.png`, directory)
   ).resolves.toMatchObject({ path })
   await expect(resolvePreviewResource(fs, root, report, "D:/other.png", directory)).rejects.toThrow("outside")
   await expect(resolvePreviewResource(fs, root, report, "./160/screen%20shot.png", directory)).resolves.toMatchObject({

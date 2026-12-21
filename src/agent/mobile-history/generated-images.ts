@@ -27,7 +27,7 @@ export async function readGeneratedImage(session: string, path: string, signal: 
   const home = process.env.CODEX_HOME
   const mimeType = match?.[3] === "jpg" ? "image/jpeg" : match?.[3] === "webp" ? "image/webp" : "image/png"
   const unavailable = { type: "image", mimeType }
-  if (!home || !match || match[0] !== path || match[1] !== session) return unavailable
+  if (!home || match?.[0] !== path || match[1] !== session) return unavailable
   const root = join(home, "generated_images")
   const folder = join(root, session)
   try {

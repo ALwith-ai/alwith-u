@@ -10,6 +10,6 @@ test("the host registers the configured updater before the shell on both backend
   const official = source.slice(source.indexOf("// Official plugins"), source.indexOf("// Non-official plugins"))
   const names = [...official.matchAll(/tauri_plugin_(\w+)::(?:init|Builder)/g)].map((match) => match[1])
   expect(names[0]).toBe("single_instance")
-  expect(names.slice(1)).toEqual([...names.slice(1)].sort())
+  expect(names.slice(1)).toEqual([...names.slice(1)].toSorted())
   expect(source).not.toContain("updates_configured(")
 })

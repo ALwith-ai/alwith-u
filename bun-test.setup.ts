@@ -143,7 +143,7 @@ if (typeof document !== "undefined") {
   globalThis.Worker = ChatWorkerStub as unknown as typeof Worker
 }
 
-vi.mock("@tauri-apps/plugin-log", () => ({
+await vi.mock("@tauri-apps/plugin-log", () => ({
   attachConsole: vi.fn(() => Promise.resolve(() => {})),
   info: vi.fn(async () => {}),
   warn: vi.fn(async () => {}),

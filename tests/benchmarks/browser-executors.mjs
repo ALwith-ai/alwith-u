@@ -246,7 +246,7 @@ async function executor(kind) {
       const line = text.split("\n").find((line) => line.includes("Old row"))
       const ref = line?.match(/\[ref=([^\]]+)\]/)?.[1]
       assert.ok(ref, text)
-      return "@" + ref
+      return `@${ref}`
     },
     clickRef: (ref) => command("click", ref),
     waitText: () => command("wait", "--text", "Saved"),
@@ -324,7 +324,7 @@ const cases = [
   [
     "download-content",
     async (e, id) => {
-      const path = join(directory, id + ".txt")
+      const path = join(directory, `${id}.txt`)
       await e.download(path)
       assert.equal(await readFile(path, "utf8"), "download evidence")
       return {}
@@ -466,7 +466,7 @@ cases.push(
       const line = snapshot.split("\n").find((line) => line.includes("Shadow save"))
       const ref = line?.match(/\[ref=([^\]]+)\]/)?.[1]
       assert.ok(ref, snapshot)
-      await e.clickRef(e.kind === "agent-browser" ? "@" + ref : ref)
+      await e.clickRef(e.kind === "agent-browser" ? `@${ref}` : ref)
       return { shadow: 1 }
     }
   ],
@@ -491,7 +491,7 @@ cases.push(
       const line = snapshot.split("\n").find((line) => line.includes("Cross frame save"))
       const ref = line?.match(/\[ref=([^\]]+)\]/)?.[1]
       assert.ok(ref, snapshot)
-      await e.clickRef(e.kind === "agent-browser" ? "@" + ref : ref)
+      await e.clickRef(e.kind === "agent-browser" ? `@${ref}` : ref)
       return { frame: 1 }
     }
   ]
@@ -545,7 +545,7 @@ try {
           }
           records.push(row)
           console.log(
-            `${kind} ${iteration + 1} ${name}: ${row.passed ? "PASS" : "FAIL"} ${row.elapsedMs}ms${failure ? " " + failure.slice(0, 160) : ""}`
+            `${kind} ${iteration + 1} ${name}: ${row.passed ? "PASS" : "FAIL"} ${row.elapsedMs}ms${failure ? ` ${failure.slice(0, 160)}` : ""}`
           )
           await writeFile(
             join(directory, "results.json"),
