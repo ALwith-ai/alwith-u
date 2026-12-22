@@ -29,6 +29,7 @@ import { PreviewPaneContext } from "@/features/workspace/preview-pane-context"
 import { client } from "@/lib/client"
 import { text } from "@/lib/text"
 
+import { DeviceWorkspaceFrame } from "./device-workspace-frame"
 import { attachWorkspaceDevice } from "./draft-attachment"
 import { devicePresentation } from "./presentation"
 import { addDeviceCapture, deviceSelections, sendDetachedDeviceRemark, sendDeviceRemark } from "./window-routing"
@@ -156,7 +157,7 @@ export function DeviceWorkspacePane({
   }, [detached, move, preview])
   if (moving) return null
   return (
-    <div data-device-workspace className="h-full min-h-0">
+    <DeviceWorkspaceFrame>
       <DevicePanel
         key={sessionId}
         bridge={presentation.bridge}
@@ -215,6 +216,6 @@ export function DeviceWorkspacePane({
             : onClose
         }
       />
-    </div>
+    </DeviceWorkspaceFrame>
   )
 }

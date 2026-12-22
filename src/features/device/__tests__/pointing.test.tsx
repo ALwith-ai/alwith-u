@@ -1,7 +1,9 @@
 import { afterEach, expect, test, vi } from "bun:test"
 
 import { type AttachmentInfo, type DeviceBridge, DevicePanel } from "@alwith/module-device/preview"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+
+import { DeviceWorkspaceFrame } from "../device-workspace-frame"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -44,7 +46,9 @@ function renderPointing(rotation = 0) {
     },
     inspect
   }
-  const view = render(<DevicePanel bridge={bridge} onRemark={onRemark} language="en" pollFps={0} />)
+  const view = render(<DevicePanel bridge={bridge} onRemark={onRemark} language="en" pollFps={0} />, {
+    wrapper: DeviceWorkspaceFrame
+  })
   const activate = async () => {
     fireEvent.click(screen.getByRole("button", { name: "Point at something" }))
     await waitFor(() => expect(inspect).toHaveBeenCalledWith("device"))
@@ -57,6 +61,27 @@ function renderPointing(rotation = 0) {
   }
   return { ...view, activate, gesture, onRemark, captureFrame }
 }
+
+test("pointer focus keeps the device editable and clears its ring suppression on blur", async () => {
+  const { container } = renderPointing()
+  const surface = container.querySelector<HTMLElement>("[data-device-touch-surface]")!
+  vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 402, 874))
+  surface.setPointerCapture = vi.fn()
+  for (const focused of [false, true]) {
+    if (focused) surface.focus()
+    expect(surface).not.toHaveAttribute("data-pointer-focus")
+    const input = { pointerId: 1, button: 0, clientX: 20, clientY: 20 }
+    await act(() => {
+      fireEvent.pointerDown(surface, input)
+      fireEvent.pointerUp(surface, input)
+      return Promise.resolve()
+    })
+    expect(surface).toHaveFocus()
+    expect(surface).toHaveAttribute("data-pointer-focus")
+    surface.blur()
+    expect(surface).not.toHaveAttribute("data-pointer-focus")
+  }
+})
 
 test("Escape clears the selected element before exiting pointing", async () => {
   const { activate, container, gesture, onRemark } = renderPointing()
