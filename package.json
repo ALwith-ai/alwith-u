@@ -44,7 +44,7 @@
     "@alwith/module-browser": "^0.6.1",
     "@alwith/module-chat": "^0.6.87",
     "@alwith/module-computer": "^0.6.14",
-    "@alwith/module-desktop-shell": "^0.6.20",
+    "@alwith/module-desktop-shell": "^0.6.21",
     "@alwith/module-device": "^0.6.13",
     "@alwith/module-drive": "^0.6.19",
     "@alwith/module-editor": "^0.6.15",

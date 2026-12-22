@@ -148,9 +148,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-desktop-shell"
-version = "0.6.7"
+version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3369361c84d8787fd1c7d8031026bf180f1f70026ecbc529fd68608af783e861"
+checksum = "f30a3be1125d9aee9ca7f79696e407691c8bfeaceedf387f74ad36efbb1b8675"
 dependencies = [
  "atlas-tauri",
  "flate2",

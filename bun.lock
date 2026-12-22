@@ -11,7 +11,7 @@
         "@alwith/module-browser": "^0.6.1",
         "@alwith/module-chat": "^0.6.87",
         "@alwith/module-computer": "^0.6.14",
-        "@alwith/module-desktop-shell": "^0.6.20",
+        "@alwith/module-desktop-shell": "^0.6.21",
         "@alwith/module-device": "^0.6.13",
         "@alwith/module-drive": "^0.6.19",
         "@alwith/module-editor": "^0.6.15",
@@ -158,7 +158,7 @@
 
     "@alwith/module-computer": ["@alwith/module-computer@0.6.14", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-5LyDWxeQD1ITMFic6x9fP6VfyCb8s6yv/YLtX5Vt9vhemebcZvN5CAVmLZ+EpKjcd9h/vB7idPGJWnBD7W2wjg=="],
 
-    "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.20", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.24.2", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.91.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.4", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-d8VbkLs8xRKoq1zEcTz3rbTtXCZrDSc0FYkZQSwZjAkaf7ZYJ15ItiurhgYN23b4gC8BXA40O8eJhyHSutDldA=="],
+    "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.21", "", { "dependencies": { "@base-ui/react": "^1.10.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.24.2", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.94.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.4", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-MX1emLG6sBeHoB8NuOcm5tuwEcx8Pwoo51whJHMmFPqkrLtGsZYo3qGnNALZmrKiFvujqrJ2bEEV7LOxoq3Y8Q=="],
 
     "@alwith/module-device": ["@alwith/module-device@0.6.13", "", { "dependencies": { "@nyssance/shadcn": "^4.24.2", "lucide-react": "^1.94.0", "sonner": "^2.0.8" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-dpcHaO7xLyn20CHTsh6hIYuh7cpES/VlrvFvLw3/p/18aR5jm1T8wizldGJOgPEgRd0UM7jGl9PcamKH+jFEGQ=="],
 
