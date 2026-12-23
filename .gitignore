@@ -36,5 +36,6 @@ src-tauri/.cargo/config.toml
 # Staged by scripts/stage-browser.ts.
 src-tauri/resources/browser/
 src-tauri/resources/cef/
+src-tauri/resources/cef-host/
 
 /target/cef-h264-aac/

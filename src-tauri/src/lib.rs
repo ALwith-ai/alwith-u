@@ -81,6 +81,10 @@ fn application_context() -> tauri::Context {
     tauri::generate_context!()
 }
 
+/// The application's entry point: the one its own executable calls, and the one CEF's bootstrap
+/// executable calls through `alwith-u-host` in a Windows installation. CEF's child processes
+/// are the same executable, so they enter here as well and the attribute sends them on.
+#[cfg_attr(feature = "runtime-cef", tauri_runtime_cef::cef_entry_point)]
 pub fn run() {
     let login_launch = autostart::LoginLaunch::new(std::env::args());
     let mut context = application_context();

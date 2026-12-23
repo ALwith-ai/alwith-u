@@ -16,6 +16,14 @@ cargo build --no-default-features --features runtime-wry,tauri/custom-protocol
 
 `dev-backends` is accepted only in macOS and Windows debug builds. `runtime_capabilities` reports the running backend, `embeddedBrowser`, and `canSwitchBackend`. Wry does not start browser automation or expose guest commands or the browser entry.
 
+## Windows process layout
+
+Chromium's Windows sandbox is brokered by the executable, and since Chromium 138 only an executable built with Chromium's own toolchain can create the broker. A Windows installation is therefore CEF's `bootstrap.exe` installed as `alwith-u.exe`, carrying the application's icon and version, beside the application built as the library it loads, `alwith-u.dll` (`src-tauri/host`). Child processes are the same pair. `scripts/windows-sandbox-host.ts` assembles it as Tauri's `beforeBundleCommand`; the bundler then warns that it cannot record the bundle type in the main executable, which the script has already recorded in the library.
+
+`bun run dev:tauri` and development packages start the application's own executable. It has no broker, so every child process runs with `--no-sandbox` and the runtime logs that at startup. Debug symbols of a release are `alwith_u_host.pdb`.
+
+`scripts/verify-windows-sandbox.ts` installs an installer, starts the application and fails unless its renderer processes run without `--no-sandbox`. The release workflow runs it for manual test builds and for tagged releases.
+
 ## Official Playwright package
 
 The application ships the unmodified `playwright-core` npm package and its notices as resources, alongside a small U-owned stdio tool adapter. Existing bundled Bun executes it; no additional Chromium or native sidecar is installed. Update the pinned package and run the native compatibility test before accepting an upgrade.

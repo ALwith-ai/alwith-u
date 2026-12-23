@@ -50,6 +50,18 @@ pub fn stage(source: &Path, destination: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Keep CEF's bootstrap executable for `scripts/windows-sandbox-host.ts`, which turns it into the
+/// installed `alwith-u.exe`. It stays out of `resources/cef`, whose contents are installed as they are.
+pub fn stage_host(source: &Path, destination: &Path) -> io::Result<()> {
+    let bootstrap = source.join("bootstrap.exe");
+    if !bootstrap.is_file() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "Missing NY CEF runtime file: bootstrap.exe"));
+    }
+    fs::create_dir_all(destination)?;
+    fs::copy(bootstrap, destination.join("bootstrap.exe"))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +85,18 @@ mod tests {
         assert!(!output.join("dxil.dll").exists());
         assert!(!output.join("libcef.lib").exists());
         assert!(!output.join("stale.dll").exists());
+    }
+
+    #[test]
+    fn bootstrap_executable_is_kept_apart_from_the_installed_runtime_files() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("sdk");
+        fs::create_dir_all(&source).unwrap();
+        let host = root.path().join("host");
+        assert_eq!(stage_host(&source, &host).unwrap_err().kind(), io::ErrorKind::NotFound);
+        fs::write(source.join("bootstrap.exe"), "bootstrap").unwrap();
+        stage_host(&source, &host).unwrap();
+        assert_eq!(fs::read(host.join("bootstrap.exe")).unwrap(), b"bootstrap");
     }
 
     #[test]

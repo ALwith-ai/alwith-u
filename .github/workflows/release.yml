@@ -64,12 +64,16 @@ jobs:
       - name: Verify built toolchain with staged resources (Windows)
         if: runner.os == 'Windows'
         run: bun scripts/verify-bundled-toolchain.ts "src-tauri/target/${{ matrix.target }}/release" "src-tauri/resources"
+      # Installs the installer just built and reads the processes of the application it starts.
+      - name: Verify the installed application runs in Chromium's sandbox (Windows)
+        if: runner.os == 'Windows'
+        run: bun scripts/verify-windows-sandbox.ts "src-tauri/target/${{ matrix.target }}/release/bundle/nsis"
       - uses: actions/upload-artifact@v4
         with:
           name: alwith-u-symbols-${{ matrix.target }}
           path: |
             src-tauri/target/${{ matrix.target }}/release/alwith-u.dSYM
-            src-tauri/target/${{ matrix.target }}/release/alwith_u.pdb
+            src-tauri/target/${{ matrix.target }}/release/alwith_u_host.pdb
           if-no-files-found: error
 
   release-preflight:
@@ -192,6 +196,10 @@ jobs:
       - name: Verify built toolchain with staged resources (Windows)
         if: runner.os == 'Windows'
         run: bun scripts/verify-bundled-toolchain.ts "src-tauri/target/${{ matrix.target }}/release" "src-tauri/resources"
+      # Installs the installer just built and reads the processes of the application it starts.
+      - name: Verify the installed application runs in Chromium's sandbox (Windows)
+        if: runner.os == 'Windows'
+        run: bun scripts/verify-windows-sandbox.ts "src-tauri/target/${{ matrix.target }}/release/bundle/nsis"
       - name: Attach debug symbols (macOS)
         if: runner.os == 'macOS'
         env:
@@ -212,7 +220,7 @@ jobs:
         run: |
           Set-Location "src-tauri/target/${{ matrix.target }}/release"
           $archive = "alwith-u_$($env:GITHUB_REF_NAME.TrimStart('v'))_${{ matrix.target }}_symbols.zip"
-          Compress-Archive -Path alwith_u.pdb -DestinationPath $archive -Force
+          Compress-Archive -Path alwith_u_host.pdb -DestinationPath $archive -Force
           gh release upload $env:GITHUB_REF_NAME $archive --clobber
       - name: Clean up Apple signing certificate
         if: always() && runner.os == 'macOS' && env.ALWITH_SIGNING_DIR != ''
