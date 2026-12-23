@@ -4,6 +4,7 @@
 /resources/adapter/
 /resources/browser/
 /resources/cef/
+/resources/cef-host/
 /resources/chrome-bridge/
 /resources/computer/
 /resources/create-alwith/
