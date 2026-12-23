@@ -3,6 +3,10 @@ import { afterEach, beforeEach, expect, test, vi } from "bun:test"
 import { create } from "zustand"
 
 const host = vi.hoisted(() => ({
+  enable: vi.fn().mockResolvedValue(null),
+  disable: vi.fn().mockResolvedValue(null),
+  setting: vi.fn(() => false),
+  subscribe: vi.fn<(listener: (keys: string[]) => void) => () => void>(() => () => {}),
   publish: vi
     .fn<(sessionIds: string[], titlePreviews: Record<string, string | null>) => Promise<void>>()
     .mockResolvedValue(undefined),
@@ -13,7 +17,12 @@ const host = vi.hoisted(() => ({
   sendPrompt: vi.fn()
 }))
 await vi.mock("@alwith/module-mobile/commands", () => ({
-  commands: { bridgePromptResult: host.promptResult, bridgeMobileSessionIds: () => Promise.resolve([]) }
+  commands: {
+    mobileBridgeStart: host.enable,
+    mobileBridgeStop: host.disable,
+    bridgePromptResult: host.promptResult,
+    bridgeMobileSessionIds: () => Promise.resolve([])
+  }
 }))
 await vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }))
 await vi.mock("@tauri-apps/api/event", () => ({ listen: host.listen }))
@@ -27,7 +36,10 @@ await vi.mock("@/lib/client", () => ({
 await vi.mock("@/features/sessions/activity-order", () => ({
   useActivityOrder: create(() => ({ ids: ["older", "foreground", "newer"] }))
 }))
-await vi.mock("@/lib/settings-store", () => ({ settingsStore: { get: () => false }, updateSettings: vi.fn() }))
+await vi.mock("@/lib/settings-store", () => ({
+  settingsStore: { get: host.setting, subscribe: host.subscribe },
+  updateSettings: vi.fn()
+}))
 await vi.mock("@/lib/background-errors", () => ({ reportBackgroundError: vi.fn() }))
 await vi.mock("../actions", async (original) => ({
   ...(await original<typeof import("../actions")>()),
@@ -49,6 +61,15 @@ afterEach(() => vi.unstubAllEnvs())
 test("registers session actions and keeps the phone's Activity order in sync", async () => {
   useMainWindowSurface.setState({ sessionId: "foreground", visible: true })
   await initializeMobile()
+  expect(host.disable).toHaveBeenCalledTimes(1)
+  const changed = host.subscribe.mock.calls.at(-1)?.[0]
+  if (!changed) throw new Error("Missing mobile settings observer")
+  host.setting.mockReturnValue(true)
+  changed(["mobile.bridgeEnabled"])
+  await vi.waitFor(() => expect(host.enable).toHaveBeenCalledTimes(1))
+  host.setting.mockReturnValue(false)
+  changed(["mobile.bridgeEnabled"])
+  await vi.waitFor(() => expect(host.disable).toHaveBeenCalledTimes(2))
   expect(host.listen).toHaveBeenCalledWith("bridge:get-session-actions", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-status", expect.any(Function))
   expect(host.listen).toHaveBeenCalledWith("bridge:action-response", expect.any(Function))

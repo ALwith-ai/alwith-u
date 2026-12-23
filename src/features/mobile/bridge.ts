@@ -1,6 +1,7 @@
 import { commands as mobile } from "@alwith/module-mobile/commands"
 import { isTauri } from "@tauri-apps/api/core"
-import { listen } from "@tauri-apps/api/event"
+import { emitTo, listen } from "@tauri-apps/api/event"
+import { info } from "@tauri-apps/plugin-log"
 
 import { commands } from "@/bindings"
 import { displayedActivityIds } from "@/features/sessions/activity-display-order"
@@ -34,9 +35,48 @@ export function mobileEnabled(): boolean {
   return settingsStore.get<boolean>("mobile.bridgeEnabled") ?? false
 }
 export async function setMobileEnabled(enabled: boolean): Promise<void> {
-  if (enabled) await mobile.mobileBridgeStart(MOBILE_RELAY_URL)
-  else await mobile.mobileBridgeStop()
+  if (enabled && mobileEnabled()) {
+    await emitTo("main", "mobile:retry")
+    return
+  }
   await updateSettings({ "mobile.bridgeEnabled": enabled })
+}
+
+// Only the main window applies persisted settings. A failed IPC call can be
+// retried even after the settings window has closed. Transport retries belong to Rust.
+async function bindMobileLifecycle(): Promise<void> {
+  let pending = Promise.resolve()
+  let revision = 0
+  let retry: ReturnType<typeof setTimeout> | undefined
+  const apply = (source: string, attempt = 0): Promise<void> => {
+    clearTimeout(retry)
+    const requested = ++revision
+    pending = pending.then(async () => {
+      if (requested !== revision) return
+      const enabled = mobileEnabled()
+      void info(`[mobile-bridge] source=${source} enabled=${enabled} attempt=${attempt}`).catch((error: unknown) =>
+        console.error("Cannot record mobile lifecycle request", error)
+      )
+      try {
+        if (enabled) await mobile.mobileBridgeStart(MOBILE_RELAY_URL)
+        else await mobile.mobileBridgeStop()
+      } catch (error: unknown) {
+        reportBackgroundError("mobile-lifecycle", error)
+        if (revision === requested) {
+          const delay = Math.min(30, 2 ** attempt) * 1000
+          retry = setTimeout(() => void apply("ipc-retry", attempt + 1), delay)
+        }
+      }
+    })
+    return pending
+  }
+  await listen("mobile:retry", () => {
+    if (mobileEnabled()) void apply("manual")
+  })
+  settingsStore.subscribe((keys) => {
+    if (keys.includes("mobile.bridgeEnabled")) void apply("settings")
+  })
+  await apply("startup")
 }
 
 type MobileChatRequest = { deviceId: string; createRequestId: string }
@@ -147,5 +187,5 @@ export async function initializeMobile(): Promise<void> {
   useChatWindowSurface.subscribe(publishOrder)
   publishOrder()
   await sync
-  if (mobileEnabled()) await mobile.mobileBridgeStart(MOBILE_RELAY_URL)
+  await bindMobileLifecycle()
 }
