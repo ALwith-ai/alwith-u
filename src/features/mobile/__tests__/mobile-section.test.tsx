@@ -2,14 +2,15 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "bun:test"
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 
-import { initI18n } from "@/lib/i18n"
+import i18n, { initI18n } from "@/lib/i18n"
 
 const host = vi.hoisted(() => ({
   status: vi.fn(),
   devices: vi.fn(),
   pair: vi.fn(),
   revoke: vi.fn(),
-  enable: vi.fn()
+  enable: vi.fn(),
+  enabled: vi.fn(() => true)
 }))
 await vi.mock("@alwith/module-mobile/commands", () => ({
   commands: {
@@ -22,7 +23,7 @@ await vi.mock("@alwith/module-mobile/commands", () => ({
 await vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }))
 await vi.mock("@/lib/settings-store", () => ({ settingsStore: { subscribe: () => () => {} } }))
 await vi.mock("../bridge", () => ({
-  mobileEnabled: () => true,
+  mobileEnabled: host.enabled,
   setMobileEnabled: host.enable,
   MOBILE_RELAY_URL: "wss://relay.test"
 }))
@@ -32,6 +33,7 @@ import { MobileSection } from "../mobile-section"
 beforeAll(() => initI18n("en"))
 beforeEach(() => {
   vi.useFakeTimers()
+  host.enabled.mockReturnValue(true)
   host.status.mockResolvedValue({ running: true, connected: true, relayConnected: true })
   host.devices.mockResolvedValue([])
   host.revoke.mockResolvedValue(undefined)
@@ -48,11 +50,12 @@ afterEach(() => {
   vi.useRealTimers()
   vi.resetAllMocks()
 })
-const flush = async () => {
+const advance = async (ms: number): Promise<void> => {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(ms)
   })
 }
+const flush = (): Promise<void> => advance(0)
 
 test("the pairing row offers only reconnection until the relay is ready", async () => {
   host.status.mockResolvedValueOnce({ relayConnected: false })
@@ -74,9 +77,7 @@ test("keeps expired pairing visible with a refresh action and keeps sign-in in a
   expect(screen.getByText(/No phones paired yet/)).toBeVisible()
   fireEvent.click(screen.getByRole("button", { name: "Show pairing QR code" }))
   await flush()
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(1100)
-  })
+  await advance(1100)
   expect(screen.getByText(/This pairing QR code has expired/)).toBeVisible()
   expect(screen.getByRole("button", { name: "Refresh pairing QR code" })).toBeEnabled()
   expect(screen.queryByRole("button", { name: "Sign in on phone" })).not.toBeInTheDocument()
@@ -88,9 +89,7 @@ test("successful polling does not erase an action failure", async () => {
   await flush()
   fireEvent.click(screen.getByRole("button", { name: "Show pairing QR code" }))
   await flush()
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(2100)
-  })
+  await advance(2100)
   expect(screen.getByRole("alert")).toHaveTextContent("Pairing unavailable")
 })
 
@@ -158,4 +157,126 @@ test.each([
   const row = screen.getByRole("listitem")
   expect(within(row).getByText(name, { exact: true })).toBeVisible()
   expect(within(row).getByText(`${model} · 12345678`, { exact: true })).toBeVisible()
+})
+
+const ready = { running: true, connected: true, relayConnected: true }
+const offline = { running: true, connected: false, relayConnected: false }
+const local = { ...offline, localAvailable: true }
+const stopped = { ...offline, running: false }
+
+test.each([
+  [{ ...local, recoveryAttempt: 1 }, "Only local network connections are available."],
+  [{ ...local, recoveryAttempt: 4 }, "Only local network connections are available."],
+  [{ ...offline, connected: true }, "Only local network connections are available."],
+  [{ ...offline, recoveryAttempt: 1 }, "Connection failed. Retrying automatically…"],
+  [{ ...offline, recoveryAttempt: 4 }, "Connection failed. Retrying automatically…"]
+])("waits five seconds before showing a persistent connection issue for %j", async (status, message) => {
+  host.status.mockResolvedValue(status)
+  render(<MobileSection />)
+  await flush()
+  await advance(4999)
+  expect(screen.getByText("Connecting…")).toBeVisible()
+  await advance(1)
+  expect(screen.getByText(message)).toBeVisible()
+  expect(screen.getByRole("button", { name: "Retry connection" })).toBeEnabled()
+})
+
+test("keeps the pairing row stable during a brief outage without allowing QR generation", async () => {
+  render(<MobileSection />)
+  await flush()
+  const generate = screen.getByRole("button", { name: "Show pairing QR code" })
+  host.status.mockResolvedValue(offline)
+  await advance(2000)
+  expect(generate).toBeDisabled()
+  fireEvent.click(generate)
+  expect(host.pair).not.toHaveBeenCalled()
+  host.status.mockResolvedValue(ready)
+  await advance(2000)
+  expect(generate).toBeEnabled()
+  await advance(4000)
+  expect(screen.getByText("Ready. Scan the QR code with your phone to pair.")).toBeVisible()
+  expect(screen.queryByRole("button", { name: "Retry connection" })).toBeNull()
+})
+
+test("uses the latest route when the delay ends and clears the warning on recovery", async () => {
+  host.status.mockResolvedValue(offline)
+  render(<MobileSection />)
+  await flush()
+  host.status.mockResolvedValue(local)
+  await advance(4000)
+  await advance(1000)
+  expect(screen.getByText("Only local network connections are available.")).toBeVisible()
+  host.status.mockResolvedValue(ready)
+  await advance(1000)
+  expect(screen.getByRole("button", { name: "Show pairing QR code" })).toBeEnabled()
+  host.status.mockResolvedValue(offline)
+  await advance(2000)
+  expect(screen.queryByText(/Retrying automatically/)).toBeNull()
+  await advance(5000)
+  expect(screen.getByText(/Retrying automatically/)).toBeVisible()
+})
+
+test("shows a stopped service immediately and cancels any delayed retry message", async () => {
+  host.status.mockResolvedValue(local)
+  render(<MobileSection />)
+  await flush()
+  host.status.mockResolvedValue(stopped)
+  await advance(2000)
+  expect(screen.getByText("Mobile service is stopped. Retry the connection.")).toBeVisible()
+  await advance(5000)
+  expect(screen.getByText("Mobile service is stopped. Retry the connection.")).toBeVisible()
+  expect(screen.getByRole("button", { name: "Retry connection" })).toBeEnabled()
+})
+
+test("hides pairing and cancels pending warnings while disabled", async () => {
+  host.status.mockResolvedValue(local)
+  const { rerender } = render(<MobileSection />)
+  await flush()
+  await advance(4000)
+  host.enabled.mockReturnValue(false)
+  rerender(<MobileSection />)
+  await advance(2000)
+  expect(screen.getByText("Off. Paired phones will be kept.")).toBeVisible()
+  expect(screen.queryByRole("button", { name: "Retry connection" })).toBeNull()
+  host.enabled.mockReturnValue(true)
+  rerender(<MobileSection />)
+  expect(screen.getByText("Connecting…")).toBeVisible()
+})
+
+test("hides a pairing code immediately on relay loss and never revives an expired code", async () => {
+  host.pair.mockResolvedValue({ deviceId: "u", code: "123456", expiresAt: Date.now() + 3000 })
+  render(<MobileSection />)
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "Show pairing QR code" }))
+  await flush()
+  expect(screen.getByText(/Expires in/)).toBeVisible()
+  host.status.mockResolvedValue(offline)
+  await advance(2000)
+  expect(screen.queryByText(/Expires in/)).toBeNull()
+  expect(screen.queryByText(/Scan Pairing QR Code/)).toBeNull()
+  host.status.mockResolvedValue(ready)
+  await advance(2000)
+  expect(screen.getByText(/This pairing QR code has expired/)).toBeVisible()
+  expect(host.pair).toHaveBeenCalledTimes(1)
+})
+
+test("shows simplified Chinese messages for local access, failure and recovery", async () => {
+  await i18n.changeLanguage("zh-CN")
+  try {
+    host.status.mockResolvedValue(local)
+    render(<MobileSection />)
+    await flush()
+    expect(screen.getByText("正在连接…")).toBeVisible()
+    await advance(5000)
+    expect(screen.getByText("当前仅支持局域网连接。")).toBeVisible()
+    host.status.mockResolvedValue(offline)
+    await advance(1000)
+    expect(screen.getByText("连接异常，正在自动重试…")).toBeVisible()
+    host.status.mockResolvedValue(ready)
+    await advance(2000)
+    expect(screen.getByText("已准备好，可使用手机扫码绑定。")).toBeVisible()
+  } finally {
+    cleanup()
+    await i18n.changeLanguage("en")
+  }
 })

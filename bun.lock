@@ -22,7 +22,7 @@
         "@alwith/module-gamepad": "^0.6.4",
         "@alwith/module-installed-apps": "^0.6.4",
         "@alwith/module-media": "^0.6.4",
-        "@alwith/module-mobile": "^0.6.7",
+        "@alwith/module-mobile": "^0.6.8",
         "@alwith/module-store": "^0.6.1",
         "@alwith/module-tabs": "^0.6.1",
         "@alwith/module-terminal": "^0.6.5",
@@ -180,7 +180,7 @@
 
     "@alwith/module-media": ["@alwith/module-media@0.6.4", "", { "peerDependencies": { "@alwith/module-chat": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "zustand": "^5.1.0" } }, "sha512-E3RZsUZ+mlCc5uugSCjvzYaKnClNQ+4vFqSp4/sm8Hi9Ld7pBOFFHoAO0WREYfrw/DliYCC5PrTYDlscQQCpSg=="],
 
-    "@alwith/module-mobile": ["@alwith/module-mobile@0.6.7", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-NYly/5pxedBzCdjgY34Ogd2yjYC3shXHXY8xyAcREGLnYgQyxJerqm69E8zQKPqB99rgs+M11+0j8g27tFjykg=="],
+    "@alwith/module-mobile": ["@alwith/module-mobile@0.6.8", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-7AfuqvhqZTdC/1NfAGi2XRpo7YaaujtCx/FLlPFneYXq7ZYvAZ3cK74OL6rHdv7SJyIduq5ynU2sHnu52KTi+g=="],
 
     "@alwith/module-store": ["@alwith/module-store@0.6.1", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-mWl/wdHjlgVpz14ymQidERXZUWzTWI+NxdblChoYhiGDUxCfclk9fjHRCylI38I8sksJ0NTBPiB0QDyngfx8Eg=="],
 

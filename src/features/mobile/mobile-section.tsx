@@ -26,10 +26,39 @@ import { text } from "@/lib/text"
 
 import { MOBILE_RELAY_URL, mobileEnabled, setMobileEnabled } from "./bridge"
 
+// Older hosts expose an active connection but not local discovery availability.
+type BridgeStatus = MobileBridgeStatus & { localAvailable?: boolean }
+
+const CONNECTION_GRACE_MS = 5000
+
+function useConnectionLabel(status: BridgeStatus | null) {
+  const ready = status?.relayConnected === true
+  const waiting = status !== null && status.running !== false && !ready
+  const [phase, setPhase] = useState<"connecting" | "ready" | "offline">("connecting")
+
+  // Repeated polls and route changes must not restart the same outage's grace period.
+  useEffect(() => {
+    if (!waiting) {
+      setPhase(ready ? "ready" : "connecting")
+      return
+    }
+    const timer = setTimeout(() => setPhase("offline"), CONNECTION_GRACE_MS)
+    return () => clearTimeout(timer)
+  }, [ready, waiting])
+
+  if (!status) return "mobile.connecting"
+  if (status.running === false) return "mobile.stopped"
+  if (ready || phase === "ready") return "mobile.connected"
+  if (phase === "connecting") return "mobile.connecting"
+  return status.localAvailable || status.connected ? "mobile.localOnly" : "mobile.retrying"
+}
+
 export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void }) {
   const { t, i18n } = useTranslation()
   const enabled = useSyncExternalStore((notify) => settingsStore.subscribe(notify), mobileEnabled)
-  const [status, setStatus] = useState<MobileBridgeStatus | null>(null)
+  const [status, setStatus] = useState<BridgeStatus | null>(null)
+  const connectionLabel = useConnectionLabel(enabled ? status : null)
+  const showPairing = connectionLabel === "mobile.connected"
   const [devices, setDevices] = useState<TrustedDevice[]>([])
   const [pairing, setPairing] = useState<PairingInfo | null>(null)
   const [remaining, setRemaining] = useState(0)
@@ -110,7 +139,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
         </Button>
       )}
       <SettingGroup>
-        <SettingRow title={t("mobile.enable")} desc={t("mobile.description")}>
+        <SettingRow title={t("mobile.enable")} desc={t(enabled ? "mobile.description" : "mobile.disabled")}>
           <Switch
             checked={enabled}
             disabled={pending}
@@ -127,14 +156,11 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
       </SettingGroup>
       {enabled && (
         <SettingGroup>
-          <SettingRow
-            title={t("mobile.pair")}
-            desc={t(status?.relayConnected ? "mobile.connected" : "mobile.connecting")}
-          >
+          <SettingRow title={t("mobile.pair")} desc={t(connectionLabel)}>
             <Button
               variant="outline"
               size="sm"
-              disabled={pending}
+              disabled={pending || (showPairing && !status?.relayConnected)}
               onClick={() =>
                 void perform(async () => {
                   if (!status?.relayConnected) {
@@ -148,13 +174,13 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
                 })
               }
             >
-              {t(!status?.relayConnected ? "mobile.reconnect" : pairing ? "mobile.refresh" : "mobile.generate")}
+              {t(!showPairing ? "mobile.reconnect" : pairing ? "mobile.refresh" : "mobile.generate")}
             </Button>
           </SettingRow>
-          {pairing && (
+          {pairing && status?.relayConnected && (
             <div className="flex flex-col items-center gap-3 p-4 text-center">
               <p className="text-sm">{t("mobile.scanHint")}</p>
-              {remaining > 0 && status?.relayConnected ? (
+              {remaining > 0 ? (
                 <QRCodeSVG
                   size={200}
                   marginSize={4}
@@ -170,10 +196,7 @@ export function MobileSection({ onOpenAccount }: { onOpenAccount?: () => void })
                 />
               ) : null}
               <p role="status" className="text-sm text-muted-foreground">
-                {t(
-                  remaining <= 0 ? "mobile.expired" : status?.relayConnected ? "mobile.expires" : "mobile.connecting",
-                  { count: remaining }
-                )}
+                {t(remaining <= 0 ? "mobile.expired" : "mobile.expires", { count: remaining })}
               </p>
             </div>
           )}
