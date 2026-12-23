@@ -29,6 +29,8 @@
     "@alwith/native-kit",
     "@nyssance/cef-rs",
     "@nyssance/tauri-runtime-cef",
+    // Its executable edits the Windows host's resources in scripts/windows-sandbox-host.ts.
+    "rcedit",
     // Bundled with immutable resources by scripts/lib/create-alwith-artifact.ts.
     "create-alwith",
     // invoked as `bun ts7-lint` by the fabfile.py check gate

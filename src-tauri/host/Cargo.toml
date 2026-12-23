@@ -1,0 +1,17 @@
+[package]
+name = "alwith-u-host"
+version = "0.0.0"
+description = "ALwith U as the library CEF's Windows bootstrap executable loads"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+alwith-u = { path = ".." }
+# `tauri build` compiles the application with this feature; without it the library would be a
+# development build that loads the frontend from the dev server.
+tauri = { version = "3.0.0-alpha.7", features = ["custom-protocol"] }
+tauri-runtime-cef = { version = "3.0.0-alpha.8", features = ["unstable"] }

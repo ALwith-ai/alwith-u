@@ -484,6 +484,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "alwith-u-host"
+version = "0.0.0"
+dependencies = [
+ "alwith-u",
+ "tauri",
+ "tauri-runtime-cef",
+]
+
+[[package]]
 name = "alwith-voice"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

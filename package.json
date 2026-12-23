@@ -160,6 +160,7 @@
     "jszip": "^3.10.2",
     "knip": "^6.57.0",
     "less": "^4.9.1",
+    "rcedit": "^5.0.1",
     "storybook": "^11.1.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",

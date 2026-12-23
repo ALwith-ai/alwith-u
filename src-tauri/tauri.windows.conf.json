@@ -1,4 +1,7 @@
 {
+  "build": {
+    "beforeBundleCommand": "bun scripts/windows-sandbox-host.ts"
+  },
   "bundle": {
     "cef": {
       "embed": false

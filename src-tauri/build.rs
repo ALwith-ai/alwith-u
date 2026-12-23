@@ -13,6 +13,8 @@ fn main() {
                 .expect("CEF runtime must expose its verified SDK directory");
             windows_cef::stage(std::path::Path::new(&source), &destination)
                 .expect("failed to stage the NY CEF Windows distribution");
+            windows_cef::stage_host(std::path::Path::new(&source), &destination.with_file_name("cef-host"))
+                .expect("failed to stage CEF's bootstrap executable");
         } else {
             std::fs::create_dir_all(destination).expect("failed to create the Windows resource directory");
         }
