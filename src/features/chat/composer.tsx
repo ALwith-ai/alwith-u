@@ -194,11 +194,8 @@ export function ChatComposer({
   const predictions = useStore(predictionPreference, (state) => state.enabled)
   const modelUnavailable = useApp((state) => Boolean(state.modelRecovery[props.session.id]))
   const recovering = modelUnavailable && !isAuthenticationRequired(props.session.error?.error)
-  const predictionUnavailable = props.session.configOptions.some(
-    (option) =>
-      isSelectOption(option) &&
-      (((option.category === "model" || option.configId === "model") && option.currentValue.startsWith("gateway:")) ||
-        (option.configId === "collaboration_mode" && option.currentValue === "plan"))
+  const planMode = props.session.configOptions.some(
+    (option) => isSelectOption(option) && option.configId === "collaboration_mode" && option.currentValue === "plan"
   )
   const submit: ComposerProps["onSubmit"] = imageMode
     ? async (prompt, accept) => {
@@ -266,7 +263,7 @@ export function ChatComposer({
           props.modelSelector
         )
       }
-      predictions={!imageMode && predictions && !predictionUnavailable}
+      predictions={!imageMode && predictions && !planMode}
       actions={<ComposerVoice voiceResume={voiceResume} />}
     >
       <WorkspaceFileReferences />

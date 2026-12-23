@@ -100,6 +100,40 @@ test.each(["Tab", "ArrowRight", "Enter"])(
   }
 )
 
+test.each(["gateway:alwith-managed-litellm:deepseek-V4.1-flash", "gateway:deepseek:deepseek-flash"])(
+  "shows suggestions for %s outside plan mode",
+  (model) => {
+    const session = predicted(completed())
+    session.configOptions = [
+      {
+        type: "select",
+        configId: "model",
+        category: "model",
+        name: "Model",
+        currentValue: model,
+        options: [{ value: model, name: "DeepSeek" }]
+      }
+    ]
+    const view = render(<Composer session={session} />)
+    expect(placeholder(view.getByRole("textbox"))).toBe("Run the tests")
+    const plan: Session = {
+      ...session,
+      configOptions: [
+        ...session.configOptions,
+        {
+          type: "select",
+          configId: "collaboration_mode",
+          name: "Collaboration mode",
+          currentValue: "plan",
+          options: [{ value: "plan", name: "Plan" }]
+        }
+      ]
+    }
+    view.rerender(<Composer session={plan} />)
+    expect(placeholder(view.getByRole("textbox"))).not.toBe("Run the tests")
+  }
+)
+
 test("typing, clearing and Escape preserve a prediction for repeated Tab acceptance", () => {
   const session = completed()
   const view = render(<Composer session={predicted(session)} />)
