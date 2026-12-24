@@ -84,7 +84,7 @@ test("home bypasses unrequested pool resources and Wish preserves server orderin
     ])
   )
   const storage = {
-    get: <T,>(key: string) => Promise.resolve((key === "vibemon.introSeen" ? { "api.test/user": true } : {}) as T),
+    get: <T,>(key: string) => Promise.resolve((key === "vibemon.introSeen" ? { "api.test/user": true } : undefined) as T),
     set: vi.fn(() => Promise.resolve())
   }
   const request = vi.fn((path: string) => {

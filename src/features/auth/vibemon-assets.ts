@@ -9,6 +9,15 @@ import { openStore } from "@/lib/store"
 
 import { API_BASE_URL, platformApiRequest, usePlatformAuth } from "./store"
 
+type RequestOptions = { idempotencyKey?: string; onHeaders?: (headers: Headers) => void }
+const requestWithMetadata: <T>(
+  path: string,
+  method: "GET" | "POST",
+  body: unknown,
+  authenticated: boolean,
+  options?: RequestOptions
+) => Promise<T> = platformApiRequest
+
 // Failed writes preserve memory and disk state in the shared vibemon store.
 const store = openStore("vibemon")
 let writes = Promise.resolve()
@@ -107,8 +116,9 @@ export function createPlatformVibemonAssets() {
   const assets = createVibemonAssets({
     account,
     storage,
-    request: <T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> => {
-      if (getCurrentWebviewWindow().label === "main") return platformApiRequest<T>(path, method, body)
+    request: <T>(path: string, method: "GET" | "POST", body?: unknown, options?: RequestOptions): Promise<T> => {
+      if (getCurrentWebviewWindow().label === "main")
+        return requestWithMetadata<T>(path, method, body, true, options)
       if (method !== "GET") throw new Error("Vibemon mutations belong to the main window")
       return requestVibemon<T>("asset-read", { path })
     },

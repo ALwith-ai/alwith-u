@@ -5,7 +5,9 @@ const account = { apiHost: "test.example", userId: "one", revision: 0 }
 afterEach(() => vi.restoreAllMocks())
 
 test("concurrent entries share reads and a successful draw invalidates only transaction data", async () => {
-  const request = vi.fn(async (path: string) => (path.endsWith("/draw") ? { results: [] } : []))
+  const request = vi.fn(async (path: string) =>
+    path.endsWith("/draw") ? { order_no: "order", results: [{ reward_type: "WHITE_CARD" }] } : []
+  )
   const client = createVibemonClient({ account: () => account, request: request as VibemonAssetsHost["request"] })
   await Promise.all([client.getMyVibemons(), client.getMyVibemons(), client.getMyVibemons()])
   expect(request).toHaveBeenCalledTimes(1)
