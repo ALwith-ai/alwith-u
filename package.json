@@ -130,7 +130,7 @@
   },
   "devDependencies": {
     "@babel/parser": "^8.1.9",
-    "@codemirror/view": "^6.44.4",
+    "@codemirror/view": "^6.44.5",
     "@nyssance/cef-rs": "^160.1.1",
     "@nyssance/tauri-runtime-cef": "^160.1.2",
     "@nyssance/ts7-lint": "^0.1.3",
