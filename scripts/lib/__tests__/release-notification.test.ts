@@ -30,9 +30,9 @@ test("sends a production upload notification containing only actual installer UR
     expect(body?.msg_type).toBe("interactive")
     expect(body).toHaveProperty(
       "card.elements.0.text.content",
-      "**版本：** 1.2.3\n**环境：** prod\n**状态：** 后台发布记录已创建，生产安装包已镜像到 TOS"
+      "**版本：** 1.2.3\n**环境：** prod\n**状态：** 后台发布记录已创建，生产安装包已镜像到 COS"
     )
-    expect(body).toHaveProperty("card.elements.2.text.content", "**TOS 下载地址**")
+    expect(body).toHaveProperty("card.elements.2.text.content", "**COS 下载地址**")
     expect(JSON.stringify(body)).toContain("alwith-u_1.2.3_darwin_aarch64.dmg")
     expect(JSON.stringify(body)).toContain("alwith-u_1.2.3_windows_x64-setup.exe")
     expect(JSON.stringify(body)).not.toContain("app.tar.gz")

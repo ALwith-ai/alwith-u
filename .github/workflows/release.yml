@@ -1,12 +1,13 @@
 # Manual runs build unsigned installers as workflow artifacts. Version tags create
-# signed, notarised installers and publish the release after TOS mirroring and registration.
+# signed, notarised installers and publish the release after COS mirroring and registration.
 name: release
 
 on:
   workflow_dispatch:
     inputs:
+      # Retain the dispatch input name for existing release recovery callers.
       tos_release_tag:
-        description: Existing draft release tag to retry TOS upload and artifact registration
+        description: Existing draft release tag to retry COS upload and artifact registration
         required: false
         type: string
   push:
@@ -225,7 +226,7 @@ jobs:
         shell: bash
         run: bash scripts/macos-signing.sh cleanup
 
-  upload-to-tos:
+  upload-to-cos:
     if: >-
       always() && ((startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success') ||
       (github.event_name == 'workflow_dispatch' && inputs.tos_release_tag != ''))
@@ -243,12 +244,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Prepare TOS upload environment
+      - name: Prepare COS upload environment
         run: |
-          python -m venv "$RUNNER_TEMP/tos-venv"
-          "$RUNNER_TEMP/tos-venv/bin/python" -m pip install --disable-pip-version-check "tos==2.9.2"
-      - name: Test TOS upload logic
-        run: '"$RUNNER_TEMP/tos-venv/bin/python" -B -m unittest discover -s scripts/__tests__ -p "test_upload_to_tos.py"'
+          python -m venv "$RUNNER_TEMP/cos-venv"
+          "$RUNNER_TEMP/cos-venv/bin/python" -m pip install --disable-pip-version-check "cos-python-sdk-v5==1.9.47"
+      - name: Test COS upload logic
+        run: '"$RUNNER_TEMP/cos-venv/bin/python" -B -m unittest discover -s scripts/__tests__ -p "test_upload_to_cos.py"'
       - name: Download release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -262,47 +263,46 @@ jobs:
             release_ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" |
               jq -ers --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag) | .id] | if length > 0 then .[] else error("No releases found for " + $tag) end')
           fi
-          mkdir -p "$RUNNER_TEMP/tos-release"
+          mkdir -p "$RUNNER_TEMP/cos-release"
           while read -r release_id; do
             echo "Downloading assets from release $release_id"
             gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" |
-              jq -rs '.[][] | select(.name | test("\\.(dmg|exe|msi|app\\.tar\\.gz)(\\.sig)?$")) | [.id, .name] | @tsv' > "$RUNNER_TEMP/tos-assets.tsv"
+              jq -rs '.[][] | select(.name | test("\\.(dmg|exe|msi|app\\.tar\\.gz)(\\.sig)?$")) | [.id, .name] | @tsv' > "$RUNNER_TEMP/cos-assets.tsv"
             while IFS=$'\t' read -r asset_id asset_name; do
               if [[ "$asset_name" == */* || "$asset_name" == *\\* ]]; then
                 echo "Invalid asset name: $asset_name" >&2
                 exit 1
               fi
-              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$RUNNER_TEMP/tos-asset"
-              destination="$RUNNER_TEMP/tos-release/$asset_name"
-              if [ -f "$destination" ] && ! cmp -s "$destination" "$RUNNER_TEMP/tos-asset"; then
+              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$RUNNER_TEMP/cos-asset"
+              destination="$RUNNER_TEMP/cos-release/$asset_name"
+              if [ -f "$destination" ] && ! cmp -s "$destination" "$RUNNER_TEMP/cos-asset"; then
                 echo "Conflicting assets across releases: $asset_name" >&2
                 exit 1
               fi
-              mv "$RUNNER_TEMP/tos-asset" "$destination"
+              mv "$RUNNER_TEMP/cos-asset" "$destination"
               echo "Downloaded: $asset_name"
-            done < "$RUNNER_TEMP/tos-assets.tsv"
+            done < "$RUNNER_TEMP/cos-assets.tsv"
           done <<< "$release_ids"
       - name: Validate complete release artifacts
         env:
           RELEASE_TAG: ${{ inputs.tos_release_tag || github.ref_name }}
         run: >-
           bun -e 'import { releaseArtifacts } from "./scripts/lib/release-artifacts";
-          releaseArtifacts(`${process.env.RUNNER_TEMP}/tos-release`, process.env.RELEASE_TAG!)'
-      - name: Mirror release assets to TOS
+          releaseArtifacts(`${process.env.RUNNER_TEMP}/cos-release`, process.env.RELEASE_TAG!)'
+      - name: Mirror release assets to COS
         env:
           RELEASE_TAG: ${{ inputs.tos_release_tag || github.ref_name }}
-          TOS_ACCESS_KEY: ${{ secrets.TOS_ACCESS_KEY }}
-          TOS_SECRET_KEY: ${{ secrets.TOS_SECRET_KEY }}
-          TOS_ENDPOINT: ${{ secrets.TOS_ENDPOINT }}
-          TOS_REGION: ${{ secrets.TOS_REGION }}
-          TOS_BUCKET: ${{ secrets.TOS_BUCKET }}
-        run: '"$RUNNER_TEMP/tos-venv/bin/python" scripts/upload-to-tos.py "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"'
+          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
+          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
+          COS_REGION: ${{ secrets.COS_REGION }}
+          COS_BUCKET: ${{ secrets.COS_BUCKET }}
+        run: '"$RUNNER_TEMP/cos-venv/bin/python" scripts/upload-to-cos.py "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"'
       - name: Register release artifacts
         env:
           RELEASE_TAG: ${{ inputs.tos_release_tag || github.ref_name }}
           API_BASE: ${{ vars.API_BASE || secrets.API_BASE }}
           CI_RELEASE_TOKEN: ${{ secrets.CI_RELEASE_TOKEN || vars.CI_RELEASE_TOKEN }}
-        run: bun scripts/register-release.ts "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"
+        run: bun scripts/register-release.ts "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,4 +315,4 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tos_release_tag || github.ref_name }}
           LARK_ROBOT_URL: ${{ secrets.LARK_ROBOT_URL }}
-        run: bun scripts/notify-release.ts "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"
+        run: bun scripts/notify-release.ts "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"

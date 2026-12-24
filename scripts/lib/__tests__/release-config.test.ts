@@ -152,8 +152,8 @@ test("Tauri keeps ASCII technical identifiers while displaying ALwith U", () => 
   expect(devConfig.identifier).toBe(`ai.alwith.u.dev${instance}`)
 })
 
-test("TOS mirroring follows successful tagged builds and can retry a draft release manually", () => {
-  const job = releaseWorkflow()["upload-to-tos"]
+test("COS mirroring follows successful tagged builds and can retry a draft release manually", () => {
+  const job = releaseWorkflow()["upload-to-cos"]
   const testBundles = releaseWorkflow()["test-bundles"]
   expect(job).toBeDefined()
   expect(job.needs).toEqual(["release-preflight", "release"])
@@ -165,17 +165,24 @@ test("TOS mirroring follows successful tagged builds and can retry a draft relea
   const upload = job.steps!.findIndex(
     (step) =>
       step.run ===
-      '"$RUNNER_TEMP/tos-venv/bin/python" scripts/upload-to-tos.py "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"'
+      '"$RUNNER_TEMP/cos-venv/bin/python" scripts/upload-to-cos.py "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"'
   )
   expect(download).toBeGreaterThan(-1)
   expect(job.steps![download]?.run).toContain("releases/$release_id/assets")
   expect(upload).toBeGreaterThan(download)
+  expect(job.steps![upload]?.env).toEqual({
+    RELEASE_TAG: "${{ inputs.tos_release_tag || github.ref_name }}",
+    COS_SECRET_ID: "${{ secrets.COS_SECRET_ID }}",
+    COS_SECRET_KEY: "${{ secrets.COS_SECRET_KEY }}",
+    COS_REGION: "${{ secrets.COS_REGION }}",
+    COS_BUCKET: "${{ secrets.COS_BUCKET }}"
+  })
   const validate = job.steps!.findIndex((step) => step.name === "Validate complete release artifacts")
   expect(validate).toBeGreaterThan(download)
   expect(validate).toBeLessThan(upload)
   const register = job.steps!.findIndex((step) => step.name === "Register release artifacts")
   expect(register).toBeGreaterThan(upload)
-  expect(job.steps![register]?.run).toBe('bun scripts/register-release.ts "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"')
+  expect(job.steps![register]?.run).toBe('bun scripts/register-release.ts "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"')
   const notify = job.steps!.findIndex((step) => step.name === "Notify Feishu")
   const publish = job.steps!.findIndex((step) => step.name === "Publish GitHub Release")
   expect(publish).toBeGreaterThan(register)
@@ -193,7 +200,7 @@ test("TOS mirroring follows successful tagged builds and can retry a draft relea
     RELEASE_TAG: "${{ inputs.tos_release_tag || github.ref_name }}",
     LARK_ROBOT_URL: "${{ secrets.LARK_ROBOT_URL }}"
   })
-  expect(job.steps![notify]?.run).toBe('bun scripts/notify-release.ts "$RUNNER_TEMP/tos-release" "$RELEASE_TAG"')
+  expect(job.steps![notify]?.run).toBe('bun scripts/notify-release.ts "$RUNNER_TEMP/cos-release" "$RELEASE_TAG"')
   expect(job.steps![register]?.env).toMatchObject({
     API_BASE: "${{ vars.API_BASE || secrets.API_BASE }}",
     CI_RELEASE_TOKEN: "${{ secrets.CI_RELEASE_TOKEN || vars.CI_RELEASE_TOKEN }}"
@@ -202,7 +209,7 @@ test("TOS mirroring follows successful tagged builds and can retry a draft relea
 })
 
 test("GitHub publication verifies the tag and published status and propagates API failures", () => {
-  const publish = releaseWorkflow()["upload-to-tos"].steps!.find((step) => step.name === "Publish GitHub Release")!
+  const publish = releaseWorkflow()["upload-to-cos"].steps!.find((step) => step.name === "Publish GitHub Release")!
   const mock = `
 gh() {
   case "$*" in

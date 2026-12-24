@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, "../../..")
 const workflow = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8")) as {
   jobs: Record<string, { steps: Array<{ name?: string; run?: string }> }>
 }
-const script = workflow.jobs["upload-to-tos"].steps.find((step) => step.name === "Download release assets")!.run!
+const script = workflow.jobs["upload-to-cos"].steps.find((step) => step.name === "Download release assets")!.run!
 
 // Exercise the workflow's real shell with an offline GitHub API fixture.
 const mock = `
@@ -53,7 +53,7 @@ function download(scenario: string, releaseId = "") {
     return {
       code: result.exitCode,
       error: result.stderr.toString(),
-      files: readdirSync(join(directory, "tos-release")).toSorted()
+      files: readdirSync(join(directory, "cos-release")).toSorted()
     }
   } finally {
     rmSync(directory, { recursive: true, force: true })
