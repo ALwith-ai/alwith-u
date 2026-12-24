@@ -88,9 +88,9 @@ dependencies = [
 
 [[package]]
 name = "alwith-chat"
-version = "0.6.23"
+version = "0.6.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8c45711a75ccf621690af5ad8337179fb1d86eb900420407b363e014ae3748e"
+checksum = "593d4e4a53a4f87f6b92443859e818364805be0c8d0cc50114be2250feb72145"
 dependencies = [
  "alwith-api",
  "alwith-native-client",
