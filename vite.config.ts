@@ -55,6 +55,13 @@ export const config = (mode = "development"): UserConfig => ({
       // Excluded shared modules and prebundled shadcn controls must share menu contexts.
       "@base-ui/react/context-menu",
       "@base-ui/react/menu",
+      "@base-ui/react/preview-card",
+      // The unbundled session list imports both date-fns barrels, including every locale.
+      "date-fns",
+      "date-fns/locale",
+      "@alwith/module-chat > ldrs/react",
+      // Atlas imports the DOM animation entry separately from motion/react.
+      "motion",
       "diff2html",
       "jszip",
       "diff2html/lib/types",
@@ -73,6 +80,10 @@ export const config = (mode = "development"): UserConfig => ({
   },
   clearScreen: false,
   server: {
+    // Transform the settings entry before the first request without creating a webview.
+    warmup: {
+      clientFiles: ["./settings.html", "./src/settings-main.tsx", "./src/features/settings/settings-page.tsx"]
+    },
     // WebKit stack frames can omit URLs, which crashes Vite's console-forwarding parser.
     forwardConsole: false,
     port,
