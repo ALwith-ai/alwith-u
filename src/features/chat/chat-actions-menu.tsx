@@ -5,11 +5,11 @@ import {
   ArrowUpRightIcon,
   FolderPlusIcon,
   MoreHorizontalIcon,
-  PanelTopIcon,
   PencilIcon,
+  PictureInPictureIcon,
   PlusIcon,
   SearchIcon,
-  SquareArrowOutUpRightIcon,
+  SquareArrowUpLeftEnterIcon,
   Trash2Icon
 } from "lucide-react"
 import { useRef, useState } from "react"
@@ -118,7 +118,7 @@ export function ChatActionsMenu({
           title={t("chatWindow.open")}
           onClick={onOpenWindow}
         >
-          <SquareArrowOutUpRightIcon />
+          <PictureInPictureIcon />
         </Button>
       )}
       {(session !== undefined || cwd !== null || canReturnToMain || showNewProject) && (
@@ -179,7 +179,7 @@ export function ChatActionsMenu({
                         onReturnToMain()
                       }}
                     >
-                      <PanelTopIcon />
+                      <SquareArrowUpLeftEnterIcon />
                       {t("chatWindow.returnToMain")}
                     </DropdownMenuItem>
                   )}
