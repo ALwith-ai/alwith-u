@@ -22,32 +22,60 @@ import {
   TouchpadIcon,
   UserIcon
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { lazy, startTransition, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { Pane } from "@/components/alwith-ui/pane"
-import { DriveSettings } from "@/features/drive/drive"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
-import { ExtensionSettingsContent, ExtensionSettingsNavigation } from "@/features/extensions/extension-outlets"
-import { ExtensionMount } from "@/features/extensions/extension-view"
-import { ExtensionsSection } from "@/features/extensions/extensions-section"
-import { useExtensions } from "@/features/extensions/use-extensions"
-import { MobileSection } from "@/features/mobile/mobile-section"
-import { EditorSettingsSection } from "@/features/workspace/editor-settings-dialog"
+import { logBackgroundError } from "@/lib/background-errors"
 import { SETTINGS_CHANGE_TAB, SETTINGS_SECTIONS, type SettingsSection } from "@/lib/window-manager"
 
-import { AboutSection } from "./sections/about-section"
-import { AccountSection } from "./sections/account-section"
-import { AppearanceSection } from "./sections/appearance-section"
-import { ComputerSection } from "./sections/computer-section"
 import { ExplorerSection } from "./sections/explorer-section"
 import { GeneralSection } from "./sections/general-section"
-import { ImageSection } from "./sections/image-section"
-import { ProviderSection } from "./sections/provider-section"
 import { TrackpadRow } from "./sections/trackpad-row"
-import { VoiceSection } from "./sections/voice-section"
 import "./settings.css"
+
+// Discover extension pages independently so loading their host never blocks built-in settings.
+const SettingsExtensionNavigation = lazy(() =>
+  import("./settings-extensions").then((m) => ({ default: m.SettingsExtensionNavigation }))
+)
+const SettingsExtensionPanel = lazy(() =>
+  import("./settings-extensions").then((m) => ({ default: m.SettingsExtensionPanel }))
+)
+// Only the selected section mounts. Fetch the other modules after the first render.
+const sections = {
+  AboutSection: () => import("./sections/about-section").then((m) => ({ default: m.AboutSection })),
+  DriveSettings: () => import("@/features/drive/drive").then((m) => ({ default: m.DriveSettings })),
+  ExtensionsSection: () =>
+    import("@/features/extensions/extensions-section").then((m) => ({ default: m.ExtensionsSection })),
+  MobileSection: () => import("@/features/mobile/mobile-section").then((m) => ({ default: m.MobileSection })),
+  EditorSettingsSection: () =>
+    import("@/features/workspace/editor-settings-dialog").then((m) => ({ default: m.EditorSettingsSection })),
+  AccountSection: () => import("./sections/account-section").then((m) => ({ default: m.AccountSection })),
+  AppearanceSection: () => import("./sections/appearance-section").then((m) => ({ default: m.AppearanceSection })),
+  ComputerSection: () => import("./sections/computer-section").then((m) => ({ default: m.ComputerSection })),
+  ImageSection: () => import("./sections/image-section").then((m) => ({ default: m.ImageSection })),
+  ProviderSection: () => import("./sections/provider-section").then((m) => ({ default: m.ProviderSection })),
+  VoiceSection: () => import("./sections/voice-section").then((m) => ({ default: m.VoiceSection }))
+}
+const AboutSection = lazy(sections.AboutSection)
+const DriveSettings = lazy(sections.DriveSettings)
+const ExtensionsSection = lazy(sections.ExtensionsSection)
+const MobileSection = lazy(sections.MobileSection)
+const EditorSettingsSection = lazy(sections.EditorSettingsSection)
+const AccountSection = lazy(sections.AccountSection)
+const AppearanceSection = lazy(sections.AppearanceSection)
+const ComputerSection = lazy(sections.ComputerSection)
+const ImageSection = lazy(sections.ImageSection)
+const ProviderSection = lazy(sections.ProviderSection)
+const VoiceSection = lazy(sections.VoiceSection)
+
+function prepareSections() {
+  for (const load of Object.values(sections)) {
+    void load().catch((error: unknown) => logBackgroundError("settings/preload", error))
+  }
+}
 
 const ICONS: Record<SettingsSection, typeof InfoIcon> = {
   mobile: SmartphoneIcon,
@@ -72,7 +100,6 @@ function isSection(value: string | null): value is SettingsSection {
 
 export function SettingsPage() {
   const driveVisible = useDriveVisible()
-  const { host, state } = useExtensions()
   const [extensionSection, setExtensionSection] = useState<string | null>(null)
   const { t } = useTranslation()
   const [section, setSection] = useState<SettingsSection>(() => {
@@ -80,12 +107,22 @@ export function SettingsPage() {
     return isSection(tab) ? tab : "general"
   })
 
+  // Keep the current panel and its selection together until the next module can render.
+  function selectSection(id: SettingsSection) {
+    startTransition(() => {
+      setSection(id)
+      setExtensionSection(null)
+    })
+  }
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(prepareSections)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   useEffect(() => {
     const stop = listen<string>(SETTINGS_CHANGE_TAB, (event) => {
-      if (isSection(event.payload)) {
-        setSection(event.payload)
-        setExtensionSection(null)
-      }
+      if (isSection(event.payload)) selectSection(event.payload)
     })
     return () => void stop.then((fn) => fn())
   }, [])
@@ -104,47 +141,38 @@ export function SettingsPage() {
         .catch((error: unknown) => toast.error(error instanceof Error ? error.message : String(error)))
   }, [])
 
-  const content =
-    extensionSection !== null ? (
-      <ExtensionSettingsContent
-        id={extensionSection}
-        views={host.views}
-        renderView={(view) => <ExtensionMount key={view.id} id={view.id} />}
-      />
-    ) : (
-      (() => {
-        switch (section) {
-          case "drive":
-            return driveVisible ? <DriveSettings /> : <AccountSection onOpenMobile={() => setSection("mobile")} />
-          case "account":
-            return <AccountSection onOpenMobile={() => setSection("mobile")} />
-          case "editor":
-            return <EditorSettingsSection />
-          case "explorer":
-            return <ExplorerSection />
-          case "mobile":
-            return <MobileSection onOpenAccount={() => setSection("account")} />
-          case "computer":
-            return <ComputerSection />
-          case "trackpad":
-            return <TrackpadRow />
-          case "general":
-            return <GeneralSection />
-          case "appearance":
-            return <AppearanceSection />
-          case "voice":
-            return <VoiceSection />
-          case "provider":
-            return <ProviderSection />
-          case "images":
-            return <ImageSection onOpenModels={() => setSection("provider")} />
-          case "about":
-            return <AboutSection />
-          case "extensions":
-            return <ExtensionsSection settings />
-        }
-      })()
-    )
+  function renderSection() {
+    switch (section) {
+      case "drive":
+        return driveVisible ? <DriveSettings /> : <AccountSection onOpenMobile={() => selectSection("mobile")} />
+      case "account":
+        return <AccountSection onOpenMobile={() => selectSection("mobile")} />
+      case "editor":
+        return <EditorSettingsSection />
+      case "explorer":
+        return <ExplorerSection />
+      case "mobile":
+        return <MobileSection onOpenAccount={() => selectSection("account")} />
+      case "computer":
+        return <ComputerSection />
+      case "trackpad":
+        return <TrackpadRow />
+      case "general":
+        return <GeneralSection />
+      case "appearance":
+        return <AppearanceSection />
+      case "voice":
+        return <VoiceSection />
+      case "provider":
+        return <ProviderSection />
+      case "images":
+        return <ImageSection onOpenModels={() => selectSection("provider")} />
+      case "about":
+        return <AboutSection />
+      case "extensions":
+        return <ExtensionsSection settings />
+    }
+  }
 
   const sidebar = (
     <>
@@ -161,22 +189,19 @@ export function SettingsPage() {
               className={MENU_HIGHLIGHT}
               active={extensionSection === null && id === section}
               aria-current={extensionSection === null && id === section ? "page" : undefined}
-              onClick={() => {
-                setSection(id)
-                setExtensionSection(null)
-              }}
+              onClick={() => selectSection(id)}
             >
               <Icon />
               <span>{t(`settings.${id}`)}</span>
             </NavigationItemButton>
           )
         })}
-        <ExtensionSettingsNavigation
-          views={host.views}
-          manifests={state.native?.installations.map((item) => item.manifest) ?? []}
-          activeId={extensionSection}
-          onSelect={setExtensionSection}
-        />
+        <Suspense fallback={null}>
+          <SettingsExtensionNavigation
+            activeId={extensionSection}
+            onSelect={(id) => startTransition(() => setExtensionSection(id))}
+          />
+        </Suspense>
       </NavigationStack>
     </>
   )
@@ -188,17 +213,15 @@ export function SettingsPage() {
       className="settings-window"
     >
       <Pane className="pe-0" viewportClassName="px-6 pt-5 pb-10">
-        <section
-          className="settings-content mx-auto w-full max-w-3xl"
-          aria-label={
-            extensionSection === null
-              ? t(`settings.${section}`)
-              : (host.views.find((view) => view.id === extensionSection && view.kind === "settingsPages")?.title ??
-                t("extensions.unavailable"))
-          }
-        >
-          {content}
-        </section>
+        <Suspense fallback={null}>
+          {extensionSection === null ? (
+            <section className="settings-content mx-auto w-full max-w-3xl" aria-label={t(`settings.${section}`)}>
+              {renderSection()}
+            </section>
+          ) : (
+            <SettingsExtensionPanel id={extensionSection} />
+          )}
+        </Suspense>
       </Pane>
     </AuxWindowShell>
   )
