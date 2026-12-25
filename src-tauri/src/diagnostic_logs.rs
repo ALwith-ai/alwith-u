@@ -167,7 +167,7 @@ fn read_tail(path: &Path, limit: u64) -> io::Result<(u64, String, bool)> {
     file.take(size - start).read_to_end(&mut bytes)?;
     // Discard a partial first line so a cropped credential cannot lose its label.
     let bytes = if start > 0 {
-        bytes.iter().position(|byte| *byte == b'\n').map_or(&[][..], |index| &bytes[index + 1..])
+        bytes.split_once(|byte| *byte == b'\n').map_or(&[][..], |(_, rest)| rest)
     } else {
         &bytes
     };

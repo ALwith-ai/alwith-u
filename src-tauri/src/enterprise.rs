@@ -156,9 +156,7 @@ impl Enterprise {
         let mut binding = self.binding.lock().await;
         let stopped = if let Some(bound) = binding.take() {
             let host = self.host.get().expect("prepared enterprise client");
-            let stopped =
-                if explicit { host.logout(bound.generation).await } else { host.suspend(bound.generation).await };
-            stopped
+            if explicit { host.logout(bound.generation).await } else { host.suspend(bound.generation).await }
         } else {
             Ok(())
         };
