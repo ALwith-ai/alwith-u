@@ -20,7 +20,7 @@ import { type AppInfo, externalAppCandidates, openPathInApp, readAppsInfo } from
 import { loadPreferences, savePreference } from "@/lib/preferences"
 import { projectAppPreference, setProjectAppPreference } from "@/lib/project-app-preference"
 
-let cachedApps: AppInfo[] = []
+let cachedApps: AppInfo[] | null = null
 let appsRequest: Promise<AppInfo[]> | null = null
 
 function loadApps(): Promise<AppInfo[]> {
@@ -37,8 +37,8 @@ function loadApps(): Promise<AppInfo[]> {
 }
 
 /** Installed candidates, read once per session (plutil/sips over a dozen apps takes a moment). */
-export function useExternalApps(enabled = true): AppInfo[] {
-  const [apps, setApps] = useState<AppInfo[]>(() => cachedApps)
+export function useExternalApps(enabled = true): AppInfo[] | null {
+  const [apps, setApps] = useState(() => cachedApps)
   useEffect(() => {
     if (!enabled) return
     let alive = true
@@ -47,7 +47,10 @@ export function useExternalApps(enabled = true): AppInfo[] {
         if (alive) setApps(result)
       })
       .catch((error: unknown) => {
-        if (alive) toast.error(describe(error))
+        if (alive) {
+          setApps([])
+          toast.error(describe(error))
+        }
       })
     return () => {
       alive = false
@@ -61,7 +64,7 @@ function describe(error: unknown): string {
 }
 
 export function useProjectApps(cwd: string | null) {
-  const apps = useExternalApps(cwd !== null)
+  const apps = useExternalApps(cwd !== null) ?? []
   const preferred = useStore(projectAppPreference, (state) => state.preferred)
   const refresh = useCallback(() => {
     if (cwd === null) return

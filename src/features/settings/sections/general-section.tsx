@@ -18,9 +18,8 @@ import { Switch } from "@/components/ui/switch"
 import { chatWindowTransparency, setChatWindowTransparent } from "@/features/chat-window/transparency-preference"
 import { predictionPreference, setPredictionsEnabled } from "@/features/chat/composer/prediction-preference"
 import { ProjectAppIcon, useExternalApps } from "@/features/chat/open-in-editor"
-import { requestChatSurface } from "@/lib/chat-window"
 import i18n, { isLanguageCode, LANGUAGES } from "@/lib/i18n"
-import { loadPreferences, savePreference } from "@/lib/preferences"
+import { currentPreferences, savePreference } from "@/lib/preferences"
 import { formatEditableShortcut, parseEditableShortcut } from "@/lib/shortcut-formatter"
 
 import { AutostartRow } from "./autostart-row"
@@ -40,16 +39,12 @@ export function GeneralSection() {
     void getVersion().then(setVersion)
   }, [])
   const apps = useExternalApps()
-  const [externalEditor, setExternalEditor] = useState<string | null>(null)
-  const [shortcut, setShortcut] = useState("")
+  const [externalEditor, setExternalEditor] = useState(() => currentPreferences().externalEditor)
+  const [shortcut, setShortcut] = useState(() =>
+    formatEditableShortcut(currentPreferences().chatWindowShortcut ?? "Alt+Space")
+  )
   const [savingShortcut, setSavingShortcut] = useState(false)
-  useEffect(() => {
-    void loadPreferences().then((preferences) => {
-      setExternalEditor(preferences.externalEditor)
-      setShortcut(formatEditableShortcut(preferences.chatWindowShortcut ?? "Alt+Space"))
-    })
-  }, [])
-  const activeEditor = apps.find((app) => app.bundle_id === externalEditor) ?? apps[0]
+  const activeEditor = apps?.find((app) => app.bundle_id === externalEditor) ?? apps?.[0]
   return (
     <SettingGroup>
       <SettingRow title={t("settings.versionLabel")}>
@@ -72,7 +67,10 @@ export function GeneralSection() {
             disabled={savingShortcut}
             onClick={() => {
               setSavingShortcut(true)
-              void requestChatSurface("main", { type: "shortcut", shortcut: parseEditableShortcut(shortcut) })
+              void import("@/lib/chat-window")
+                .then(({ requestChatSurface }) =>
+                  requestChatSurface("main", { type: "shortcut", shortcut: parseEditableShortcut(shortcut) })
+                )
                 .catch((error: unknown) => toast.error(error instanceof Error ? error.message : String(error)))
                 .finally(() => setSavingShortcut(false))
             }}
@@ -120,38 +118,37 @@ export function GeneralSection() {
           </SelectContent>
         </Select>
       </SettingRow>
-      {apps.length > 0 && (
-        <>
-          <SettingRow title={t("settings.externalEditor")} desc={t("settings.externalEditorDesc")} aligned>
-            <Select
-              value={activeEditor?.bundle_id ?? ""}
-              onValueChange={(value) => {
-                if (!value) return
-                setExternalEditor(value)
-                void savePreference("externalEditor", value)
-              }}
-            >
-              <SelectTrigger id="external-editor" className="w-full" aria-label={t("settings.externalEditor")}>
-                <SelectValue>
-                  <ProjectAppIcon app={activeEditor} />
-                  {activeEditor?.name}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {apps.map((app) => (
-                    <SelectItem key={app.bundle_id} value={app.bundle_id}>
-                      <span className="flex items-center gap-2">
-                        <ProjectAppIcon app={app} />
-                        {app.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </SettingRow>
-        </>
+      {apps?.length !== 0 && (
+        <SettingRow title={t("settings.externalEditor")} desc={t("settings.externalEditorDesc")} aligned>
+          <Select
+            disabled={apps === null}
+            value={activeEditor?.bundle_id ?? ""}
+            onValueChange={(value) => {
+              if (!value) return
+              setExternalEditor(value)
+              void savePreference("externalEditor", value)
+            }}
+          >
+            <SelectTrigger id="external-editor" className="w-full" aria-label={t("settings.externalEditor")}>
+              <SelectValue>
+                <ProjectAppIcon app={activeEditor} />
+                {activeEditor?.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {apps?.map((app) => (
+                  <SelectItem key={app.bundle_id} value={app.bundle_id}>
+                    <span className="flex items-center gap-2">
+                      <ProjectAppIcon app={app} />
+                      {app.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </SettingRow>
       )}
       <SettingRow title={t("settings.composerPredictions")} desc={t("settings.composerPredictionsDesc")}>
         <div className="flex justify-end">
