@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
 
 import { mockOf } from "@/test/mock-of"
 
-import { loadPreferences } from "../preferences"
+import { currentPreferences, loadPreferences } from "../preferences"
 import { settingsStore } from "../settings-store"
 import { settingsFixture } from "./settings-fixture"
 
@@ -22,6 +22,22 @@ function savedProject(directory: string | undefined): Map<string, unknown> {
     ...(directory === undefined ? {} : { "general.lastProjectDirectory": directory })
   }).values
 }
+
+test("settings use the synchronized snapshot without reading storage or validating the project again", () => {
+  const fixture = settingsFixture({
+    "general.lastProjectDirectory": "/offline/project",
+    "general.externalEditor": "editor",
+    "chat.windowShortcut": ""
+  })
+  const invoke = vi.fn()
+  mockIPC(invoke)
+  expect(currentPreferences()).toMatchObject({ externalEditor: "editor", chatWindowShortcut: "" })
+  fixture.changed({ "chat.windowShortcut": "Alt+K" })
+  expect(currentPreferences().chatWindowShortcut).toBe("Alt+K")
+  expect(fixture.read).not.toHaveBeenCalled()
+  expect(fixture.write).not.toHaveBeenCalled()
+  expect(invoke).not.toHaveBeenCalled()
+})
 
 test("startup clears an unavailable remembered project and selects the default workspace", async () => {
   const directory = "/private/tmp/removed-project"

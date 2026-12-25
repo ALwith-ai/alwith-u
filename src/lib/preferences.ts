@@ -44,34 +44,33 @@ const preferenceKeys: Record<keyof Preferences, string> = {
   navigationInstrument: "chat.navigationInstrument",
   externalEditor: "general.externalEditor"
 }
-const store = {
-  get<T>(key: keyof Preferences): Promise<T | undefined> {
-    return Promise.try(() => {
-      return settingsStore.get<T>(preferenceKeys[key])
-    })
+
+/** Read the snapshot already loaded by bootstrapSettings without opening a project. */
+export function currentPreferences(): Preferences {
+  return {
+    composerPredictions: settingsStore.get<boolean>(preferenceKeys.composerPredictions) ?? true,
+    sidebarPinned: settingsStore.get<boolean>(preferenceKeys.sidebarPinned) ?? false,
+    paneOrder: settingsStore.get<string[]>(preferenceKeys.paneOrder) ?? [],
+    chatWindowShortcut: settingsStore.get<string>(preferenceKeys.chatWindowShortcut) ?? "Alt+Space",
+    launcherShortcut: settingsStore.get<string>(preferenceKeys.launcherShortcut) ?? "Alt+Shift+Space",
+    chatWindowTransparent: settingsStore.get<boolean>(preferenceKeys.chatWindowTransparent) ?? true,
+    lastProjectDirectory: settingsStore.get<string>(preferenceKeys.lastProjectDirectory) ?? null,
+    language: settingsStore.get<string>(preferenceKeys.language) ?? null,
+    modelSelections: settingsStore.get<Preferences["modelSelections"]>(preferenceKeys.modelSelections) ?? {
+      main: null,
+      chat: null
+    },
+    navigationSoundMode: settingsStore.get<NavigationSoundMode>(preferenceKeys.navigationSoundMode) ?? "scale",
+    navigationInstrument:
+      settingsStore.get<NavigationInstrument>(preferenceKeys.navigationInstrument) ?? "acoustic_grand_piano",
+    externalEditor: settingsStore.get<string>(preferenceKeys.externalEditor) ?? null
   }
 }
 
 export async function loadPreferences(): Promise<Preferences> {
   await settingsStore.read()
-  const [
-    lastProjectDirectory,
-    language,
-    modelSelections,
-    navigationSoundMode,
-    navigationInstrument,
-    externalEditor,
-    sidebarPinned
-  ] = await Promise.all([
-    store.get<string>("lastProjectDirectory"),
-    store.get<string>("language"),
-    store.get<Preferences["modelSelections"]>("modelSelections"),
-    store.get<NavigationSoundMode>("navigationSoundMode"),
-    store.get<NavigationInstrument>("navigationInstrument"),
-    store.get<string>("externalEditor"),
-    store.get<boolean>("sidebarPinned")
-  ])
-  let restoredDirectory = lastProjectDirectory ?? null
+  const preferences = currentPreferences()
+  const restoredDirectory = preferences.lastProjectDirectory
   if (restoredDirectory !== null) {
     try {
       await invoke<string>("draft_directory", { cwd: restoredDirectory })
@@ -81,23 +80,10 @@ export async function loadPreferences(): Promise<Preferences> {
       const message = error instanceof Error ? error.message : String(error)
       if (message !== `Project directory is unavailable: ${restoredDirectory}`) throw error
       await updateSettings({ [preferenceKeys.lastProjectDirectory]: null })
-      restoredDirectory = null
+      preferences.lastProjectDirectory = null
     }
   }
-  return {
-    composerPredictions: (await store.get<boolean>("composerPredictions")) ?? true,
-    sidebarPinned: sidebarPinned ?? false,
-    paneOrder: (await store.get<string[]>("paneOrder")) ?? [],
-    chatWindowShortcut: (await store.get<string>("chatWindowShortcut")) ?? "Alt+Space",
-    launcherShortcut: (await store.get<string>("launcherShortcut")) ?? "Alt+Shift+Space",
-    chatWindowTransparent: (await store.get<boolean>("chatWindowTransparent")) ?? true,
-    lastProjectDirectory: restoredDirectory,
-    language: language ?? null,
-    modelSelections: modelSelections ?? { main: null, chat: null },
-    navigationSoundMode: navigationSoundMode ?? "scale",
-    navigationInstrument: navigationInstrument ?? "acoustic_grand_piano",
-    externalEditor: externalEditor ?? null
-  }
+  return preferences
 }
 
 /** Broadcast after every save so the other window follows (see `preference-sync.ts`). */

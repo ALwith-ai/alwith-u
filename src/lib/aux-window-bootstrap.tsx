@@ -10,7 +10,6 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DesktopZoomFeedback } from "@/features/appearance/desktop-zoom-feedback"
 import { AuthGate } from "@/features/auth/auth-gate"
 import { initPlatformAuth } from "@/features/auth/store"
 import { chatWindowTransparency } from "@/features/chat-window/transparency-preference"
@@ -22,7 +21,7 @@ import { installGlobalErrorHandlers } from "@/lib/global-errors"
 import { initI18n } from "@/lib/i18n"
 import { installNativeFileDropGuard } from "@/lib/native-file-drop"
 import { startPreferenceSync } from "@/lib/preference-sync"
-import { loadPreferences, type Preferences } from "@/lib/preferences"
+import { currentPreferences, loadPreferences, type Preferences } from "@/lib/preferences"
 import { bootstrapSettings } from "@/lib/settings-store"
 import "../index.css"
 
@@ -30,7 +29,8 @@ export function bootstrapAuxWindow(opts: {
   component: ComponentType<{ preferences: Preferences }>
   logTag: string
   toaster?: boolean
-  zoomControls?: "feedback" | "silent"
+  zoomFeedback?: ComponentType
+  restoreProject?: boolean
   setup?: () => Promise<void>
   transparent?: boolean
   /** A hook that pins the window to one appearance regardless of the user's theme, or returns undefined to follow it. */
@@ -38,20 +38,18 @@ export function bootstrapAuxWindow(opts: {
 }): void {
   if (isTauri()) installNativeFileDropGuard(window)
   const Component = opts.component
+  const ZoomFeedback = opts.zoomFeedback
   const useForcedTheme = opts.useForcedTheme ?? (() => undefined)
   function Themed({ children }: { children: ReactNode }) {
     return <ThemeProvider forced={useForcedTheme()}>{children}</ThemeProvider>
   }
   async function bootstrap() {
-    await bootstrapSettings()
-    await attachConsole()
-    if (isTauri()) await listenForEditHistory()
+    await Promise.all([bootstrapSettings(), attachConsole(), isTauri() && listenForEditHistory()])
     installGlobalErrorHandlers(window, `${opts.logTag}/unhandled`)
-    const preferences = await loadPreferences()
+    const preferences = opts.restoreProject === false ? currentPreferences() : await loadPreferences()
     predictionPreference.setState({ enabled: preferences.composerPredictions ?? true })
     chatWindowTransparency.setState({ transparent: preferences.chatWindowTransparent ?? true })
-    await initI18n(preferences.language)
-    await initializeZoom()
+    await Promise.all([initI18n(preferences.language), initializeZoom()])
     hydrateNavigationSound({ soundMode: preferences.navigationSoundMode, instrument: preferences.navigationInstrument })
     void startPreferenceSync()
     await initPlatformAuth()
@@ -70,7 +68,7 @@ export function bootstrapAuxWindow(opts: {
               <ErrorBoundary>
                 <AuthGate auxiliary>
                   <Component preferences={preferences} />
-                  {opts.zoomControls ? <DesktopZoomFeedback showFeedback={opts.zoomControls === "feedback"} /> : null}
+                  {ZoomFeedback && <ZoomFeedback />}
                 </AuthGate>
               </ErrorBoundary>
               {opts.toaster ? <Toaster position="top-center" /> : null}
