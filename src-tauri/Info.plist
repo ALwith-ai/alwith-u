@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>NSMicrophoneUsageDescription</key><string>ALwith U uses your microphone to transcribe speech into the chat input and for voice calls with Codex.</string></dict></plist>
+<plist version="1.0">
+<dict>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>ALwith U uses Bluetooth to find a nearby device when you sign in to a website with a passkey.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>ALwith U uses your microphone to transcribe speech into the chat input and for voice calls with Codex.</string>
+</dict>
+</plist>
