@@ -469,6 +469,14 @@
     "themeLight": "浅色",
     "themeDark": "深色",
     "themeSystem": "系统",
+    "chatFont": "对话字体",
+    "chatFontSize": "对话字号",
+    "chatFonts": {
+      "lora": "衬线",
+      "inter": "Sans",
+      "system": "系统",
+      "opendyslexic": "阅读障碍友好"
+    },
     "navigationSoundMode": "导航旋律",
     "navigationSoundModes": {
       "none": "无",

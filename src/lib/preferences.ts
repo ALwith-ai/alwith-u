@@ -1,3 +1,4 @@
+import type { ChatFontFamily } from "@alwith/module-chat/chat-font"
 // Small per-user preferences. Codex owns every conversation; this file only
 // remembers what the user was looking at and which language they chose.
 import { invoke } from "@tauri-apps/api/core"
@@ -26,6 +27,9 @@ export type Preferences = {
   /** Sounds the user-message navigation rail plays (ALwith Desktop's navigation melody). */
   navigationSoundMode: NavigationSoundMode
   navigationInstrument: NavigationInstrument
+  /** The font and size of the conversation and the composer. */
+  chatFontFamily: ChatFontFamily
+  chatFontSize: number
   /** Bundle id (Windows: exe path) of the app "Open in …" last used for a project. */
   externalEditor: string | null
 }
@@ -42,6 +46,8 @@ const preferenceKeys: Record<keyof Preferences, string> = {
   modelSelections: "chat.modelSelections",
   navigationSoundMode: "chat.navigationSoundMode",
   navigationInstrument: "chat.navigationInstrument",
+  chatFontFamily: "chat.fontFamily",
+  chatFontSize: "chat.fontSize",
   externalEditor: "general.externalEditor"
 }
 
@@ -63,6 +69,8 @@ export function currentPreferences(): Preferences {
     navigationSoundMode: settingsStore.get<NavigationSoundMode>(preferenceKeys.navigationSoundMode) ?? "scale",
     navigationInstrument:
       settingsStore.get<NavigationInstrument>(preferenceKeys.navigationInstrument) ?? "acoustic_grand_piano",
+    chatFontFamily: settingsStore.get<ChatFontFamily>(preferenceKeys.chatFontFamily) ?? "system",
+    chatFontSize: settingsStore.get<number>(preferenceKeys.chatFontSize) ?? 14,
     externalEditor: settingsStore.get<string>(preferenceKeys.externalEditor) ?? null
   }
 }

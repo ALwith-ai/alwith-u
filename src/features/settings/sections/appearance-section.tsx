@@ -1,3 +1,5 @@
+import { CHAT_FONT_SIZES } from "@alwith/module-chat/chat-font"
+import { ChatFontPicker } from "@alwith/module-chat/chat-font-picker"
 import { useDesktopZoom } from "@alwith/module-desktop-shell/react"
 import { ThemeModePicker } from "@alwith/module-desktop-shell/settings"
 import { useTranslation } from "react-i18next"
@@ -13,6 +15,7 @@ import {
   SelectValue
 } from "@/components/alwith-ui/select"
 import { useTheme } from "@/components/theme-provider"
+import { chatFontStore, setChatFontFamily, setChatFontSize } from "@/features/appearance/chat-font"
 import {
   NAVIGATION_INSTRUMENT_GROUPS,
   NAVIGATION_SOUND_MODES,
@@ -31,6 +34,8 @@ export function AppearanceSection() {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const { level: zoom, levels: ZOOM_LEVELS, setLevel: setZoomLevel } = useDesktopZoom()
+  const chatFontFamily = useStore(chatFontStore, (state) => state.fontFamily)
+  const chatFontSize = useStore(chatFontStore, (state) => state.fontSize)
   const navigationInstrument = useStore(navigationSoundStore, (state) => state.instrument)
   const navigationSoundMode = useStore(navigationSoundStore, (state) => state.soundMode)
   const navigationInstrumentGroup = NAVIGATION_INSTRUMENT_GROUPS.find((group) =>
@@ -64,6 +69,41 @@ export function AppearanceSection() {
               {ZOOM_LEVELS.map((level) => (
                 <SelectItem key={level} value={String(level)}>
                   {Math.round(level * 100)}%
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </SettingRow>
+      <SettingRow title={t("settings.chatFont")}>
+        <ChatFontPicker
+          value={chatFontFamily}
+          onChange={(value) => void setChatFontFamily(value)}
+          label={t("settings.chatFont")}
+          labels={{
+            lora: t("settings.chatFonts.lora"),
+            inter: t("settings.chatFonts.inter"),
+            system: t("settings.chatFonts.system"),
+            opendyslexic: t("settings.chatFonts.opendyslexic")
+          }}
+        />
+      </SettingRow>
+      <SettingRow title={t("settings.chatFontSize")} aligned>
+        <Select
+          value={String(chatFontSize)}
+          onValueChange={(value) => {
+            if (value === null) throw new Error("Chat font size cannot be empty")
+            void setChatFontSize(Number(value))
+          }}
+        >
+          <SelectTrigger className="w-full" aria-label={t("settings.chatFontSize")}>
+            <SelectValue>{chatFontSize}px</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {CHAT_FONT_SIZES.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}px
                 </SelectItem>
               ))}
             </SelectGroup>

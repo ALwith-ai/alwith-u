@@ -10,6 +10,7 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { hydrateChatFont } from "@/features/appearance/chat-font"
 import { AuthGate } from "@/features/auth/auth-gate"
 import { initPlatformAuth } from "@/features/auth/store"
 import { chatWindowTransparency } from "@/features/chat-window/transparency-preference"
@@ -51,6 +52,7 @@ export function bootstrapAuxWindow(opts: {
     chatWindowTransparency.setState({ transparent: preferences.chatWindowTransparent ?? true })
     await Promise.all([initI18n(preferences.language), initializeZoom()])
     hydrateNavigationSound({ soundMode: preferences.navigationSoundMode, instrument: preferences.navigationInstrument })
+    hydrateChatFont({ fontFamily: preferences.chatFontFamily, fontSize: preferences.chatFontSize })
     void startPreferenceSync()
     await initPlatformAuth()
     await opts.setup?.()

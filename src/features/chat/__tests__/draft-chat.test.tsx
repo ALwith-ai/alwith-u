@@ -141,6 +141,8 @@ const windowPreferences: Preferences = {
   modelSelections: { main: null, chat: null },
   navigationSoundMode: "none",
   navigationInstrument: "acoustic_grand_piano",
+  chatFontFamily: "system",
+  chatFontSize: 14,
   externalEditor: null
 }
 

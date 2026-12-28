@@ -413,6 +413,8 @@ fn setting_validity(key: &str, value: &Value) -> Option<bool> {
             Some("vscode-icons" | "catppuccin-latte" | "catppuccin-mocha" | "material-icon-theme")
         ),
         "chat.navigationSoundMode" => matches!(value.as_str(), Some("none" | "scale" | "auto")),
+        "chat.fontFamily" => matches!(value.as_str(), Some("lora" | "inter" | "system" | "opendyslexic")),
+        "chat.fontSize" => value.as_u64().is_some_and(|size| [12, 13, 14, 16, 18, 20].contains(&size)),
         "voice.provider" => matches!(value.as_str(), Some("vui" | "doubao")),
         "voice.inputMode" => matches!(value.as_str(), Some("dictation" | "send" | "handsfree")),
         "voice.projectHotwords" => value.as_object().is_some_and(|o| o.values().all(Value::is_string)),

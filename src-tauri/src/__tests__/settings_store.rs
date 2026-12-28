@@ -212,6 +212,12 @@ fn validates_voice_modes_and_silence_limits_at_the_native_boundary() {
     for mode in ["none", "scale", "auto"] {
         s.update(changes(json!({"chat.navigationSoundMode":mode})), None).unwrap();
     }
+    for font in ["lora", "inter", "system", "opendyslexic"] {
+        s.update(changes(json!({"chat.fontFamily":font})), None).unwrap();
+    }
+    s.update(changes(json!({"chat.fontSize":16})), None).unwrap();
+    assert!(s.update(changes(json!({"chat.fontFamily":"comic"})), None).is_err());
+    assert!(s.update(changes(json!({"chat.fontSize":15})), None).is_err());
     assert!(s.update(changes(json!({"voice.doubao.resourceId":"invalid resource"})), None).is_err());
     assert!(
         s.update(

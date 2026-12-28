@@ -31,6 +31,8 @@ test("main header preloads apps before opening its menu and remounts use the res
     modelSelections: { main: null, chat: null },
     navigationSoundMode: "scale",
     navigationInstrument: "acoustic_grand_piano",
+    chatFontFamily: "system",
+    chatFontSize: 14,
     externalEditor: null
   })
   try {
@@ -80,6 +82,8 @@ test("main chat menu uses installed app shortcuts, remembers the choice and open
     modelSelections: { main: null, chat: null },
     navigationSoundMode: "scale",
     navigationInstrument: "acoustic_grand_piano",
+    chatFontFamily: "system",
+    chatFontSize: 14,
     externalEditor: "com.microsoft.VSCode"
   })
   const savePreference = vi.spyOn(preferences, "savePreference").mockResolvedValue()
@@ -125,6 +129,8 @@ function savedEditor(externalEditor: string | null): preferences.Preferences {
     modelSelections: { main: null, chat: null },
     navigationSoundMode: "scale",
     navigationInstrument: "acoustic_grand_piano",
+    chatFontFamily: "system",
+    chatFontSize: 14,
     externalEditor
   }
 }

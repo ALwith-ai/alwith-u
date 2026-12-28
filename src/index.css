@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@alwith/module-chat/chat-font.css";
 @import "@alwith/module-desktop-shell/styles.css";
 @import "@alwith/module-desktop-shell/theme.css";
 @import "diff2html/bundles/css/diff2html.min.css";

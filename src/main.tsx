@@ -14,6 +14,7 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { hydrateChatFont } from "@/features/appearance/chat-font"
 import { DesktopZoomFeedback } from "@/features/appearance/desktop-zoom-feedback"
 import { AuthGate } from "@/features/auth/auth-gate"
 import { initPlatformAuth } from "@/features/auth/store"
@@ -74,6 +75,7 @@ async function bootstrap(): Promise<void> {
   }
   await startupStep("zoom", initializeZoom)
   hydrateNavigationSound({ soundMode: preferences.navigationSoundMode, instrument: preferences.navigationInstrument })
+  hydrateChatFont({ fontFamily: preferences.chatFontFamily, fontSize: preferences.chatFontSize })
   void startPreferenceSync()
   await startupStep("auth listeners", initPlatformAuth)
   await startupStep("vibemon host", initializeVibemonMain)

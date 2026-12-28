@@ -4,6 +4,7 @@
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 
+import { chatFontStore } from "@/features/appearance/chat-font"
 import { chatWindowTransparency } from "@/features/chat-window/transparency-preference"
 import { navigationSoundStore } from "@/features/chat/codex/navigation-sound-store"
 import { predictionPreference } from "@/features/chat/composer/prediction-preference"
@@ -42,6 +43,12 @@ export function startPreferenceSync(): Promise<() => void> {
             return
           case "navigationInstrument":
             navigationSoundStore.setState({ instrument: change.value as never })
+            return
+          case "chatFontFamily":
+            chatFontStore.setState({ fontFamily: change.value as never })
+            return
+          case "chatFontSize":
+            chatFontStore.setState({ fontSize: change.value as never })
             return
           default:
             return
