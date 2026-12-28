@@ -8,6 +8,7 @@ import { useStore } from "zustand"
 
 import { CodexFileIcon } from "@/components/icons/codex/file-icon"
 import { useTheme } from "@/components/theme-provider"
+import { usePlatformAuth } from "@/features/auth/store"
 import { computerActionKey, privateComputerAction } from "@/features/computer/action-label"
 import { skillIconSrc } from "@/features/plugins/skill-icon"
 import { reportActionError } from "@/lib/background-errors"
@@ -51,6 +52,7 @@ export function useChatHost(
   const activity = useChatActivityHost(sessionId)
   const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
+  const account = usePlatformAuth((state) => state.user)
   return useMemo(
     () => ({
       ...activity,
@@ -80,11 +82,12 @@ export function useChatHost(
       acknowledgeRead,
       windowFocus,
       reportError,
+      ...(account ? { user: { name: account.nickname || account.login_email, avatar: account.avatar ?? null } } : {}),
       openSettings: openSettingsWindow,
       chooseFolder,
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment(name, text)
     }),
-    [activity, resolvedTheme, t, acknowledgeRead]
+    [activity, resolvedTheme, t, acknowledgeRead, account]
   )
 }
 
