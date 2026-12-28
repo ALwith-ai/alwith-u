@@ -166,11 +166,8 @@ fn read_tail(path: &Path, limit: u64) -> io::Result<(u64, String, bool)> {
     let mut bytes = Vec::new();
     file.take(size - start).read_to_end(&mut bytes)?;
     // Discard a partial first line so a cropped credential cannot lose its label.
-    let bytes = if start > 0 {
-        bytes.split_once(|byte| *byte == b'\n').map_or(&[][..], |(_, rest)| rest)
-    } else {
-        &bytes
-    };
+    let bytes =
+        if start > 0 { bytes.split_once(|byte| *byte == b'\n').map_or(&[][..], |(_, rest)| rest) } else { &bytes };
     let mut content = redact(&String::from_utf8_lossy(bytes));
     let mut truncated = start > 0;
     if content.len() as u64 > limit {
