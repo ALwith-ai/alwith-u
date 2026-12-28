@@ -1,6 +1,3 @@
-[install]
-linker = "hoisted"
-
 # Formatting and lint use Bun.
 [fmt]
 printWidth = 120
