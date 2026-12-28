@@ -27,15 +27,16 @@ test("registers the actual v0.1.2 Tauri asset names without rewriting download U
   const directory = fixture(["darwin_aarch64.dmg", "darwin_aarch64.app.tar.gz", "windows_x64-setup.exe"], "0.1.2")
   const posted: unknown[] = []
   const request: typeof fetch = Object.assign(
-    (_url: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
       return Promise.try(() => {
+        expect(url).toBe("https://api.alwith.ai/api/v1/ci/open-source/releases/alwith-u/0.1.2/artifacts/by-url")
         posted.push(JSON.parse(init?.body as string))
         return new Response("{}", { status: 201 })
       })
     },
     { preconnect: fetch.preconnect }
   )
-  expect(await registerRelease(directory, "v0.1.2", "https://api.alwith.ai/management", "test-token", request)).toBe(3)
+  expect(await registerRelease(directory, "v0.1.2", "https://api.alwith.ai/api/v1/", "test-token", request)).toBe(3)
   expect(posted).toEqual([
     {
       download_url: "https://static.alwith.ai/alwith-u/release/v0.1.2/alwith-u_0.1.2_darwin_aarch64.app.tar.gz",
@@ -136,7 +137,7 @@ test("posts authenticated JSON to the version endpoint and stops on HTTP failure
     (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
       return Promise.try(() => {
         calls++
-        expect(url).toBe("https://api.alwith.ai/management/ci/open-source/releases/alwith-u/26.9.24/artifacts/by-url")
+        expect(url).toBe("https://api.alwith.ai/api/v1/ci/open-source/releases/alwith-u/26.9.24/artifacts/by-url")
         expect(init?.method).toBe("POST")
         expect(init?.headers).toEqual({ "X-CI-Token": "test-token", "Content-Type": "application/json" })
         expect((JSON.parse(init?.body as string) as { download_url: string }).download_url).toContain(

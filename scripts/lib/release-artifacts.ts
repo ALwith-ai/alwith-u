@@ -79,11 +79,13 @@ export async function registerRelease(
   if (!token) throw new Error("Missing CI_RELEASE_TOKEN")
   const base = new URL(apiBase)
   if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
-    throw new Error("API_BASE must be an HTTPS management base URL")
+    throw new Error("API_BASE must be an HTTPS base URL")
   }
   const path = base.pathname.replace(/\/$/, "")
-  if (path !== "" && path !== "/management") throw new Error("API_BASE must end at /management or the host")
-  const endpoint = `${base.origin}/management/ci/open-source/releases/alwith-u/${encodeURIComponent(releaseVersion(tag))}/artifacts/by-url`
+  if (path !== "" && path !== "/api/v1" && path !== "/management") {
+    throw new Error("API_BASE must end at the host, /api/v1 or /management")
+  }
+  const endpoint = `${base.origin}/api/v1/ci/open-source/releases/alwith-u/${encodeURIComponent(releaseVersion(tag))}/artifacts/by-url`
   // Validate every artifact and signature before making any remote changes.
   const artifacts = releaseArtifacts(directory, tag)
   for (const artifact of artifacts) {
