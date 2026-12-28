@@ -1,16 +1,5 @@
-# Default registry is npmmirror: this machine downloads from registry.npmjs.org at ~100 KB/s
-# (measured 2026-09-04: vitest's 2.2 MB manifest took 21 s, react's 5.6 MB timed out at 60 s), and
-# `bun update` refreshes every manifest, so one `fab u` stalled for minutes. npmmirror tracks npmjs's
-# latest and is 30x faster. The @alwith scope below points at npmjs directly and takes precedence.
 [install]
 linker = "hoisted"
-registry = "https://registry.npmmirror.com"
-
-[install.scopes]
-"@alwith" = { url = "https://registry.npmjs.org" }
-"@nyssance" = { url = "https://registry.npmjs.org" }
-# Storybook prereleases may be absent from the mirror CDN.
-"@storybook" = { url = "https://registry.npmjs.org" }
 
 # Formatting and lint use Bun.
 [fmt]
