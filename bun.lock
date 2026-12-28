@@ -7,7 +7,7 @@
       "dependencies": {
         "@agentclientprotocol/sdk": "^2.16.1",
         "@alwith/api": "^0.6.5",
-        "@alwith/module-auth": "^0.6.12",
+        "@alwith/module-auth": "^0.6.13",
         "@alwith/module-browser": "^0.6.1",
         "@alwith/module-chat": "^0.6.93",
         "@alwith/module-computer": "^0.6.14",
@@ -151,7 +151,7 @@
 
     "@alwith/api": ["@alwith/api@0.6.5", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-g1sYVMtZ5aYke4KHaIfxV28hbgqwZqAOiNIOxHtrYva2QsChTfYDdxJ0UQwuuu56ZGOWVy7MzFotnEJyt/AtQA=="],
 
-    "@alwith/module-auth": ["@alwith/module-auth@0.6.12", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/atlas": "^0.1.17", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "fflate": "^0.8.4", "ldrs": "^1.1.9", "lucide-react": "^1.91.0", "motion": "^15.0.2", "sonner": "^2.0.8", "tyme4ts": "^1.5.6", "zustand": "^5.1.0" }, "peerDependencies": { "@agentclientprotocol/sdk": "^2.15.0", "@alwith/api": "^0.6.5", "@alwith/module-chat": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "@tauri-apps/plugin-os": "^3.0.0-alpha.3", "i18next": "^27.0.0", "react": "^19.3.1", "react-dom": "^19.3.1", "react-i18next": "^18.0.0" }, "optionalPeers": ["@agentclientprotocol/sdk", "@alwith/api", "@alwith/module-chat", "@tauri-apps/api", "@tauri-apps/plugin-os", "react", "react-dom"] }, "sha512-7hUvVv8kQyO4eXRGRR8SLyAmnvvgXPz1R92Q58WGo8MK1fGQEhEbHb6qVRZhu3Cxsyue+6FChwxJtwU0GsrdUQ=="],
+    "@alwith/module-auth": ["@alwith/module-auth@0.6.13", "", { "dependencies": { "@base-ui/react": "^1.10.0", "@nyssance/atlas": "^0.1.17", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "fflate": "^0.8.4", "ldrs": "^1.1.9", "lucide-react": "^1.94.0", "motion": "^15.0.3", "sonner": "^2.0.8", "tyme4ts": "^1.5.7", "zustand": "^5.1.0" }, "peerDependencies": { "@agentclientprotocol/sdk": "^2.15.0", "@alwith/api": "^0.6.5", "@alwith/module-chat": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "@tauri-apps/plugin-os": "^3.0.0-alpha.3", "i18next": "^27.0.0", "react": "^19.3.1", "react-dom": "^19.3.1", "react-i18next": "^18.0.0" }, "optionalPeers": ["@agentclientprotocol/sdk", "@alwith/api", "@alwith/module-chat", "@tauri-apps/api", "@tauri-apps/plugin-os", "react", "react-dom"] }, "sha512-nDe2Obbv3cnvn433KitXCiNe21v4WTRBjK2+7rUemHgPitaBfU/tNx+efnZFGPNKsjf+GAbST4iaIJ3cXOZ8pQ=="],
 
     "@alwith/module-browser": ["@alwith/module-browser@0.6.1", "", { "dependencies": { "zustand": "^5.1.0" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-U1VGF4OhRv7kVq8an84UcMo5FSIxX586+MfmAmKdgkY4P/RTHVS+x0mWo0aTlvp0YLWIc1DZJOTCqWjcnWXgaQ=="],
 
