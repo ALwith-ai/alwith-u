@@ -4,7 +4,7 @@ import { loadAppEnv, parseAppEnv } from "../app-env"
 
 const development = {
   environment: "development" as const,
-  apiBaseUrl: "https://api-dev.alwith.ai/service",
+  apiBaseUrl: "https://api-tc-dev.alwith.ai",
   webSsoBaseUrl: "https://www-dev.alwith.ai"
 }
 

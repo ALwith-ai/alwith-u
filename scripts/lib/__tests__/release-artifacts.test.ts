@@ -75,7 +75,7 @@ test("rejects installer formats belonging to the wrong platform including darwin
   }
 })
 
-test("maps installers and signed updater packages to the admin contract and public TOS URLs", () => {
+test("maps installers and signed updater packages to the admin contract and public COS URLs", () => {
   const artifacts = releaseArtifacts(fixture(), "v26.9.24")
   expect(artifacts).toHaveLength(4)
   expect(artifacts.find((artifact) => artifact.format === "dmg")).toMatchObject({
