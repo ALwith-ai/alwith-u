@@ -21,12 +21,14 @@ import { syncComputerPreviewRuns } from "@/features/computer/pending-calls"
 import { computerRuntimeEnv } from "@/features/computer/runtime-config"
 import { hostSessionContext } from "@/features/computer/session-context"
 import { createDeviceTools } from "@/features/device/application-tools"
+import { trackDraftLeases } from "@/features/device/draft-leases"
 import { guideChapters, guideVersion } from "@/features/guide/content"
 import { generatedImageStorage } from "@/features/images/generated-image-storage"
 import { useImagePreferences } from "@/features/images/preferences"
 import { createTerminalTools } from "@/features/terminal/tools"
 import { adoptConversationTerminals, closeConversationTerminals } from "@/features/terminal/view-preferences"
 import { createWebAutomationTools } from "@/features/web-automation/application-tools"
+import { logBackgroundError } from "@/lib/background-errors"
 import { RemoteChatClient } from "@/lib/chat-window-client"
 import { DesktopCodexClient } from "@/lib/desktop-client"
 import { isMac } from "@/lib/platform"
@@ -81,6 +83,20 @@ if (!(client instanceof RemoteChatClient)) {
   client.store.subscribe((state, previous) => {
     if (state.runStates !== previous.runStates) syncComputerPreviewRuns(state.runStates)
   })
+}
+
+if (isTauri() && client instanceof DesktopCodexClient) {
+  const desktop = client
+  trackDraftLeases(
+    sessionStorage,
+    () => Object.keys(desktop.state.draftSessions),
+    (changed) =>
+      desktop.store.subscribe((state, previous) => {
+        if (state.draftSessions !== previous.draftSessions) changed()
+      }),
+    (sessionId) => device.stopSession(sessionId),
+    (error) => logBackgroundError("device-draft-lease", error)
+  )
 }
 
 configureSessionInputConfig({
