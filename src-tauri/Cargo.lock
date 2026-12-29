@@ -181,13 +181,14 @@ dependencies = [
 
 [[package]]
 name = "alwith-device"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f980810f2b358fc2c327580efdf6f9ca95060fe12aab8ea589e4242fdc1fa5f"
+checksum = "7fcfae157c5ee9ef7b7aca190c6dbe4da3614c9cdc3686f871d322d9d5c4b251"
 dependencies = [
  "alwith-native-client",
  "base64 0.23.1",
  "cc",
+ "chrono",
  "log",
  "memmap2",
  "serde",

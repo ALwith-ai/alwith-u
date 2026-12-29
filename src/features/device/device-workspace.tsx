@@ -163,6 +163,7 @@ export function DeviceWorkspacePane({
         bridge={presentation.bridge}
         initialDeviceId={selectedDevice.current}
         onDeviceChange={selectionChanged}
+        testDirectory={client.state.sessions[sessionId]?.cwd}
         windowGrip={
           detached ? (
             <DetachedPaneGrip
