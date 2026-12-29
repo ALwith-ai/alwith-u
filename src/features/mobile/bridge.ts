@@ -1,3 +1,4 @@
+import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { commands as mobile } from "@alwith/module-mobile/commands"
 import { isTauri } from "@tauri-apps/api/core"
 import { emitTo, listen } from "@tauri-apps/api/event"
@@ -101,6 +102,16 @@ async function handleCreateMobileChat(request: MobileChatRequest): Promise<void>
   await mobile.bridgeMobileChatCreateResult(request.deviceId, request.createRequestId, status, sessionId, error)
 }
 
+// A generic ACP cancellation can race acceptance. Only these adapter failures prove no insertion.
+function cancelledBeforeInsertion(error: unknown, sessionId: string): boolean {
+  return (
+    error instanceof RequestError &&
+    error.code === -32800 &&
+    (error.message === "Request cancelled: The prompt ended before Codex recorded the user message" ||
+      error.message === `Request cancelled: Session ${sessionId} was cancelled before the prompt was inserted`)
+  )
+}
+
 /** Main is the sole Codex owner, including sessions shown in the floating chat window. */
 export async function initializeMobile(): Promise<void> {
   if (!isTauri()) return
@@ -124,9 +135,10 @@ export async function initializeMobile(): Promise<void> {
         try {
           messageId = await sendMobilePrompt(client, payload)
         } catch (error: unknown) {
-          rejected = error instanceof MobilePromptNotDispatched
-          failure = text(error)
-          reportBackgroundError("mobile-prompt", error)
+          const cancelled = cancelledBeforeInsertion(error, payload.sessionId)
+          rejected = cancelled || error instanceof MobilePromptNotDispatched
+          failure = cancelled ? "cancelled_before_insertion" : text(error)
+          if (!cancelled) reportBackgroundError("mobile-prompt", error)
         }
       }
       if (payload.deviceId && payload.clientRequestId) {

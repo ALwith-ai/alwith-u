@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "bun:test"
 
+import { RequestError } from "@agentclientprotocol/sdk/experimental/v2/unstable"
 import { create } from "zustand"
 
 const host = vi.hoisted(() => ({
@@ -149,4 +150,33 @@ test("restores text previews without treating untitled mobile history as an imag
       ["mobile", "First line"]
     ])
   )
+})
+
+test("rejects only confirmed pre-insertion cancellations and leaves ambiguous failures unknown", async () => {
+  await initializeMobile()
+  const deliver = host.listen.mock.calls.find(([event]) => event === "bridge:send-prompt")?.[1]
+  if (!deliver) throw new Error("Missing Mobile prompt listener")
+  const reason = "The prompt ended before Codex recorded the user message"
+  const cases = [
+    [RequestError.requestCancelled(undefined, reason), "rejected"],
+    [RequestError.requestCancelled(undefined, "Session s was cancelled before the prompt was inserted"), "rejected"],
+    [RequestError.requestCancelled(), "unknown"],
+    [RequestError.internalError(undefined, reason), "unknown"],
+    [new Error("Request cancelled: " + reason), "unknown"]
+  ] as const
+  for (const [index, [error, status]] of cases.entries()) {
+    const clientRequestId = `attempt-${index}`
+    host.sendPrompt.mockRejectedValueOnce(error)
+    deliver({ payload: { sessionId: "s", deviceId: "phone", clientRequestId, text: "hello" } })
+    await vi.waitFor(() =>
+      expect(host.promptResult).toHaveBeenCalledWith(
+        "phone",
+        "s",
+        clientRequestId,
+        status,
+        null,
+        status === "rejected" ? "cancelled_before_insertion" : error.message
+      )
+    )
+  }
 })
