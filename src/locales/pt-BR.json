@@ -318,7 +318,11 @@
     "navigation": "Navegação de páginas",
     "page": "Página {{number}}",
     "overview": "Visão geral",
-    "movePane": "Mover {{title}}"
+    "movePane": "Mover {{title}}",
+    "resizePanes": "Redimensionar a divisão; clique duas vezes para igualar",
+    "pullToNextScreen": "Arraste mais para mover para a próxima tela",
+    "releaseToNextScreen": "Solte para mover para a próxima tela",
+    "swapPanes": "Trocar de lugar"
   },
   "computer": {
     "connection": "Conexão",

@@ -994,7 +994,11 @@
     "navigation": "页面导航",
     "page": "第 {{number}} 页",
     "overview": "缩略图总览",
-    "movePane": "移动“{{title}}”"
+    "movePane": "移动“{{title}}”",
+    "resizePanes": "调整分屏，双击恢复等宽",
+    "pullToNextScreen": "继续拖动移至下一屏",
+    "releaseToNextScreen": "松开移至下一屏",
+    "swapPanes": "交换位置"
   },
   "collection": {
     "defaultChatTitle": "新对话"

@@ -32,9 +32,22 @@ test.each(["preview", "browser"])("dragging %s onto its own page allows restorin
   Object.defineProperty(divider, "setPointerCapture", { value: vi.fn() })
   expect(view.queryByText("Restore")).toBeNull()
   fireEvent.pointerDown(divider, { button: 0, clientX: 500, pointerId: 1 })
+  // The pane stops at its minimum while the pointer goes on; only a long pull parts the two panes.
   fireEvent.pointerMove(divider, { clientX: 650, pointerId: 1 })
+  // Moves are applied once per frame.
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  expect(panel.style.width).toBe("420px")
+  expect(view.getByText("Drag further to move to the next screen")).toBeTruthy()
+  fireEvent.pointerMove(divider, { clientX: 700, pointerId: 1 })
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  })
+  expect(view.getByText("Release to move to the next screen")).toBeTruthy()
   fireEvent.pointerUp(divider, { pointerId: 1 })
   expect(panel.style.width).toBe("1200px")
+  expect(view.queryByText("Release to move to the next screen")).toBeNull()
   fireEvent.click(view.getByText("Restore"))
   expect(panel.style.width).toBe(initial)
   expect(view.queryByText("Restore")).toBeNull()

@@ -325,7 +325,11 @@
     "navigation": "ページナビゲーション",
     "page": "ページ {{number}}",
     "overview": "概要",
-    "movePane": "{{title}} を移動"
+    "movePane": "{{title}} を移動",
+    "resizePanes": "分割の幅を調整、ダブルクリックで均等に",
+    "pullToNextScreen": "さらにドラッグして次の画面へ移動",
+    "releaseToNextScreen": "離すと次の画面へ移動",
+    "swapPanes": "位置を入れ替え"
   },
   "computer": {
     "connection": "接続",

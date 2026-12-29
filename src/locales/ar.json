@@ -404,7 +404,11 @@
     "navigation": "التنقل بين الصفحات",
     "page": "الصفحة {{number}}",
     "overview": "نظرة عامة",
-    "movePane": "نقل {{title}}"
+    "movePane": "نقل {{title}}",
+    "resizePanes": "تغيير حجم التقسيم، انقر نقرًا مزدوجًا للتسوية",
+    "pullToNextScreen": "اسحب أكثر للنقل إلى الشاشة التالية",
+    "releaseToNextScreen": "أفلت للنقل إلى الشاشة التالية",
+    "swapPanes": "تبديل المواضع"
   },
   "computer": {
     "connection": "الاتصال",

@@ -138,7 +138,11 @@ export function MainSidebarLayout({
       pages: t("canvas.navigation"),
       page: (number: number) => t("canvas.page", { number }),
       overview: t("canvas.overview"),
-      movePane: (title: string) => t("canvas.movePane", { title })
+      movePane: (title: string) => t("canvas.movePane", { title }),
+      resizePanes: t("canvas.resizePanes"),
+      pullToNextScreen: t("canvas.pullToNextScreen"),
+      releaseToNextScreen: t("canvas.releaseToNextScreen"),
+      swapPanes: t("canvas.swapPanes")
     }),
     [t]
   )

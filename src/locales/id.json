@@ -311,7 +311,11 @@
     "navigation": "Navigasi halaman",
     "page": "Halaman {{number}}",
     "overview": "Ikhtisar",
-    "movePane": "Pindahkan {{title}}"
+    "movePane": "Pindahkan {{title}}",
+    "resizePanes": "Ubah ukuran pembagian, klik dua kali untuk menyamakan",
+    "pullToNextScreen": "Seret lebih jauh untuk memindahkan ke layar berikutnya",
+    "releaseToNextScreen": "Lepaskan untuk memindahkan ke layar berikutnya",
+    "swapPanes": "Tukar posisi"
   },
   "computer": {
     "connection": "Koneksi",

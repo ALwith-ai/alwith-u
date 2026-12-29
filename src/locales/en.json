@@ -994,7 +994,11 @@
     "navigation": "Page navigation",
     "page": "Page {{number}}",
     "overview": "Overview",
-    "movePane": "Move {{title}}"
+    "movePane": "Move {{title}}",
+    "resizePanes": "Resize split, double-click to even it out",
+    "pullToNextScreen": "Drag further to move to the next screen",
+    "releaseToNextScreen": "Release to move to the next screen",
+    "swapPanes": "Swap places"
   },
   "collection": {
     "defaultChatTitle": "New chat"

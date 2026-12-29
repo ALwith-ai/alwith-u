@@ -325,7 +325,11 @@
     "navigation": "पेज नेविगेशन",
     "page": "पेज {{number}}",
     "overview": "अवलोकन",
-    "movePane": "{{title}} को खिसकाएं"
+    "movePane": "{{title}} को खिसकाएं",
+    "resizePanes": "विभाजन का आकार बदलें, बराबर करने के लिए डबल-क्लिक करें",
+    "pullToNextScreen": "अगली स्क्रीन पर ले जाने के लिए और खींचें",
+    "releaseToNextScreen": "अगली स्क्रीन पर ले जाने के लिए छोड़ें",
+    "swapPanes": "जगह बदलें"
   },
   "computer": {
     "connection": "कनेक्शन",

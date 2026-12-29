@@ -313,7 +313,11 @@
     "navigation": "Seitennavigation",
     "page": "Seite {{number}}",
     "overview": "Übersicht",
-    "movePane": "{{title}} verschieben"
+    "movePane": "{{title}} verschieben",
+    "resizePanes": "Teilung anpassen, Doppelklick gleicht aus",
+    "pullToNextScreen": "Weiterziehen, um auf den nächsten Bildschirm zu verschieben",
+    "releaseToNextScreen": "Loslassen, um auf den nächsten Bildschirm zu verschieben",
+    "swapPanes": "Plätze tauschen"
   },
   "computer": {
     "connection": "Verbindung",
