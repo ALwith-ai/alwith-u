@@ -5,6 +5,7 @@ import { createManagedProvidersPort } from "@alwith/module-chat/settings"
 // The app-wide CodexClient instance and the React bindings to its store.
 import { commands as computer } from "@alwith/module-computer/commands"
 import { commands as device } from "@alwith/module-device/commands"
+import { deviceBridge } from "@alwith/module-device/tauri"
 import { generateImage } from "@alwith/module-media"
 import { terminalClient } from "@alwith/module-terminal/tauri"
 import { invoke, isTauri } from "@tauri-apps/api/core"
@@ -89,12 +90,20 @@ if (isTauri() && client instanceof DesktopCodexClient) {
   const desktop = client
   trackDraftLeases(
     sessionStorage,
-    () => Object.keys(desktop.state.draftSessions),
+    () => desktop.state.draftSessions,
     (changed) =>
       desktop.store.subscribe((state, previous) => {
         if (state.draftSessions !== previous.draftSessions) changed()
       }),
     (sessionId) => device.stopSession(sessionId),
+    async (from, to) => {
+      const held = (await device.attachments()).filter(
+        (entry) => entry.owner.type === "development_session" && entry.owner.id === from
+      )
+      // A device has one holder: the old draft lets go before the new one claims it.
+      await device.stopSession(from)
+      for (const entry of held) await deviceBridge(to).attach(entry.udid, entry.platform)
+    },
     (error) => logBackgroundError("device-draft-lease", error)
   )
 }
