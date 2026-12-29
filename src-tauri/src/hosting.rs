@@ -69,9 +69,19 @@ fn network_address() -> Result<IpAddr, String> {
     Ok(socket.local_addr().map_err(|error| error.to_string())?.ip())
 }
 
-/// Everything another device needs, as one line to copy: where, and after `#` what it must know.
-fn invitation(address: IpAddr, port: u16, token: &str, fingerprint: &str) -> String {
-    format!("wss://{}/acp#token={token}&fingerprint={fingerprint}", SocketAddr::new(address, port))
+/// Everything another device needs, as one line to copy: where, and after `#` what it must know and what
+/// to call this computer among the machines it is paired with.
+fn invitation(address: IpAddr, port: u16, token: &str, fingerprint: &str, name: &str) -> String {
+    let name: String = name
+        .strip_suffix(".local")
+        .unwrap_or(name)
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),
+            other => format!("%{other:02X}"),
+        })
+        .collect();
+    format!("wss://{}/acp#token={token}&fingerprint={fingerprint}&name={name}", SocketAddr::new(address, port))
 }
 
 async fn serving(client: &RuntimeClient) -> Result<Value, String> {
@@ -149,7 +159,7 @@ async fn status(app: &AppHandle) -> Result<Value, String> {
         .filter(|link| link["connected"] == true)
         .count();
     Ok(json!({
-        "invitation": invitation(network_address()?, PORT, &credentials.token, fingerprint),
+        "invitation": invitation(network_address()?, PORT, &credentials.token, fingerprint, &tauri_plugin_os::hostname()),
         "devices": devices,
         "error": failure,
     }))
