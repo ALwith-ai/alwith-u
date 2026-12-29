@@ -24,6 +24,7 @@ import { formatEditableShortcut, parseEditableShortcut } from "@/lib/shortcut-fo
 
 import { AutostartRow } from "./autostart-row"
 import { ClipboardHistoryRow } from "./clipboard-history-row"
+import { HostingRow } from "./hosting-row"
 import { PreventSleepRow } from "./prevent-sleep-row"
 import { RuntimeRow } from "./runtime-row"
 import { SettingGroup, SettingRow } from "./shared"
@@ -167,6 +168,7 @@ export function GeneralSection() {
       </SettingRow>
       <RuntimeRow />
       <PreventSleepRow />
+      <HostingRow />
       <ClipboardHistoryRow />
       <AutostartRow />
     </SettingGroup>

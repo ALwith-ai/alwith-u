@@ -43,6 +43,7 @@ mod extension_inbox;
 mod extension_wire;
 mod gamepad;
 mod generated_images;
+mod hosting;
 mod html_preview;
 mod launcher_window;
 mod legacy_extensions;
@@ -294,6 +295,7 @@ pub fn run() {
         .manage(legacy_extensions::files::LegacyFiles::default())
         .manage(legacy_extensions::importer::LegacyImports::default())
         .manage(runtime::RuntimeState::default())
+        .manage(hosting::Hosting::default())
         .manage(voice_credentials)
         .manage(power::PreventSleep::default())
         .manage(clipboard::Clipboard::default())
@@ -428,7 +430,9 @@ pub fn run() {
                 generated_images::save_generated_images,
                 generated_images::read_generated_image,
                 desktop_runtime::runtime_capabilities,
-                desktop_runtime::runtime_restart
+                desktop_runtime::runtime_restart,
+                hosting::hosting_apply,
+                hosting::hosting_status
             ];
             #[cfg(feature = "runtime-cef")]
             let browser: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
@@ -553,6 +557,8 @@ pub fn run() {
                         | "read_generated_image"
                         | "runtime_capabilities"
                         | "runtime_restart"
+                        | "hosting_apply"
+                        | "hosting_status"
                 ) {
                     binary(invoke)
                 } else {

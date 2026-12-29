@@ -468,6 +468,11 @@ pub async fn runtime_start(
     crate::diagnostics::runtime_lifecycle("ready", Some(&runtime_identity));
     app.state::<alwith_chat::Providers>().reset().await;
     crate::enterprise::reset(&app);
+    // A Runtime serves other devices only once told to; this one has just started.
+    let hosting = app.clone();
+    tauri::async_runtime::spawn(async move {
+        crate::hosting::apply(&hosting, crate::hosting::Moment::RuntimeStarted).await;
+    });
     let identity = Arc::downgrade(&client);
     tauri::async_runtime::spawn(async move {
         #[cfg(windows)]

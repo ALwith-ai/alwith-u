@@ -346,6 +346,7 @@ fn partition_settings(values: BTreeMap<String, Value>) -> (BTreeMap<String, Valu
 fn setting_validity(key: &str, value: &Value) -> Option<bool> {
     Some(match key {
         "mobile.bridgeEnabled"
+        | "hosting.enabled"
         | "appearance.trackpadEnabled"
         | "system.preventSleep"
         | "computer.enabled"
