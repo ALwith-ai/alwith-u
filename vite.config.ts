@@ -60,6 +60,8 @@ export const config = (mode = "development"): UserConfig => ({
       "date-fns",
       "date-fns/locale",
       "@alwith/module-chat > ldrs/react",
+      // module-chat's diff view imports the default export of this CommonJS package.
+      "@alwith/module-chat > @pierre/diffs > lru_map",
       // Atlas imports the DOM animation entry separately from motion/react.
       "motion",
       "diff2html",
