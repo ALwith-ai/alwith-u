@@ -21,7 +21,7 @@ pub async fn draft_directory(cwd: Option<PathBuf>) -> Result<String, String> {
     .map_err(|error| error.to_string())?
 }
 
-fn prepare_mobile_directory(home: &Path) -> Result<PathBuf, String> {
+pub(crate) fn prepare_mobile_directory(home: &Path) -> Result<PathBuf, String> {
     let directory = home.join("Documents").join("ALwithPocket");
     std::fs::create_dir_all(&directory)
         .map_err(|error| format!("Cannot prepare the mobile chat directory: {error}"))?;

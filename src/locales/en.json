@@ -534,6 +534,8 @@
     "hosting": "Let other devices use this computer",
     "hostingDesc": "A device given the address below runs agents here, with this computer's account and files.",
     "hostingAddress": "Address",
+    "hostingCode": "Pairing code",
+    "hostingCodeDesc": "Scan it with the phone to pair it with this computer.",
     "hostingDevices_one": "{{count}} device connected",
     "hostingDevices_other": "{{count}} devices connected",
     "explorer": "Explorer",

@@ -40,6 +40,8 @@ test("turning it on stores the choice, applies it, and shows the address to copy
   expect(fixture.values.get("hosting.enabled")).toBe(true)
   expect(invoke).toHaveBeenCalledWith("hosting_apply")
   expect(view.container).toHaveTextContent("1 device connected")
+  // The same line as a code a phone scans.
+  expect(view.getByRole("img", { name: "Pairing code" })).toBeVisible()
   fireEvent.click(view.getByRole("button", { name: "Copy" }))
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(INVITATION))
 })

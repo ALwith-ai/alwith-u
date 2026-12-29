@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { writeText } from "@tauri-apps/plugin-clipboard-manager"
+import { QRCodeSVG } from "qrcode.react"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -60,6 +61,19 @@ export function HostingRow() {
           }}
         />
       </SettingRow>
+      {shown?.invitation && (
+        <SettingRow title={t("settings.hostingCode")} desc={t("settings.hostingCodeDesc")}>
+          <QRCodeSVG
+            role="img"
+            aria-label={t("settings.hostingCode")}
+            size={180}
+            marginSize={4}
+            bgColor="transparent"
+            fgColor="currentColor"
+            value={shown.invitation}
+          />
+        </SettingRow>
+      )}
       {shown?.invitation && (
         <SettingRow
           title={t("settings.hostingAddress")}

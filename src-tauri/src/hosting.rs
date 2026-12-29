@@ -97,6 +97,9 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
         Some(credentials) => credentials,
         None => Credentials { token: new_token(), identity: None },
     };
+    // A phone knows no directory of this computer: its sessions open where this computer keeps them.
+    let home = app.path().home_dir().map_err(|error| error.to_string())?;
+    let directory = crate::draft_directory::prepare_mobile_directory(&home)?;
     let served = client
         .request(
             "acpServe",
@@ -104,6 +107,7 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
                 "address": SocketAddr::from(([0, 0, 0, 0], PORT)),
                 "token": credentials.token,
                 "launch": {"engine": "codex"},
+                "directory": directory,
                 "identity": credentials.identity,
             })),
         )

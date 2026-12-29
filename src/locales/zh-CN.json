@@ -534,6 +534,8 @@
     "hosting": "允许其他设备使用这台电脑",
     "hostingDesc": "拿到下方地址的设备可在这台电脑上运行 Agent，使用这台电脑的账号和文件。",
     "hostingAddress": "地址",
+    "hostingCode": "配对二维码",
+    "hostingCodeDesc": "用手机扫描，与这台电脑配对。",
     "hostingDevices_one": "已连接 {{count}} 台设备",
     "hostingDevices_other": "已连接 {{count}} 台设备",
     "explorer": "资源管理器",
