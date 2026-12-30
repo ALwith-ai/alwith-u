@@ -590,6 +590,7 @@
     "saveButton": "Save"
   },
   "updater": {
+    "installFailed": "Could not install the update. Please try again later.",
     "installing": "Installing...",
     "readyDesc": "Version {{version}} is downloaded and ready to install.",
     "upToDate": "Up to date",

@@ -49,8 +49,8 @@ import { DriveArchiveAction } from "@/features/drive/archive-action"
 import { useDriveVisible } from "@/features/drive/use-drive-visible"
 import { GuideButton } from "@/features/guide/guide-button"
 import type { MainScreen } from "@/features/layout/components/main-sidebar-layout"
-import { reportActionError } from "@/lib/background-errors"
 import { useApp } from "@/lib/client"
+import { updateErrorHandler } from "@/lib/update-errors"
 import { updateLabels } from "@/lib/update-labels"
 import { useChatWindowShortcut } from "@/lib/use-chat-window-shortcut"
 import { cn } from "@/lib/utils"
@@ -387,12 +387,7 @@ function SidebarPanels({
       </SidebarContent>
       <DesktopNavigationFooter
         className="flex shrink-0 flex-col gap-1 p-2"
-        status={
-          <DesktopUpdateStatus
-            labels={updateLabels(t)}
-            onError={(error) => reportActionError("sidebar/update", error)}
-          />
-        }
+        status={<DesktopUpdateStatus labels={updateLabels(t)} onError={updateErrorHandler("sidebar")} />}
       >
         <NavigationScreenSwitch screen={screen} onSwitch={onSwitchScreen} />
         <div data-sidebar-footer-row className="flex h-[var(--navigation-row-height)] items-center gap-0.5">

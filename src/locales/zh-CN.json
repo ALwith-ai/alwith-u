@@ -590,6 +590,7 @@
     "saveButton": "保存"
   },
   "updater": {
+    "installFailed": "更新安装失败，请稍后重试。",
     "installing": "正在安装...",
     "readyDesc": "版本 {{version}} 已下载,可以安装。",
     "upToDate": "已是最新版本",

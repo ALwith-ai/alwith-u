@@ -8,9 +8,12 @@ import { toast } from "sonner"
 
 import { commands } from "@/bindings"
 import { Button } from "@/components/ui/button"
+import { updateErrorHandler } from "@/lib/update-errors"
 import { updateLabels } from "@/lib/update-labels"
 
 import { SettingGroup, SettingRow } from "./shared"
+
+const reportUpdateError = updateErrorHandler("about")
 
 export function AboutSection() {
   const [clientVersion, setClientVersion] = useState<string | null>(null)
@@ -37,7 +40,7 @@ export function AboutSection() {
   const { t } = useTranslation()
   const { state, confirmInstallAndRelaunch } = useDesktopUpdater({
     labels: updateLabels(t),
-    onError: (error) => toast.error(error instanceof Error ? error.message : String(error))
+    onError: reportUpdateError
   })
 
   // Checks and downloads are silent; the row only says where the updater stands.
@@ -73,9 +76,7 @@ export function AboutSection() {
             size="sm"
             disabled={state.type === "restarting"}
             onClick={() => {
-              confirmInstallAndRelaunch().catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : String(error))
-              )
+              void confirmInstallAndRelaunch().catch(reportUpdateError)
             }}
           >
             {state.type === "restarting"
