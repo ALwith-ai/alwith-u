@@ -62,6 +62,10 @@ fn enabled(app: &AppHandle) -> Result<bool, String> {
     Ok(store.values.get(SETTING).and_then(Value::as_bool) == Some(true))
 }
 
+/// Where a device that does not reach this computer's address meets it: the relay ALwith's devices meet at.
+/// What passes through is the connection the two would have had directly, which the relay cannot read.
+const RELAY: &str = "wss://relay.alwith.ai/v1/ws";
+
 /// The address of this computer on the network it reaches others through. No packet is sent.
 fn network_address() -> Result<IpAddr, String> {
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
@@ -69,19 +73,26 @@ fn network_address() -> Result<IpAddr, String> {
     Ok(socket.local_addr().map_err(|error| error.to_string())?.ip())
 }
 
-/// Everything another device needs, as one line to copy: where, and after `#` what it must know and what
-/// to call this computer among the machines it is paired with.
-fn invitation(address: IpAddr, port: u16, token: &str, fingerprint: &str, name: &str) -> String {
-    let name: String = name
-        .strip_suffix(".local")
-        .unwrap_or(name)
+/// Writes a value as the part of an address after `#` takes it.
+fn encoded(value: &str) -> String {
+    value
         .bytes()
         .map(|byte| match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),
             other => format!("%{other:02X}"),
         })
-        .collect();
-    format!("wss://{}/acp#token={token}&fingerprint={fingerprint}&name={name}", SocketAddr::new(address, port))
+        .collect()
+}
+
+/// Everything another device needs, as one line to copy: where, and after `#` what it must know, what to
+/// call this computer among the machines it is paired with, and where to meet it away from its network.
+fn invitation(address: IpAddr, port: u16, token: &str, fingerprint: &str, name: &str) -> String {
+    format!(
+        "wss://{}/acp#token={token}&fingerprint={fingerprint}&name={}&relay={}",
+        SocketAddr::new(address, port),
+        encoded(name.strip_suffix(".local").unwrap_or(name)),
+        encoded(RELAY)
+    )
 }
 
 async fn serving(client: &RuntimeClient) -> Result<Value, String> {
@@ -119,6 +130,7 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
                 "launch": {"engine": "codex"},
                 "directory": directory,
                 "identity": credentials.identity,
+                "relay": RELAY,
             })),
         )
         .await

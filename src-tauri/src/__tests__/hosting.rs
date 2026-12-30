@@ -3,10 +3,16 @@ use super::*;
 #[test]
 fn the_invitation_carries_the_address_and_what_the_other_device_must_know() {
     let line = invitation("192.168.1.20".parse().unwrap(), 47317, "word", "ab12", "Studio.local");
-    assert_eq!(line, "wss://192.168.1.20:47317/acp#token=word&fingerprint=ab12&name=Studio");
-    // A name is written so that it stays one value of the line, whatever is in it.
+    assert_eq!(
+        line,
+        "wss://192.168.1.20:47317/acp#token=word&fingerprint=ab12&name=Studio&relay=wss%3A%2F%2Frelay.alwith.ai%2Fv1%2Fws"
+    );
+    // A name is written so that it stays one value of the line, whatever is in it, and so is the relay.
     let line = invitation("fe80::1".parse().unwrap(), 47317, "word", "ab12", "N&Y café");
-    assert_eq!(line, "wss://[fe80::1]:47317/acp#token=word&fingerprint=ab12&name=N%26Y%20caf%C3%A9");
+    assert_eq!(
+        line,
+        "wss://[fe80::1]:47317/acp#token=word&fingerprint=ab12&name=N%26Y%20caf%C3%A9&relay=wss%3A%2F%2Frelay.alwith.ai%2Fv1%2Fws"
+    );
 }
 
 #[test]
