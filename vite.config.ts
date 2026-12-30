@@ -117,7 +117,8 @@ export const config = (mode = "development"): UserConfig => ({
         vibemonBubble: path.resolve(import.meta.dirname, "vibemon-bubble.html"),
         gamepad: path.resolve(import.meta.dirname, "gamepad.html"),
         settings: path.resolve(import.meta.dirname, "settings.html"),
-        guide: path.resolve(import.meta.dirname, "guide.html")
+        guide: path.resolve(import.meta.dirname, "guide.html"),
+        machine: path.resolve(import.meta.dirname, "machine.html")
       }
     },
     minify: !debug,

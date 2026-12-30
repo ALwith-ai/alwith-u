@@ -47,6 +47,7 @@ mod hosting;
 mod html_preview;
 mod launcher_window;
 mod legacy_extensions;
+mod machines;
 mod menu;
 mod mobile;
 mod native;
@@ -432,7 +433,11 @@ pub fn run() {
                 desktop_runtime::runtime_capabilities,
                 desktop_runtime::runtime_restart,
                 hosting::hosting_apply,
-                hosting::hosting_status
+                hosting::hosting_status,
+                machines::machines_list,
+                machines::machines_add,
+                machines::machines_remove,
+                machines::machine_launch
             ];
             #[cfg(feature = "runtime-cef")]
             let browser: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![

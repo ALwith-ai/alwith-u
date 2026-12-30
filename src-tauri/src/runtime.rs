@@ -650,6 +650,31 @@ pub async fn runtime_send(
         }
         let client = state.current()?;
         diagnostic.bind(window.label(), state.identity(&client).ok().as_deref());
+        // The agent of another machine is that machine's to configure: nothing of this computer's
+        // providers or organization applies to what is asked of it.
+        if crate::machines::admit(window.label(), request.params.as_ref())? {
+            diagnostic.stage("dispatch");
+            let outcome = client.request(&request.method, request.params).await;
+            diagnostic.finish(&outcome);
+            if !current_connection() {
+                diagnostic.delivery_failed("Window connection replaced");
+                return Err("Window connection replaced".into());
+            }
+            let response = match outcome {
+                Ok(result) => json!({"connectionId":connection_id,"id":request.id,"result":result,"error":null}),
+                Err(error) => json!({"connectionId":connection_id,"id":request.id,"error":error}),
+            };
+            return match RuntimeLines(vec![response.to_string()]).emit(&window) {
+                Ok(()) => {
+                    diagnostic.stage("delivery");
+                    Ok(())
+                }
+                Err(error) => {
+                    diagnostic.delivery_failed(&error.to_string());
+                    Err(error.to_string())
+                }
+            };
+        }
         let lifecycle = is_admission(&request)
             || alwith_chat::requires_admission(window.app_handle(), &request.method, request.params.as_ref())
                 .map_err(|error| error.message)?

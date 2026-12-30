@@ -74,6 +74,10 @@
     "showMore": "显示更多",
     "showLess": "收起"
   },
+  "machine": {
+    "reaching": "正在连接这台机器",
+    "notReached": "未连接到这台机器"
+  },
   "connection": {
     "disconnected": "对话服务未运行",
     "failed": "对话服务启动失败",
@@ -538,6 +542,11 @@
     "hostingCodeDesc": "用手机扫描，与这台电脑配对。",
     "hostingDevices_one": "已连接 {{count}} 台设备",
     "hostingDevices_other": "已连接 {{count}} 台设备",
+    "machines": "使用其他机器",
+    "machinesDesc": "粘贴另一台电脑或沙盒显示的地址，即可在那里运行 Agent，使用它的账号和文件。",
+    "machineAddress": "机器的地址",
+    "machineAdd": "添加",
+    "machineRemove": "移除",
     "explorer": "资源管理器",
     "explorerHiddenDescription": "显示以 . 开头的隐藏文件和目录",
     "diagnosticsTitle": "诊断日志",

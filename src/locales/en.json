@@ -74,6 +74,10 @@
     "showMore": "Show more",
     "showLess": "Show less"
   },
+  "machine": {
+    "reaching": "Reaching this machine",
+    "notReached": "This machine is not reached"
+  },
   "connection": {
     "disconnected": "Chat service is not running",
     "failed": "Chat service failed to start",
@@ -538,6 +542,11 @@
     "hostingCodeDesc": "Scan it with the phone to pair it with this computer.",
     "hostingDevices_one": "{{count}} device connected",
     "hostingDevices_other": "{{count}} devices connected",
+    "machines": "Use other machines",
+    "machinesDesc": "Paste the address another computer or a sandbox shows to run agents there, with its account and files.",
+    "machineAddress": "Address of the machine",
+    "machineAdd": "Add",
+    "machineRemove": "Remove",
     "explorer": "Explorer",
     "explorerHiddenDescription": "Show hidden files and directories whose names start with a dot (.)",
     "diagnosticsTitle": "Diagnostic logs",

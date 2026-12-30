@@ -9,7 +9,8 @@
     "guide",
     "chat",
     "launcher",
-    "device-*"
+    "device-*",
+    "machine-*"
   ],
   "permissions": [
     "core:default",
