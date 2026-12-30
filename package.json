@@ -60,7 +60,7 @@
     "@alwith/module-tabs": "^0.6.1",
     "@alwith/module-terminal": "^0.6.5",
     "@alwith/module-voice": "^0.6.5",
-    "@alwith/runtime": "^0.6.11",
+    "@alwith/runtime": "^0.6.12",
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/inter": "^6.0.1",
     "@milkdown/core": "^7.28.1",
