@@ -193,6 +193,10 @@
 
     "@alwith/runtime": ["@alwith/runtime@0.6.12", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.12", "@alwith/runtime-win32-x64": "0.6.12" } }, "sha512-qmcYq75+osSTy1p3CWnXJ2mOltyXkIdCWkJN6hbrsgizEozYetBlb1+z88xT94ztJheRdaApOA8lu9gyZPzi5Q=="],
 
+    "@alwith/runtime-darwin-arm64": ["@alwith/runtime-darwin-arm64@0.6.12", "", { "os": "darwin", "cpu": "arm64" }, "sha512-kQWHYLqR16yhEWEc5pmzxDEniQ6Dx5uUUTCH4A7Y58LzuvB1cN+Bcz6rtRPu7EtuMiIX6SDSbMTojj5Du1QExg=="],
+
+    "@alwith/runtime-win32-x64": ["@alwith/runtime-win32-x64@0.6.12", "", { "os": "win32", "cpu": "x64" }, "sha512-JBtCO9YK0CA9PkKDNXX6WotwW9L9whxllRxic7Tl5Wu2U9IaJ9y2RYXjOuN2nA971Do/kPVe7/Fpi1sqSyBB4w=="],
+
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
 
     "@babel/compat-data": ["@babel/compat-data@7.29.17", "", {}, "sha512-pC/HCNB1loXYCLB9S7FDieWKJiXH8LJTUGFvVAm+7hWUKBjL07EcvVITNH9KlXdS/TTSbChZHZCYx/yag6LbRw=="],
