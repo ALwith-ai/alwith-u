@@ -9,6 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { IMAGE_ASPECT_RATIOS, type ImageAspectRatio } from "../dialogs/image-edit"
 
@@ -27,20 +28,27 @@ export function ImageInputTools({
   const { t } = useTranslation()
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-full px-2 text-xs"
-            disabled={disabled}
-            aria-label={t("chat.inputMode.aspectRatio")}
-          />
-        }
-      >
-        <CropIcon className="size-4" />
-        {value === "auto" ? t("chat.inputMode.autoAspect") : value}
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 rounded-full px-2 text-xs"
+                  disabled={disabled}
+                  aria-label={t("chat.inputMode.aspectRatio")}
+                />
+              }
+            >
+              <CropIcon className="size-4" />
+              {value === "auto" ? t("chat.inputMode.autoAspect") : value}
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent>{t("chat.inputMode.aspectRatio")}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent side="top" align="start">
         <DropdownMenuRadioGroup
           value={value}

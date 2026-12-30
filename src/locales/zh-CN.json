@@ -92,6 +92,7 @@
     "title": "已归档的聊天"
   },
   "sidebar": {
+    "createChat": "新建聊天",
     "vibemon": "Vibémon",
     "leadingNavigation": "功能导航",
     "quickChats": "随聊",

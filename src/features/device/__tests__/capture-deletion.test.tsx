@@ -42,6 +42,7 @@ test("yields native composition to capture deletion and closes the dialog after 
       return () => {}
     },
     listCaptures,
+    openCapture: () => Promise.resolve(),
     captureUrl: () => Promise.resolve("data:image/png;base64,"),
     removeCapture,
     nativeView: {
@@ -56,12 +57,22 @@ test("yields native composition to capture deletion and closes the dialog after 
   const style = document.createElement("style")
   style.textContent = "* { opacity: 1; }"
   document.head.append(style)
-  const panel = render(<DevicePanel bridge={bridge} language="en" />)
+  const panel = render(<DevicePanel bridge={bridge} language="en" onMaximize={vi.fn()} onClose={vi.fn()} />)
   try {
     await waitFor(() => expect(mount).toHaveBeenCalledWith("device", expect.objectContaining({ visible: true })))
-    fireEvent.click(screen.getByRole("button", { name: "Captures" }))
+    for (const name of ["Expand", "Close"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("title", name)
+    }
+    const captures = screen.getByRole("button", { name: "Captures" })
+    expect(captures).toHaveAttribute("data-base-ui-tooltip-trigger")
+    fireEvent.click(captures)
     fireEvent.click(await screen.findByRole("button", { name: "capture.png" }))
-    fireEvent.click(screen.getByRole("button", { name: "Delete capture" }))
+    for (const name of ["Preview in separate window", "Refresh captures", "Close captures"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("title", name)
+    }
+    const remove = screen.getByRole("button", { name: "Delete capture" })
+    expect(remove.closest("[data-base-ui-tooltip-trigger]")).not.toBeNull()
+    fireEvent.click(remove)
 
     const dialog = screen.getByRole("alertdialog", { name: "Delete capture file?" })
     await waitFor(() => expect(update).toHaveBeenLastCalledWith("surface", expect.objectContaining({ visible: false })))

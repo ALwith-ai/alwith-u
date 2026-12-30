@@ -236,19 +236,25 @@ function EnabledVoiceButton({
         <TooltipContent data-device-rounded-overlay>{label}</TooltipContent>
       </Tooltip>
       {(busy || phase === "starting" || phase === "recording" || phase === "finishing") && (
-        <PromptInputButton
-          type="button"
-          aria-label={t("voice.cancel")}
-          title={t("voice.cancel")}
-          onClick={() => {
-            startPending.current = false
-            resumeAbort.current?.abort()
-            setResuming(false)
-            cancel(true)
-          }}
-        >
-          <XIcon className="size-4 text-foreground" />
-        </PromptInputButton>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <PromptInputButton
+                type="button"
+                aria-label={t("voice.cancel")}
+                onClick={() => {
+                  startPending.current = false
+                  resumeAbort.current?.abort()
+                  setResuming(false)
+                  cancel(true)
+                }}
+              >
+                <XIcon className="size-4 text-foreground" />
+              </PromptInputButton>
+            }
+          />
+          <TooltipContent data-device-rounded-overlay>{t("voice.cancel")}</TooltipContent>
+        </Tooltip>
       )}
     </div>
   )

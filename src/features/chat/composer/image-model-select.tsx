@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useImageAvailability } from "@/features/images/availability"
 import { ImageModelIcon as ModelIcon } from "@/features/images/model-icon"
 import { selectableImageModels as models } from "@/features/images/preferences"
@@ -43,32 +44,46 @@ export function ImageModelSelect({
   }
   if (!availability.available) {
     return (
-      <Button
-        variant="ghost"
-        className="h-7 min-w-0 shrink gap-1.5 rounded-md px-2 text-xs font-normal"
-        onClick={openSettings}
-      >
-        <Settings2Icon aria-hidden="true" />
-        <span className="truncate">{t("images.configureModels")}</span>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              className="h-7 min-w-0 shrink gap-1.5 rounded-md px-2 text-xs font-normal"
+              onClick={openSettings}
+            >
+              <Settings2Icon aria-hidden="true" />
+              <span className="truncate">{t("images.configureModels")}</span>
+            </Button>
+          }
+        />
+        <TooltipContent>{t("images.configureModels")}</TooltipContent>
+      </Tooltip>
     )
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            disabled={disabled}
-            className="h-7 min-w-0 shrink gap-1.5 rounded-md px-2 text-xs font-normal"
-            aria-label={t("chat.inputMode.model")}
-          />
-        }
-      >
-        <ModelIcon provider={model.provider} />
-        <span className="truncate">{hasResolution ? `${model.label} · ${selection.size}` : model.label}</span>
-        <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0" />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  disabled={disabled}
+                  className="h-7 min-w-0 shrink gap-1.5 rounded-md px-2 text-xs font-normal"
+                  aria-label={t("chat.inputMode.model")}
+                />
+              }
+            >
+              <ModelIcon provider={model.provider} />
+              <span className="truncate">{hasResolution ? `${model.label} · ${selection.size}` : model.label}</span>
+              <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0" />
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent>{t("chat.inputMode.model")}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent
         side="top"
         align="end"

@@ -37,8 +37,6 @@ export function PreviewSurface({
       aria-expanded={treeVisible}
       aria-label={t(treeVisible ? "workspace.hideTree" : "workspace.showTree")}
       title={t(treeVisible ? "workspace.hideTree" : "workspace.showTree")}
-      shortcut="CmdOrCtrl+Shift+E"
-      tooltipSide="bottom"
       onClick={() => onTreeVisibleChange(!treeVisible)}
     >
       <FolderTree className="size-4" />
@@ -69,8 +67,6 @@ export function PreviewSurface({
                           aria-pressed={expanded}
                           aria-label={t(expanded ? "workspace.exitViewMode" : "workspace.enterViewMode")}
                           title={t(expanded ? "workspace.exitViewMode" : "workspace.enterViewMode")}
-                          shortcut=""
-                          tooltipSide="bottom"
                           onClick={controls?.toggleExpanded ?? onMaximize}
                         >
                           {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -81,8 +77,6 @@ export function PreviewSurface({
                           className="alwith-tab-action"
                           aria-label={t("workspace.closeWorkspace")}
                           title={t("workspace.closeWorkspace")}
-                          shortcut=""
-                          tooltipSide="bottom"
                           onClick={onClose}
                         >
                           <X className="size-4" />

@@ -92,6 +92,7 @@
     "title": "Archived chats"
   },
   "sidebar": {
+    "createChat": "New chat",
     "vibemon": "Vibémon",
     "leadingNavigation": "Feature navigation",
     "quickChats": "Quick chats",

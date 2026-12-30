@@ -6,8 +6,6 @@ import { createFileSystem } from "@alwith/module-fs"
 import { createMemoryAdapter } from "@alwith/module-fs/testing"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
-import { displayShortcut } from "@/lib/shortcut-formatter"
-
 import { FileTabs } from "../file-tabs"
 
 const labels = {
@@ -46,14 +44,11 @@ test("close buttons are accessible siblings of file activators", async () => {
   expect(tabs.serialize().tabs).toHaveLength(2)
 })
 
-test("the new tab action exposes the shared tooltip with a keyboard badge", async () => {
+test("the new tab action uses only a native title", async () => {
   await setup()
   const button = screen.getByRole("button", { name: "New tab" })
-  expect(button).not.toHaveAttribute("title")
-  await act(() => Promise.try(() => button.focus()))
-  const tooltip = await screen.findByRole("tooltip")
-  expect(tooltip).toHaveTextContent("New tab")
-  expect(tooltip.querySelector("kbd")).toHaveTextContent(displayShortcut("CmdOrCtrl+T"))
+  expect(button).toHaveAttribute("title", "New tab")
+  expect(button).not.toHaveAttribute("data-base-ui-tooltip-trigger")
   fireEvent.click(button)
   expect(screen.getByRole("tab", { name: "New tab" })).toHaveAttribute("aria-selected", "true")
 })

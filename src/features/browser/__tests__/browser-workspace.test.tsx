@@ -107,7 +107,8 @@ test("pane controls stay in the tab header as tabs are opened and the workspace 
   const header = tabList.closest("header")!
   const expand = within(header).getByRole("button", { name: "展开网页" })
   const close = within(header).getByRole("button", { name: "收起网页" })
-  for (const button of [expand, close]) expect(button).toHaveAttribute("data-slot", "tooltip-trigger")
+  expect(expand).toHaveAttribute("title", "展开网页")
+  expect(close).toHaveAttribute("title", "收起网页")
   fireEvent.click(within(header).getByRole("button", { name: "新建网页标签" }))
   expect(tabList).not.toContainElement(expand)
   expect(tabList).not.toContainElement(close)
@@ -115,6 +116,7 @@ test("pane controls stay in the tab header as tabs are opened and the workspace 
   expect(onMaximize).toHaveBeenCalledOnce()
   view.rerender(<BrowserWorkspace {...props} maximized onMaximize={onMaximize} onClose={onClose} />)
   expect(within(header).getByRole("button", { name: "并排显示网页" })).toBe(expand)
+  expect(expand).toHaveAttribute("title", "并排显示网页")
   fireEvent.click(close)
   expect(onClose).toHaveBeenCalledOnce()
 })

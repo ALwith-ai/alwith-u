@@ -251,7 +251,13 @@ function SidebarPanels({
               shortcut: chatWindowShortcut,
               onClick: onOpenWindow
             },
-            { key: "new", icon: <PlusIcon />, label: t("sidebar.newChat"), shortcut: "CmdOrCtrl+N", onClick: onNewChat }
+            {
+              key: "new",
+              icon: <PlusIcon />,
+              label: t("sidebar.createChat", { defaultValue: t("sidebar.newChat") }),
+              shortcut: "CmdOrCtrl+N",
+              onClick: onNewChat
+            }
           ]}
         >
           <NavigationItemButton
