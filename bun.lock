@@ -27,7 +27,7 @@
         "@alwith/module-tabs": "^0.6.1",
         "@alwith/module-terminal": "^0.6.5",
         "@alwith/module-voice": "^0.6.5",
-        "@alwith/runtime": "^0.6.11",
+        "@alwith/runtime": "^0.6.12",
         "@base-ui/react": "^1.10.0",
         "@fontsource-variable/inter": "^6.0.1",
         "@milkdown/core": "^7.28.1",
@@ -191,11 +191,7 @@
 
     "@alwith/module-voice": ["@alwith/module-voice@0.6.5", "", { "dependencies": { "effect": "^4.2.1" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["react", "react-dom"] }, "sha512-RTzrF6WaboqAuMuH4TFgyg+b0CidranqSSkjLKBxF88nTA4pVeDy5zMec8aIuZoauaLdnK+0XDIFei0D1uVN5Q=="],
 
-    "@alwith/runtime": ["@alwith/runtime@0.6.11", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.11", "@alwith/runtime-win32-x64": "0.6.11" } }, "sha512-n4A5HOn3Pc03jLm7ouZf+0FtRfqbMzj/09EY12KnfArVTenZCmBhDGqrbVthoYuuiKuCL230zouMuahdCX0PHA=="],
-
-    "@alwith/runtime-darwin-arm64": ["@alwith/runtime-darwin-arm64@0.6.11", "", { "os": "darwin", "cpu": "arm64" }, "sha512-2gjctmjwDHiaFWUKn65VCm61+GTeqaEScg7auDo5YwBTj6O9MSuMTl9j1Kxf1LJKIGRBCrm7NB28frt6eIhwUw=="],
-
-    "@alwith/runtime-win32-x64": ["@alwith/runtime-win32-x64@0.6.11", "", { "os": "win32", "cpu": "x64" }, "sha512-nOEWQ4GmBfZc1CnPHiL5G/PW4rhZso26MXjMToru7AfJ8tVPmMcof/+GPlP3Pn/cOIcCzDZghtm2YhZ2j4Yt+w=="],
+    "@alwith/runtime": ["@alwith/runtime@0.6.12", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.12", "@alwith/runtime-win32-x64": "0.6.12" } }, "sha512-qmcYq75+osSTy1p3CWnXJ2mOltyXkIdCWkJN6hbrsgizEozYetBlb1+z88xT94ztJheRdaApOA8lu9gyZPzi5Q=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
 
