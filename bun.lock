@@ -27,7 +27,7 @@
         "@alwith/module-tabs": "^0.6.1",
         "@alwith/module-terminal": "^0.6.5",
         "@alwith/module-voice": "^0.6.5",
-        "@alwith/runtime": "^0.6.6",
+        "@alwith/runtime": "^0.6.7",
         "@base-ui/react": "^1.10.0",
         "@fontsource-variable/inter": "^6.0.1",
         "@milkdown/core": "^7.28.1",
@@ -191,9 +191,11 @@
 
     "@alwith/module-voice": ["@alwith/module-voice@0.6.5", "", { "dependencies": { "effect": "^4.2.1" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["react", "react-dom"] }, "sha512-RTzrF6WaboqAuMuH4TFgyg+b0CidranqSSkjLKBxF88nTA4pVeDy5zMec8aIuZoauaLdnK+0XDIFei0D1uVN5Q=="],
 
-    "@alwith/runtime": ["@alwith/runtime@0.6.6", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.6", "@alwith/runtime-win32-x64": "0.6.6" } }, "sha512-9iqRtDhbmYCf5XeBl15HWF3I4wy4u834BFPH2vMfmN3heY6pweDW7aYgLtZxpvT0xlNwI/glScRAoLPe2FLvIw=="],
+    "@alwith/runtime": ["@alwith/runtime@0.6.7", "", { "optionalDependencies": { "@alwith/runtime-darwin-arm64": "0.6.7", "@alwith/runtime-win32-x64": "0.6.7" } }, "sha512-LAESeLVx7kRKh/AO2iEUJcUHKL+Itguqs4hiMfwIhPcHkVOFRDLJwuu+zXJtwM9Qh+D8dhhTzqZpkuq1Ht8xJw=="],
 
-    "@alwith/runtime-darwin-arm64": ["@alwith/runtime-darwin-arm64@0.6.6", "", { "os": "darwin", "cpu": "arm64" }, "sha512-wlUFZZCDtS37dU+Ec0go1SABUMXOQGVSevUjMt/BcNmy7kjltGzD1cP1QsSrd6ypbqIfyE8qKS/tDcDVgI5Jiw=="],
+    "@alwith/runtime-darwin-arm64": ["@alwith/runtime-darwin-arm64@0.6.7", "", { "os": "darwin", "cpu": "arm64" }, "sha512-RnRJkBIRNPqJmG8aTr7024251tA82lR85WxxVpXttvEN0qEe3KOKUD2j5K7cEcWYtEu3NvBBizJqqpm/aE2mzg=="],
+
+    "@alwith/runtime-win32-x64": ["@alwith/runtime-win32-x64@0.6.7", "", { "os": "win32", "cpu": "x64" }, "sha512-DXrZXO6MoA0HAegrQIjwo1aEEk9BnWYLAuC+LroZYXFvbq02wdP4KR21zHEk3EkfgNcvINDWVDscbKsClOcWTQ=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
 
