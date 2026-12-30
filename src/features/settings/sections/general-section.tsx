@@ -26,6 +26,7 @@ import { AutostartRow } from "./autostart-row"
 import { ClipboardHistoryRow } from "./clipboard-history-row"
 import { HostingRow } from "./hosting-row"
 import { MachinesRow } from "./machines-row"
+import { SandboxesRow } from "./sandboxes-row"
 import { PreventSleepRow } from "./prevent-sleep-row"
 import { RuntimeRow } from "./runtime-row"
 import { SettingGroup, SettingRow } from "./shared"
@@ -171,6 +172,7 @@ export function GeneralSection() {
       <PreventSleepRow />
       <HostingRow />
       <MachinesRow />
+      <SandboxesRow />
       <ClipboardHistoryRow />
       <AutostartRow />
     </SettingGroup>
