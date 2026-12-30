@@ -28,9 +28,34 @@ fn credentials_survive_a_restart_and_a_missing_file_means_none_yet() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("hosting.json");
     assert_eq!(read_credentials(&path).unwrap(), None);
-    let kept = Credentials { token: new_token(), identity: Some(json!({"certificate": "c", "key": "k"})) };
+    let kept = Credentials {
+        identity: Some(json!({"certificate": "c", "key": "k"})),
+        devices: vec![
+            Device { name: "Phone".into(), token: new_token(), folder: None },
+            Device { name: "Tablet".into(), token: new_token(), folder: Some("/Users/me/Notes".into()) },
+        ],
+    };
     crate::secret_store::write_json(&path, &kept).unwrap();
     assert_eq!(read_credentials(&path).unwrap(), Some(kept));
+}
+
+#[test]
+fn a_device_is_told_to_the_runtime_with_the_folder_it_is_confined_to() {
+    let whole = Device { name: "Phone".into(), token: "word".into(), folder: None };
+    assert_eq!(whole.allowed(), json!({"name": "Phone", "token": "word", "roots": null}));
+    let confined = Device { name: "Tablet".into(), token: "other".into(), folder: Some("/Users/me/Notes".into()) };
+    assert_eq!(confined.allowed(), json!({"name": "Tablet", "token": "other", "roots": ["/Users/me/Notes"]}));
+}
+
+#[test]
+fn a_device_is_connected_when_one_of_its_links_is() {
+    let served = [
+        json!({"name": "Phone", "links": [{"link": 1, "connected": false}, {"link": 3, "connected": true}]}),
+        json!({"name": "Tablet", "links": [{"link": 2, "connected": false}]}),
+    ];
+    assert!(connected(&served, "Phone"));
+    assert!(!connected(&served, "Tablet"));
+    assert!(!connected(&served, "Watch"));
 }
 
 #[test]

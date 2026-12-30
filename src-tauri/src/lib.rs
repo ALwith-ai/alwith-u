@@ -434,6 +434,8 @@ pub fn run() {
                 desktop_runtime::runtime_restart,
                 hosting::hosting_apply,
                 hosting::hosting_status,
+                hosting::hosting_add_device,
+                hosting::hosting_remove_device,
                 machines::machines_list,
                 machines::machines_add,
                 machines::machines_remove,

@@ -1,6 +1,7 @@
 //! Other devices run agents on this computer: while the setting is on, the Runtime serves ACP to them.
-//! The Runtime does the serving; this decides when, keeps the token and the certificate across restarts,
-//! and words the one address the other device is given.
+//! The Runtime does the serving; this decides when, keeps the certificate and each device's token across
+//! restarts, and words the address each device is given. Devices are let in one by one, so that one is taken
+//! back without the others noticing.
 use crate::runtime::RuntimeState;
 use alwith_api::RuntimeClient;
 use serde::{Deserialize, Serialize};
@@ -28,13 +29,30 @@ pub enum Moment {
     SettingChanged,
 }
 
-/// The token and the certificate the Runtime presents. They live apart from ordinary settings and
-/// never enter a snapshot or an event.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// The certificate the Runtime presents and the devices it lets in. They live apart from ordinary settings
+/// and never enter a snapshot or an event.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct Credentials {
-    token: String,
     /// What `acpServe` answered the first time; handed back so the fingerprint stays the same.
     identity: Option<Value>,
+    #[serde(default)]
+    devices: Vec<Device>,
+}
+
+/// One device let in: what it is called here, the token that is its alone, and the folder it is confined
+/// to when it is not shown the whole computer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Device {
+    name: String,
+    token: String,
+    folder: Option<PathBuf>,
+}
+
+impl Device {
+    /// The device as the Runtime is told of it.
+    fn allowed(&self) -> Value {
+        json!({"name": self.name, "token": self.token, "roots": self.folder.as_ref().map(|folder| vec![folder])})
+    }
 }
 
 fn credentials_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -114,10 +132,7 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
         return Ok(());
     }
     let path = credentials_path(app)?;
-    let credentials = match read_credentials(&path)? {
-        Some(credentials) => credentials,
-        None => Credentials { token: new_token(), identity: None },
-    };
+    let credentials = read_credentials(&path)?.unwrap_or_default();
     // A phone knows no directory of this computer: its sessions open where this computer keeps them.
     let home = app.path().home_dir().map_err(|error| error.to_string())?;
     let directory = crate::draft_directory::prepare_mobile_directory(&home)?;
@@ -126,7 +141,7 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
             "acpServe",
             Some(json!({
                 "address": SocketAddr::from(([0, 0, 0, 0], PORT)),
-                "token": credentials.token,
+                "devices": credentials.devices.iter().map(Device::allowed).collect::<Vec<_>>(),
                 "launch": {"engine": "codex"},
                 "directory": directory,
                 "identity": credentials.identity,
@@ -135,7 +150,7 @@ async fn reconcile(app: &AppHandle, moment: Moment) -> Result<(), String> {
         )
         .await
         .map_err(crate::runtime::request_error)?;
-    let kept = Credentials { token: credentials.token.clone(), identity: Some(served["identity"].clone()) };
+    let kept = Credentials { identity: Some(served["identity"].clone()), devices: credentials.devices.clone() };
     if kept != credentials {
         crate::secret_store::write_json(&path, &kept)?;
     }
@@ -160,21 +175,67 @@ async fn status(app: &AppHandle) -> Result<Value, String> {
         _ => Value::Null,
     };
     if current.is_null() {
-        return Ok(json!({"invitation": null, "devices": 0, "error": failure}));
+        return Ok(json!({"serving": false, "devices": [], "error": failure}));
     }
     let credentials = read_credentials(&credentials_path(app)?)?.ok_or("Hosting credentials are missing")?;
     let fingerprint = current["fingerprint"].as_str().ok_or("Runtime reported no fingerprint")?;
-    let devices = current["links"]
-        .as_array()
-        .ok_or("Runtime reported no links")?
+    let (address, name) = (network_address()?, tauri_plugin_os::hostname());
+    let served = current["devices"].as_array().ok_or("Runtime reported no devices")?;
+    let devices: Vec<Value> = credentials
+        .devices
         .iter()
-        .filter(|link| link["connected"] == true)
-        .count();
-    Ok(json!({
-        "invitation": invitation(network_address()?, PORT, &credentials.token, fingerprint, &tauri_plugin_os::hostname()),
-        "devices": devices,
-        "error": failure,
-    }))
+        .map(|device| {
+            json!({
+                "name": device.name,
+                "folder": device.folder,
+                "connected": connected(served, &device.name),
+                "invitation": invitation(address, PORT, &device.token, fingerprint, &name),
+            })
+        })
+        .collect();
+    Ok(json!({"serving": true, "devices": devices, "error": failure}))
+}
+
+/// Whether the device of this name has a connection right now, by what the Runtime says of its devices.
+fn connected(served: &[Value], name: &str) -> bool {
+    served.iter().filter(|device| device["name"] == name).any(|device| {
+        device["links"].as_array().is_some_and(|links| links.iter().any(|link| link["connected"] == true))
+    })
+}
+
+/// Lets one more device in under a token of its own. The name is what tells the devices apart here.
+async fn add_device(app: &AppHandle, name: String, folder: Option<PathBuf>) -> Result<(), String> {
+    let name = name.trim().to_string();
+    if name.is_empty() {
+        return Err("A device needs a name".into());
+    }
+    let path = credentials_path(app)?;
+    let mut credentials = read_credentials(&path)?.unwrap_or_default();
+    if credentials.devices.iter().any(|device| device.name == name) {
+        return Err(format!("A device is already called {name}"));
+    }
+    let device = Device { name, token: new_token(), folder };
+    credentials.devices.push(device.clone());
+    crate::secret_store::write_json(&path, &credentials)?;
+    let client = app.state::<RuntimeState>().current()?;
+    // A Runtime that serves nothing yet is told of the device when it starts serving.
+    if !serving(&client).await?.is_null() {
+        client.request("acpAllow", Some(device.allowed())).await.map_err(crate::runtime::request_error)?;
+    }
+    Ok(())
+}
+
+/// Takes a device back: its token lets nobody in any more and what it holds ends. The others go on.
+async fn remove_device(app: &AppHandle, name: &str) -> Result<(), String> {
+    let path = credentials_path(app)?;
+    let mut credentials = read_credentials(&path)?.unwrap_or_default();
+    credentials.devices.retain(|device| device.name != name);
+    crate::secret_store::write_json(&path, &credentials)?;
+    let client = app.state::<RuntimeState>().current()?;
+    if !serving(&client).await?.is_null() {
+        client.request("acpRevoke", Some(json!({"name": name}))).await.map_err(crate::runtime::request_error)?;
+    }
+    Ok(())
 }
 
 fn settings_window(window: &WebviewWindow) -> Result<(), String> {
@@ -192,6 +253,22 @@ pub async fn hosting_apply(app: AppHandle, window: WebviewWindow) -> Result<Valu
 #[tauri::command]
 pub async fn hosting_status(app: AppHandle, window: WebviewWindow) -> Result<Value, String> {
     settings_window(&window)?;
+    status(&app).await
+}
+
+#[tauri::command]
+pub async fn hosting_add_device(
+    app: AppHandle, window: WebviewWindow, name: String, folder: Option<PathBuf>,
+) -> Result<Value, String> {
+    settings_window(&window)?;
+    add_device(&app, name, folder).await?;
+    status(&app).await
+}
+
+#[tauri::command]
+pub async fn hosting_remove_device(app: AppHandle, window: WebviewWindow, name: String) -> Result<Value, String> {
+    settings_window(&window)?;
+    remove_device(&app, &name).await?;
     status(&app).await
 }
 
