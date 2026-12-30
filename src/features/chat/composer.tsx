@@ -1,15 +1,10 @@
 import type * as acp from "@agentclientprotocol/sdk/experimental/v2/unstable"
-import {
-  isAuthenticationRequired,
-  isSelectOption,
-  NATIVE_MODEL_GROUP,
-  type PromptOptions
-} from "@alwith/module-chat/client"
+import { isAuthenticationRequired, isSelectOption, type PromptOptions } from "@alwith/module-chat/client"
 /**
  * U's composer: the shared desktop composer with U's dictation and realtime voice, image input,
  * workspace file references, enterprise model marks and prediction preference.
  */
-import { type ComposerProps, ModelMenu, useComposer } from "@alwith/module-chat/conversation"
+import { type ComposerProps, useComposer } from "@alwith/module-chat/conversation"
 import { DesktopComposer } from "@alwith/module-chat/desktop"
 import { useProviders } from "@alwith/module-chat/settings"
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog"
@@ -31,61 +26,49 @@ import { providersPort } from "@/lib/providers"
 import { ImageModelSelect } from "./composer/image-model-select"
 import { ImageInputTools } from "./composer/image-tools"
 import { useInputMode } from "./composer/input-mode"
-import { chatCatalog, chatModelMenu } from "./composer/model-catalog"
+import { chatCatalog, RecoveryModelPicker } from "./composer/model-catalog"
 import { predictionPreference } from "./composer/prediction-preference"
 import { recoveryModelGroups } from "./composer/recovery-models"
 
-function RecoveryModelMenu({ session, disabled }: Pick<ComposerProps, "session" | "disabled">) {
-  const { t } = useTranslation()
+export type ModelSwitch = { status: "pending"; name: string } | { status: "failed"; message: string }
+
+export function RecoveryModelMenu({
+  session,
+  disabled,
+  report
+}: Pick<ComposerProps, "session" | "disabled"> & { report?: (state: ModelSwitch | null) => void }) {
   const connected = useApp((state) => state.connection === "ready")
   const nativeModels = useApp((state) => state.nativeModels)
   const snapshot = useProviders(providersPort, (error) => logBackgroundError("model-recovery-catalog", error))
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [localSwitch, setLocalSwitch] = useState<ModelSwitch | null>(null)
+  const publish = report ?? setLocalSwitch
   const pending = useRef(false)
-  const groups = recoveryModelGroups(snapshot)
-  if (nativeModels.length)
-    groups.unshift({
-      groupId: NATIVE_MODEL_GROUP.id,
-      name: NATIVE_MODEL_GROUP.name,
-      options: nativeModels.map(({ id, label }) => ({ value: id, name: label ?? id }))
-    })
-  const options: acp.SessionConfigOption[] = [
-    {
-      configId: "model",
-      category: "model",
-      type: "select",
-      name: t("chat.model.model"),
-      currentValue: "",
-      options: groups
-    }
-  ]
-  async function selectModel(model: string) {
-    if (pending.current || session.restoring || disabled) return
+  const groups = recoveryModelGroups(snapshot, nativeModels)
+  async function selectModel(model: string, name: string) {
+    if (pending.current || session.restoring || disabled || !connected) return
     pending.current = true
-    setBusy(true)
-    setError(null)
+    publish({ status: "pending", name })
     try {
       await client.resumeModel(session.id, model)
+      publish(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      publish({ status: "failed", message: reason instanceof Error ? reason.message : String(reason) })
     } finally {
       pending.current = false
-      setBusy(false)
     }
   }
+  if (report && groups.length === 0) return null
   return (
     <div>
-      <ModelMenu
-        {...chatModelMenu}
+      <RecoveryModelPicker
         sessionId={session.id}
-        options={options}
-        disabled={disabled || busy || !connected || session.restoring || groups.length === 0}
-        onModelChange={(model) => void selectModel(model)}
+        groups={groups}
+        disabled={Boolean(disabled || localSwitch?.status === "pending" || !connected || session.restoring)}
+        onSelect={selectModel}
       />
-      {error && (
+      {localSwitch?.status === "failed" && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {localSwitch.message}
         </p>
       )}
     </div>

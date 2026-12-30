@@ -1,28 +1,34 @@
-import type { Session, SessionSummary } from "@alwith/module-chat/client"
+import { isAuthenticationRequired, type Session, type SessionSummary } from "@alwith/module-chat/client"
 import { CollectionPicker } from "@alwith/module-chat/collections"
 import { type ConversationHost, ConversationView } from "@alwith/module-chat/conversation"
-import { type ReactNode, type RefObject, useCallback, useRef } from "react"
+import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/components/ui/button"
 import { CollectionsProvider } from "@/features/collection/collections"
 import { SessionPreview } from "@/features/computer/session-preview"
 import { prepareImageEdit } from "@/features/images/prepare-edit"
 import { useCanvasPaneVisible } from "@/features/layout/use-canvas-pane-visible"
 import type { VoiceResume } from "@/features/voice/use-voice-handoff"
-import { client } from "@/lib/client"
+import { reportActionError } from "@/lib/background-errors"
+import { client, useApp } from "@/lib/client"
 
 import { ChatActionsMenu } from "./chat-actions-menu"
 import { ChatHeader } from "./chat-header"
 import { useChatHost, useTimelineSlots } from "./chat-host"
 import { ChatWelcome } from "./chat-welcome"
-import { ChatComposer } from "./composer"
+import { ChatComposer, type ModelSwitch, RecoveryModelMenu } from "./composer"
 import { useInputMode } from "./composer/input-mode"
 import { ChatSearch } from "./dialogs/chat-search"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
 import { ImageLightbox } from "./dialogs/image-lightbox"
 import { ChatDirectoryContext, ChatOpenSessionContext } from "./file-actions"
+import { configureModels, ModelSwitchNotice, type SessionIssue, SessionNotice } from "./session-notice"
 
 type ChatViewProps = {
+  onReconnect?: () => Promise<void>
+  restoreError?: string | null
   session: Session
   inputDisabled?: boolean
   voiceResume?: VoiceResume
@@ -40,8 +46,32 @@ type ChatViewProps = {
   acknowledgeRead?: ConversationHost["acknowledgeRead"]
 }
 
+// Keep the shared provider's automatic retry and fork action mounted.
+function ProviderSettingsAction({ rootRef }: { rootRef: RefObject<HTMLDivElement | null> }) {
+  const { t } = useTranslation()
+  const [actions, setActions] = useState<Element | null>(null)
+  useEffect(() => {
+    setActions(rootRef.current?.querySelector("[data-readonly-actions]") ?? null)
+  }, [rootRef])
+  return (
+    actions &&
+    createPortal(
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => void configureModels().catch((error) => reportActionError("chat/provider-settings", error))}
+      >
+        {t("chat.recovery.settings")}
+      </Button>,
+      actions
+    )
+  )
+}
+
 function Conversation({
   session,
+  onReconnect,
+  restoreError,
   inputDisabled,
   voiceResume,
   onOpenWindow,
@@ -58,16 +88,85 @@ function Conversation({
 }: ChatViewProps & { rootRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   const inputMode = useInputMode()
-  const host = useChatHost(session.id, acknowledgeRead)
   const timeline = useTimelineSlots(session.readOnly ? undefined : session.id)
   const onPage = useCanvasPaneVisible("chat")
+  const connection = useApp((state) => state.connection)
+  const connectionError = useApp((state) => state.connectionError)
+  const modelRecovery = useApp((state) => state.modelRecovery[session.id])
+  const block = useApp((state) => state.providerBlocks?.[session.id])
+  // The menu unmounts while replay runs. Keep the pending selection on the conversation.
+  const [modelSwitch, setModelSwitch] = useState<ModelSwitch | null>(null)
+  if (!modelRecovery && modelSwitch?.status === "failed") setModelSwitch(null)
+  const switchError = modelSwitch?.status === "failed" ? modelSwitch.message : null
+  const offline = connection === "failed" || connection === "disconnected"
+  const locked = Boolean(onReconnect && (session.readOnly || (block && !session.attached)))
+  const providerLocked = locked && Boolean(block)
+  const auth = isAuthenticationRequired(session.error?.error)
+  const chooseModel = Boolean(onReconnect && modelRecovery && !auth && !locked && !offline)
+  // On remount, the client can still be replaying or awaiting model confirmation.
+  const awaitingModel = chooseModel && (session.restoring || session.attached || connection !== "ready")
+  const host = useChatHost(session.id, acknowledgeRead, chooseModel)
+  const conversationHost = useMemo<ConversationHost>(
+    () =>
+      providerLocked
+        ? {
+            ...host,
+            t: (key, values) => {
+              if (key === "conversation.readOnlyProviderTitle") return t("chat.recovery.provider")
+              if (key === "conversation.readOnlyProviderDescription") return t("chat.recovery.providerHint")
+              return host.t(key, values)
+            }
+          }
+        : host,
+    [host, providerLocked, t]
+  )
+  const detached = !session.attached && !session.restoring
+  const reopen = () => client.open(session.id, session.cwd)
+  let issue: SessionIssue | null = null
+  if (onReconnect) {
+    if (offline) {
+      issue = {
+        title: t(connection === "failed" ? "connection.failed" : "connection.disconnected"),
+        description: t("chat.recovery.reconnect"),
+        detail: connectionError,
+        label: t("connection.reconnect"),
+        run: onReconnect
+      }
+    } else if (!locked && detached && connection === "ready") {
+      if (auth) {
+        issue = {
+          title: t("chat.recovery.auth"),
+          description: t("chat.model.signInOrConfigure"),
+          label: t("chat.recovery.settings"),
+          run: configureModels
+        }
+      } else if (chooseModel) {
+        issue = {
+          title: t(switchError ? "chat.recovery.switch" : "chat.recovery.model"),
+          description: t("chat.recovery.modelHint"),
+          detail: switchError ?? session.error?.error?.message,
+          label: t("chat.recovery.settings"),
+          run: configureModels,
+          alternative: <RecoveryModelMenu session={session} disabled={inputDisabled} report={setModelSwitch} />
+        }
+      } else {
+        issue = {
+          title: t(restoreError ? "chat.recovery.restore" : "chat.stopped"),
+          description: t("chat.recovery.reopenHint"),
+          detail: restoreError,
+          label: t(restoreError ? "actions.retry" : "chat.recovery.reopen"),
+          run: reopen
+        }
+      }
+    }
+  }
   return (
     <ConversationView
       session={session}
       visible={visible && onPage}
       onSelectSession={onSelectSession}
       client={client}
-      host={host}
+      host={conversationHost}
       rootRef={rootRef}
       timeline={timeline}
       header={
@@ -107,6 +206,13 @@ function Conversation({
           <ChatSearch rootRef={rootRef} sessionId={session.id} />
         </>
       }
+      recovery={
+        modelSwitch?.status === "pending" || awaitingModel ? (
+          <ModelSwitchNotice model={modelSwitch?.status === "pending" ? modelSwitch.name : undefined} />
+        ) : (
+          issue && <SessionNotice key={issue.title} issue={issue} disabled={inputDisabled} />
+        )
+      }
       composer={
         <ChatComposer
           session={session}
@@ -117,6 +223,7 @@ function Conversation({
       }
       welcome={<ChatWelcome cwd={session.cwd} />}
     >
+      {providerLocked && !offline && <ProviderSettingsAction rootRef={rootRef} />}
       <FilePreviewModal />
       <ImageLightbox
         sessionId={session.id}

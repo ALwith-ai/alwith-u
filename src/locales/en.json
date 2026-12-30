@@ -132,6 +132,26 @@
     "chooseFolder": "Choose folder"
   },
   "chat": {
+    "changeProject": "Change project for this chat",
+    "recovery": {
+      "create": "Couldn’t create conversation",
+      "createHint": "Check the configuration and try again.",
+      "auth": "Sign in or configure a provider",
+      "reconnect": "Reconnect to continue this conversation.",
+      "restore": "Couldn’t restore conversation",
+      "reopenHint": "Try opening the conversation again.",
+      "reopen": "Open again",
+      "model": "Model unavailable",
+      "switch": "Couldn’t switch models",
+      "switching": "Switching models…",
+      "switchingHint": "Resuming this conversation with {{model}}.",
+      "modelHint": "Choose another model or check the provider settings.",
+      "details": "Details",
+      "locked": "This conversation is read-only. You can’t send messages.",
+      "provider": "Provider unavailable",
+      "providerHint": "Reconnect the original provider to continue.",
+      "settings": "Open settings"
+    },
     "inputMode": {
       "label": "Input mode",
       "chat": "Chat",

@@ -715,3 +715,22 @@ button.text-destructive:has(> svg[viewBox="0 0 18 18"]) {
 [data-chat-content] > [data-model-recovery] {
   display: none;
 }
+
+/* Main chat only. Keep the shared writer lock's copy, retry and fork actions. */
+.session-notice-card,
+[data-chat-drop-zone]:has(> [data-main-chat-header])
+  > [data-chat-content]
+  > [data-readonly-composer]
+  > [data-slot="alert"] {
+  @apply flex flex-wrap items-center gap-2.5 rounded-xl border bg-muted/80 p-4 text-sm text-foreground;
+  overflow-wrap: anywhere;
+}
+
+[data-session-notice] {
+  padding-bottom: 20px;
+}
+
+/* The recovery notice replaces the shared disconnected banner. */
+[data-chat-content]:has(> [data-session-notice]) > div:has(> [data-slot="alert"] > .lucide-unplug) {
+  display: none;
+}

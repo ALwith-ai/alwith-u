@@ -1,13 +1,14 @@
 import { expect, mock, test, vi } from "bun:test"
 import { ReadableStream, TransformStream, WritableStream } from "node:stream/web"
 
-import { type ClientOptions, CodexClient, createSession } from "@alwith/module-chat/client"
+import { type ClientOptions, CodexClient, createSession, type Session } from "@alwith/module-chat/client"
 import { drafts, importDraft } from "@alwith/module-chat/conversation"
 import { createFakeAgent, FakeHubPort, projectContext } from "@alwith/module-chat/testing"
 import * as core from "@tauri-apps/api/core"
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks"
 import { act, fireEvent, render as renderView, waitFor, within } from "@testing-library/react"
 import { type ReactElement, StrictMode, useState } from "react"
+import { toast } from "sonner"
 
 import { commands } from "@/bindings"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -858,6 +859,38 @@ test("a first message sent outside the composer opens the conversation and prese
   }
 })
 
+test("the two project actions have distinct tooltips and preserve the selected folder name", async () => {
+  const env = await environment()
+  const view = render(
+    <DraftChat
+      owner="main"
+      cwd="/tmp/Design"
+      onCwdChange={() => {}}
+      onCreated={() => {}}
+      onSendingChange={() => {}}
+      onNewChat={() => {}}
+      providerSnapshot={providers}
+    />
+  )
+  try {
+    const picker = within(must(view.container.querySelector<HTMLElement>(".chat-project-picker"), "project picker"))
+    for (const [name, hint] of [
+      ["Design", "Change project for this chat"],
+      ["Work outside a project", "Work outside a project"]
+    ] as const) {
+      const button = picker.getByRole("button", { name })
+      await waitFor(() => expect(button).toBeEnabled())
+      expect(button).not.toHaveAttribute("title")
+      await act(() => Promise.resolve(button.focus()))
+      expect(await view.findByText(hint)).toHaveAttribute("data-slot", "tooltip-content")
+      await act(() => Promise.resolve(button.blur()))
+    }
+  } finally {
+    await act(() => Promise.try(() => view.unmount()))
+    env.restore()
+  }
+})
+
 test.each(["success", "failure", "unmount", "directory-change"] as const)(
   "preparation blocks submission through %s without losing or misrouting input",
   async (outcome) => {
@@ -1277,13 +1310,14 @@ test("the composer stays visible while initial providers and the native draft ar
   }
 })
 
-test("initial preparation failure shows only error text and preserves composer input", async () => {
+test("initial preparation failure preserves input, exposes diagnostics and retries without sending", async () => {
   const { restore } = await environment()
   importDraft(DRAFT_SESSION_ID, { text: "retry input", mentions: [], attachments: [], modelId: null })
   const failure = vi.spyOn(client, "prepareDraft").mockRejectedValueOnce(new Error("Preparation failed"))
   const view = render(
     <DraftChat
       owner="main"
+      onReconnect={async () => {}}
       cwd="/tmp/retry"
       onCwdChange={() => {}}
       onCreated={() => {}}
@@ -1293,16 +1327,19 @@ test("initial preparation failure shows only error text and preserves composer i
     />
   )
   try {
-    await waitFor(() => expect(view.getByText("Preparation failed")).toBeTruthy())
-    expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe("retry input")
-    expect((view.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(false)
-    expect(view.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true)
-    expect(view.getByRole("button", { name: "Send" }).getAttribute("aria-busy")).toBe("false")
-    const status = view.getByRole("status")
-    expect(status).toHaveTextContent("Preparation failed")
-    expect(within(status).queryByRole("button")).toBeNull()
-    expect(view.queryByRole("button", { name: "Retry" })).toBeNull()
-    expect(view.queryByRole("button", { name: "Configure provider" })).toBeNull()
+    const alert = await view.findByRole("alert")
+    expect(alert).toHaveTextContent("Couldn’t create conversation")
+    expect(view.queryByText("Preparation failed")).toBeNull()
+    fireEvent.click(within(alert).getByRole("button", { name: "Details" }))
+    expect(alert).toHaveTextContent("Preparation failed")
+    expect(view.queryByRole("textbox")).toBeNull()
+    expect(view.queryByRole("button", { name: "Send" })).toBeNull()
+    expect(drafts.get(DRAFT_SESSION_ID)?.text).toBe("retry input")
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }))
+    await waitFor(() => expect(view.getByRole("button", { name: "Send" })).toBeEnabled())
+    expect(view.queryByRole("alert")).toBeNull()
+    expect(view.getByRole("textbox")).toHaveValue("retry input")
+    expect(failure).toHaveBeenCalledTimes(2)
   } finally {
     await act(() => Promise.try(() => view.unmount()))
     failure.mockRestore()
@@ -1396,6 +1433,78 @@ test.each(["hello", ""])(
   }
 )
 
+test.each(["draft", "existing"] as const)(
+  "%s chat can still send on the original model after an ordinary switch fails",
+  async (kind) => {
+    const { real, fake, restore } = await environment()
+    const toastError = vi.spyOn(toast, "error").mockImplementation(() => "toast")
+    fake.gateways.set("deepseek", {
+      providerId: "openai",
+      apiType: "openai",
+      baseUrl: "https://example.test",
+      _meta: { codex: { id: "deepseek", name: "DeepSeek" }, alwith: { models: [{ id: "deepseek-flash" }] } }
+    })
+    await real.connect()
+    const cwd = "/tmp/model-switch"
+    const existing = kind === "existing" ? await real.newSession(cwd, null, "main") : null
+    importDraft(existing ?? DRAFT_SESSION_ID, {
+      text: "send on the original model",
+      mentions: ["/tmp/source.ts"],
+      attachments: [],
+      modelId: null
+    })
+    const shared = { onReconnect: async () => {}, onNewChat: () => {} }
+    const view = render(
+      existing ? (
+        <ChatView {...shared} session={real.session(existing)} onDeleted={() => {}} />
+      ) : (
+        <DraftChat
+          {...shared}
+          owner="main"
+          cwd={cwd}
+          onCwdChange={() => {}}
+          onCreated={() => {}}
+          onSendingChange={() => {}}
+          providerSnapshot={providers}
+        />
+      )
+    )
+    try {
+      const send = () => view.getByRole("button", { name: "Send" })
+      await waitFor(() => expect(send()).toBeEnabled())
+      const id = existing ?? must(Object.keys(real.state.draftSessions)[0], "original draft")
+      const input = view.getByRole("textbox")
+      const trigger = view.getByTestId("model-trigger")
+      const original = trigger.textContent
+      const failure = new Error(
+        "The selected ALwith account model is unavailable. Select another model before sending."
+      )
+      if (existing) mockOf(client, "setConfig").mockRejectedValueOnce(failure)
+      else mockOf(client, "prepareDraft").mockRejectedValueOnce(failure)
+      fireEvent.click(trigger)
+      const target = await view.findByText("deepseek-flash")
+      toastError.mockClear()
+      fireEvent.click(target)
+      await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1))
+      expect(toastError).toHaveBeenCalledWith(failure.message)
+      expect(view.container.querySelector("[data-session-notice]")).toBeNull()
+      expect(view.getByRole("textbox")).toBe(input)
+      expect(input).toHaveValue("send on the original model")
+      expect(view.getByTestId("model-trigger").textContent).toBe(original)
+      expect(drafts.get(id)?.mentions).toEqual(["/tmp/source.ts"])
+      expect(fake.deleted.has(id)).toBe(false)
+      await waitFor(() => expect(send()).toBeEnabled())
+      await act(() => Promise.try(() => fireEvent.click(send())))
+      await waitFor(() => expect(real.session(id).items.some((item) => item.kind === "user")).toBe(true))
+      expect(toastError).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => Promise.resolve(view.unmount()))
+      toastError.mockRestore()
+      restore()
+    }
+  }
+)
+
 test("choosing a gateway in a prepared draft preserves input and sends on a newly created target-model session", async () => {
   const { real, fake, restore } = await environment()
   fake.gateways.set("deepseek", {
@@ -1415,6 +1524,7 @@ test("choosing a gateway in a prepared draft preserves input and sends on a newl
     <DraftChat
       owner="main"
       cwd="/tmp/model-picker"
+      onReconnect={async () => {}}
       onCwdChange={() => {}}
       onCreated={(id) => {
         selected = id
@@ -1427,8 +1537,25 @@ test("choosing a gateway in a prepared draft preserves input and sends on a newl
   try {
     await waitFor(() => expect(view.getByRole("button", { name: "Send" })).not.toBeDisabled())
     const original = must<string>(selected, "original draft")
-    await act(() => Promise.try(() => fireEvent.click(view.getByTestId("model-trigger"))))
-    await act(() => Promise.try(() => fireEvent.click(view.getByText("deepseek-flash"))))
+    const input = view.getByRole("textbox")
+    const pending = Promise.withResolvers<void>()
+    const entered = Promise.withResolvers<void>()
+    mockOf(client, "prepareDraft").mockImplementationOnce(async (...args) => {
+      entered.resolve()
+      await pending.promise
+      return real.prepareDraft(...args)
+    })
+    try {
+      await act(() => Promise.try(() => fireEvent.click(view.getByTestId("model-trigger"))))
+      await act(() => Promise.try(() => fireEvent.click(view.getByText("deepseek-flash"))))
+      await entered.promise
+      expect(view.getByRole("textbox")).toBe(input)
+      expect(input).toHaveValue("preserve this question")
+      expect(view.queryByText("Switching models…")).toBeNull()
+      expect(view.getByRole("button", { name: "Send" })).toBeDisabled()
+    } finally {
+      pending.resolve()
+    }
     await waitFor(() => expect(selected).not.toBe(original))
     await waitFor(() => expect(view.getByRole("button", { name: "Send" })).not.toBeDisabled())
     const replacement = must<string>(selected, "replacement draft")
@@ -2118,7 +2245,63 @@ test("a collection draft is saved only after its first send is accepted", async 
   }
 })
 
-test("unavailable account models show only the error without recovery controls", async () => {
+test("draft model recovery hides input through a failed switch and a retry of the same model", async () => {
+  const env = await environment()
+  await env.real.connect()
+  env.real.store.setState({ nativeModels: [{ id: "retry-model", label: "Retry model" }] })
+  importDraft(DRAFT_SESSION_ID, { text: "keep my text", mentions: [], attachments: [], modelId: null })
+  const first = Promise.withResolvers<string>()
+  const second = Promise.withResolvers<void>()
+  const prepare = mockOf(client, "prepareDraft")
+    .mockRejectedValueOnce(
+      new Error("The selected ALwith account model is unavailable. Select another model before sending.")
+    )
+    .mockReturnValueOnce(first.promise)
+    .mockImplementationOnce(async (...args) => {
+      await second.promise
+      return env.real.prepareDraft(...args)
+    })
+  const view = render(
+    <DraftChat
+      owner="main"
+      onReconnect={async () => {}}
+      cwd="/tmp/model-retry"
+      onCwdChange={() => {}}
+      onCreated={() => {}}
+      onSendingChange={() => {}}
+      onNewChat={() => {}}
+      providerSnapshot={providers}
+    />
+  )
+  const select = async () => {
+    fireEvent.click(await view.findByRole("button", { name: "Switch model" }))
+    const item = await view.findByRole("menuitemradio", { name: "Retry model" })
+    expect(item).not.toHaveAttribute("aria-checked", "true")
+    fireEvent.click(item)
+    expect(await view.findByText("Switching models…")).toBeVisible()
+    expect(view.getByRole("status")).toHaveTextContent("Retry model")
+    expect(view.queryByRole("textbox")).toBeNull()
+    expect(view.queryByRole("button", { name: "Send" })).toBeNull()
+  }
+  try {
+    await select()
+    await waitFor(() => expect(prepare).toHaveBeenCalledTimes(2))
+    first.reject(new Error("Temporarily unavailable"))
+    await view.findByText("Couldn’t switch models")
+    expect(view.queryByRole("textbox")).toBeNull()
+    await select()
+    await waitFor(() => expect(prepare).toHaveBeenCalledTimes(3))
+    second.resolve()
+    await waitFor(() => expect(view.getByRole("textbox")).toHaveValue("keep my text"))
+    expect(view.queryByText("Switching models…")).toBeNull()
+    expect(view.queryByRole("alert")).toBeNull()
+  } finally {
+    await act(() => Promise.resolve(view.unmount()))
+    env.restore()
+  }
+})
+
+test("unavailable account models hide the composer, retain the draft and link to settings", async () => {
   const { fake, restore } = await environment()
   importDraft(DRAFT_SESSION_ID, { text: "keep this draft", mentions: [], attachments: [], modelId: null })
   const message = "The selected ALwith account model is unavailable. Select another model before sending."
@@ -2126,6 +2309,7 @@ test("unavailable account models show only the error without recovery controls",
   const view = render(
     <DraftChat
       owner="main"
+      onReconnect={async () => {}}
       cwd="/tmp/recovery"
       onCwdChange={() => {}}
       onCreated={() => {}}
@@ -2135,12 +2319,13 @@ test("unavailable account models show only the error without recovery controls",
     />
   )
   try {
-    await waitFor(() => expect(view.getByRole("status")).toHaveTextContent(message))
-    expect(within(view.getByRole("status")).queryByRole("button")).toBeNull()
-    expect(view.queryByRole("button", { name: "Retry" })).toBeNull()
-    expect(view.queryByRole("button", { name: "Configure provider" })).toBeNull()
+    const notice = await view.findByRole("alert")
+    expect(notice).toHaveTextContent("Model unavailable")
+    expect(within(notice).getByRole("button", { name: "Open settings" })).toBeEnabled()
+    expect(view.queryByRole("textbox")).toBeNull()
+    expect(view.queryByRole("button", { name: "Send" })).toBeNull()
     expect(fake.modelHints.size).toBe(0)
-    expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe("keep this draft")
+    expect(drafts.get(DRAFT_SESSION_ID)?.text).toBe("keep this draft")
   } finally {
     await act(() => Promise.try(() => view.unmount()))
     failure.mockRestore()
@@ -2371,5 +2556,156 @@ test.each(["reconnect", "select", "new revocation"] as const)("enterprise relogi
     subscribe.mockRestore()
     env.restore()
     clearMocks()
+  }
+})
+
+test.each(["creation", "authentication"] as const)(
+  "main draft hides an empty input after %s failure",
+  async (reason) => {
+    const env = await environment()
+    const failure = vi
+      .spyOn(client, "prepareDraft")
+      .mockRejectedValueOnce(
+        reason === "authentication"
+          ? Object.assign(new Error("Authentication required"), { code: -32000 })
+          : new Error("session/new: invalid configuration")
+      )
+    const view = render(
+      <DraftChat
+        owner="main"
+        onReconnect={async () => {}}
+        cwd="/tmp/empty"
+        onCwdChange={() => {}}
+        onCreated={() => {}}
+        onSendingChange={() => {}}
+        onNewChat={() => {}}
+        providerSnapshot={providers}
+      />
+    )
+    try {
+      const alert = await view.findByRole("alert")
+      expect(view.queryByRole("textbox")).toBeNull()
+      expect(
+        within(alert).getByRole("button", { name: reason === "authentication" ? "Open settings" : "Retry" })
+      ).toBeEnabled()
+    } finally {
+      view.unmount()
+      failure.mockRestore()
+      env.restore()
+    }
+  }
+)
+
+test.each(
+  (["offline", "disconnected", "stopped", "restore", "locked", "provider", "model"] as const).flatMap((kind) =>
+    ["", "unsent"].map((text) => [kind, text] as const)
+  )
+)("main conversation hides the composer for %s and restores input '%s' on recovery", async (kind, text) => {
+  const env = await environment()
+  const subscribe = vi.spyOn(providersPort, "onChanged").mockResolvedValue(() => {})
+  const id = "recovery-" + kind
+  if (text) importDraft(id, { text, mentions: [], attachments: [], modelId: null })
+  const locked = kind === "locked" || kind === "provider"
+  const session = { ...createSession(id, "/tmp/project"), readOnly: locked }
+  const reconnect = vi.fn(async () => {})
+  client.store.setState({
+    connection: kind === "offline" ? "failed" : kind === "disconnected" ? "disconnected" : "ready",
+    sessions: { [id]: session },
+    nativeModels: [{ id: "test-model", label: "Test model" }],
+    providerBlocks: kind === "provider" ? { [id]: { provider: "old", policy: true } } : {},
+    modelRecovery: kind === "model" ? { [id]: true } : {}
+  })
+  const view = render(
+    <ChatView
+      session={session}
+      onReconnect={reconnect}
+      restoreError={kind === "restore" ? "restore error" : null}
+      onNewChat={() => {}}
+      onDeleted={() => {}}
+    />
+  )
+  try {
+    expect(view.queryByRole("textbox")).toBeNull()
+    expect(view.queryByRole("button", { name: "Send" })).toBeNull()
+    expect(drafts.get(id)?.text ?? "").toBe(text)
+    if (locked) {
+      const card = must(view.container.querySelector<HTMLElement>("[data-readonly-composer]"), "locked footer")
+      if (kind === "provider") {
+        expect(await within(card).findByRole("button", { name: "Open settings" })).toBeEnabled()
+        expect(card).toHaveTextContent("Provider unavailable")
+      } else {
+        expect(card).toHaveTextContent("Open in another app")
+        expect(within(card).getByRole("button", { name: "Retry" })).toBeEnabled()
+      }
+    } else if (kind === "model") {
+      const notice = must(view.container.querySelector<HTMLElement>("[data-session-notice]"), "model footer")
+      expect(notice).toHaveTextContent("Model unavailable")
+      const first = Promise.withResolvers<void>()
+      const second = Promise.withResolvers<void>()
+      const resume = vi
+        .spyOn(client, "resumeModel")
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      const show = (next: Session) =>
+        view.rerender(<ChatView session={next} onReconnect={reconnect} onNewChat={() => {}} onDeleted={() => {}} />)
+      try {
+        show({ ...session, restoring: true })
+        expect(view.queryByRole("textbox")).toBeNull()
+        expect(view.getByText("Switching models…")).toBeVisible()
+        show(session)
+        fireEvent.click(view.getByRole("button", { name: "Switch model" }))
+        fireEvent.click(await view.findByRole("menuitemradio", { name: "Test model" }))
+        show({ ...session, restoring: true })
+        expect(view.getByRole("status")).toHaveTextContent("Test model")
+        expect(view.queryByRole("textbox")).toBeNull()
+        show(session)
+        first.reject(new Error("Provider rejected selection"))
+        await view.findByText("Couldn’t switch models")
+        expect(view.queryByRole("textbox")).toBeNull()
+        expect(view.queryByRole("button", { name: "Send" })).toBeNull()
+        expect(resume).toHaveBeenCalledWith(id, "test-model")
+        expect(view.queryByText("Provider rejected selection")).toBeNull()
+        fireEvent.click(view.getByRole("button", { name: "Details" }))
+        expect(view.getByText("Provider rejected selection")).toBeInTheDocument()
+        fireEvent.click(view.getByRole("button", { name: "Switch model" }))
+        fireEvent.click(await view.findByRole("menuitemradio", { name: "Test model" }))
+        show({ ...session, attached: true })
+        expect(view.queryByRole("textbox")).toBeNull()
+        expect(view.getByText("Switching models…")).toBeVisible()
+        await act(async () => {
+          client.store.setState({ modelRecovery: {} })
+          second.resolve()
+          await second.promise
+        })
+        expect(await view.findByRole("textbox")).toHaveValue(text)
+      } finally {
+        resume.mockRestore()
+      }
+    } else {
+      const notice = must(view.container.querySelector<HTMLElement>("[data-session-notice]"), "recovery notice")
+      if (kind === "offline" || kind === "disconnected") {
+        await act(() => Promise.try(() => fireEvent.click(within(notice).getByRole("button", { name: "Reconnect" }))))
+        expect(reconnect).toHaveBeenCalledTimes(1)
+      }
+      if (kind === "restore") expect(notice).toHaveTextContent("Couldn’t restore conversation")
+      if (kind === "stopped") expect(notice).toHaveTextContent("Open again")
+    }
+    view.rerender(
+      <ChatView
+        session={{ ...session, attached: true, readOnly: false }}
+        onReconnect={reconnect}
+        onNewChat={() => {}}
+        onDeleted={() => {}}
+      />
+    )
+    act(() => {
+      client.store.setState({ connection: "ready", modelRecovery: {}, providerBlocks: {} })
+    })
+    expect(await view.findByRole("textbox")).toHaveValue(text)
+  } finally {
+    view.unmount()
+    drafts.delete(id)
+    subscribe.mockRestore()
+    env.restore()
   }
 })

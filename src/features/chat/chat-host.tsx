@@ -47,7 +47,8 @@ const toRuntime: NonNullable<ConversationHost["acknowledgeRead"]> = (sessionId, 
  */
 export function useChatHost(
   sessionId?: string,
-  acknowledgeRead: NonNullable<ConversationHost["acknowledgeRead"]> = toRuntime
+  acknowledgeRead: NonNullable<ConversationHost["acknowledgeRead"]> = toRuntime,
+  recoveringModel = false
 ): ConversationHost {
   const activity = useChatActivityHost(sessionId)
   const { t } = useTranslation()
@@ -56,6 +57,8 @@ export function useChatHost(
   return useMemo(
     () => ({
       ...activity,
+      t: (key, values) =>
+        recoveringModel && key === "model.selectModel" ? t("chat.model.switchModel") : activity.t(key, values),
       providers: providersPort,
       theme: resolvedTheme,
       capacityRetryMode: "manual" as const,
@@ -87,13 +90,13 @@ export function useChatHost(
       chooseFolder,
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment(name, text)
     }),
-    [activity, resolvedTheme, t, acknowledgeRead, account]
+    [activity, resolvedTheme, t, acknowledgeRead, account, recoveringModel]
   )
 }
 
 /** Package conversation parts outside a conversation view (the draft surface, global requests). */
-export function ChatHostProvider({ children }: { children: ReactNode }) {
-  const host = useChatHost()
+export function ChatHostProvider({ children, recoveringModel }: { children: ReactNode; recoveringModel?: boolean }) {
+  const host = useChatHost(undefined, undefined, recoveringModel)
   return (
     <ConversationProvider host={host} client={client}>
       {children}

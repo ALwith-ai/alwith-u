@@ -5,6 +5,7 @@ import {
   createSession,
   type DraftOwner,
   isAuthenticationRequired,
+  isModelSelectionRequired,
   type PromptOptions,
   type Session
 } from "@alwith/module-chat/client"
@@ -25,7 +26,7 @@ import { Pane } from "@/components/alwith-ui/pane"
 import { dispatchCollection, reportCollection } from "@/features/collection/collections"
 import { sessionListClient } from "@/features/sessions/session-list-client"
 import { adoptConversationTerminals } from "@/features/terminal/view-preferences"
-import { reportActionError } from "@/lib/background-errors"
+import { errorMessage, reportActionError } from "@/lib/background-errors"
 import { client, useApp, useSession } from "@/lib/client"
 import { applyProvidersWhenIdle, type ProviderSnapshot } from "@/lib/providers"
 import { text } from "@/lib/text"
@@ -36,12 +37,13 @@ import { ChatHostProvider, useTimelineSlots } from "./chat-host"
 import { ChatWelcome } from "./chat-welcome"
 import { ChatComposer } from "./composer"
 import { MainInputModeSwitch, useInputMode } from "./composer/input-mode"
-import { chatModelMenu } from "./composer/model-catalog"
+import { chatModelMenu, RecoveryModelPicker } from "./composer/model-catalog"
 import { recoveryModelGroups } from "./composer/recovery-models"
 import { FilePreviewModal } from "./dialogs/file-preview-modal"
 import { ChatDirectoryContext } from "./file-actions"
 import { type FolderChatTarget, sameChatDirectory, saveChatFolder } from "./folder-chat"
 import { useImageDraft } from "./image-draft"
+import { configureModels, ModelSwitchNotice, type SessionIssue, SessionNotice } from "./session-notice"
 
 export const DRAFT_SESSION_ID = "draft"
 
@@ -56,6 +58,7 @@ function ProjectScroll({ children }: { children: ReactNode }) {
 
 export function DraftChat({
   owner,
+  onReconnect,
   inputDisabled = false,
   cwd,
   projectId: requestedProjectId,
@@ -74,6 +77,7 @@ export function DraftChat({
   onNewProject
 }: {
   owner: DraftOwner
+  onReconnect?: () => Promise<void>
   inputDisabled?: boolean
   cwd: string | null
   projectId?: string
@@ -142,8 +146,15 @@ export function DraftChat({
   // The owner can retire the previous draft before its replacement reply reaches this window.
   // Keep its controls mounted during that handoff; readiness still follows the live session.
   const displayedSession = session ?? (preparing && lastSession?.id === id ? lastSession : null)
+  const [attempt, setAttempt] = useState(0)
+  const connectionError = useApp((state) => state.connectionError)
+  const nativeModels = useApp((state) => state.nativeModels)
   const [error, setError] = useState<unknown>(null)
-  const [model, setModel] = useState<string | null>(null)
+  const [selection, setSelection] = useState<
+    { source: "composer"; id: string; sessionId: string } | { source: "recovery"; id: string; name: string } | null
+  >(null)
+  const model = selection?.id ?? null
+  const switchSource = selection?.source === "composer" ? selection.sessionId : null
   const callbacks = useRef({ onCwdChange, onCreated })
   callbacks.current = { onCwdChange, onCreated }
   const currentId = useRef(id)
@@ -177,6 +188,7 @@ export function DraftChat({
 
   useEffect(() => {
     // Provider revisions invalidate preparation.
+    void attempt
     void providerRevision
     void providerSnapshot?.status
     let active = true
@@ -194,18 +206,41 @@ export function DraftChat({
       // prompt has materialized its session. Keep that conversation selected.
       if (current !== null && client.state.sessions[current]?.cwd === directory && !client.state.draftSessions[current])
         return current
-      const next = await client.prepareDraft(
-        owner,
-        quickChat ? undefined : directory,
-        model === "" ? null : model,
-        model === "",
-        "chat",
-        projectId
-      )
+      let next: string
+      try {
+        next = await client.prepareDraft(
+          owner,
+          quickChat ? undefined : directory,
+          model === "" ? null : model,
+          model === "",
+          "chat",
+          projectId
+        )
+      } catch (failure) {
+        if (!active || owner !== "main" || switchSource === null || currentId.current !== switchSource) throw failure
+        const state = client.state
+        const original = state.sessions[switchSource]
+        if (
+          state.connection !== "ready" ||
+          state.draftSessions[switchSource] !== owner ||
+          !original?.attached ||
+          original.restoring ||
+          original.readOnly ||
+          state.modelRecovery[switchSource] ||
+          original.cwd !== directory ||
+          (state.draftProjectIds[switchSource] ?? null) !== (projectId ?? null)
+        )
+          throw failure
+
+        // A rejected replacement leaves the original draft available for submission.
+        setSelection(null)
+        reportActionError("chat/model-switch", failure)
+        return switchSource
+      }
       adoptDraft(next)
       if (!mounted.current) return next
       if (active && cwd !== null && cwd !== directory) callbacks.current.onCwdChange(directory, projectId)
-      if (active && model !== null) setModel(null)
+      if (active && model !== null) setSelection(null)
       return next
     })()
     preparation.current = pending
@@ -227,7 +262,18 @@ export function DraftChat({
     return () => {
       active = false
     }
-  }, [owner, cwd, projectId, quickChat, providerRevision, providerSnapshot?.status, model, adoptDraft])
+  }, [
+    owner,
+    cwd,
+    projectId,
+    quickChat,
+    providerRevision,
+    providerSnapshot?.status,
+    model,
+    switchSource,
+    adoptDraft,
+    attempt
+  ])
 
   const assertCurrentDraft = () => {
     if (
@@ -326,6 +372,7 @@ export function DraftChat({
   }
   const picker = (
     <DraftProjectPicker
+      changeProjectLabel={t("chat.changeProject")}
       cwd={cwd !== null && error !== null && session !== null ? session.cwd : cwd}
       sortBy={sortBy}
       projectId={projectId}
@@ -337,21 +384,69 @@ export function DraftChat({
       Scroll={ProjectScroll}
     />
   )
-  const recoveryGroups = isAuthenticationRequired(error) ? recoveryModelGroups(providerSnapshot) : null
+  const auth = isAuthenticationRequired(error)
+  const modelError = Boolean(
+    onReconnect && (isModelSelectionRequired(error) || (error !== null && model !== null && !auth))
+  )
+  const recoveryGroups =
+    auth || modelError ? recoveryModelGroups(providerSnapshot, modelError ? nativeModels : []) : null
   let statusMessage: string | null = null
-  if (recoveryGroups?.length === 0) {
+  if (!onReconnect && recoveryGroups?.length === 0) {
     statusMessage = t("chat.model.signInOrConfigure")
-  } else if (recoveryGroups === null && !preparing) {
+  } else if (!onReconnect && recoveryGroups === null && !preparing) {
     if (error !== null) statusMessage = text(error)
     else if (connection !== "ready") statusMessage = t("connection.disconnected")
   }
-  const selectModel = (value: string) => {
-    if (value === model) return
+  const selectModel = (next: NonNullable<typeof selection>) => {
+    if (next.id === model) setAttempt((previous) => previous + 1)
     setPreparing(true)
-    setModel(value)
+    setSelection(next)
+  }
+  const recoveryMenu = recoveryGroups ? (
+    <RecoveryModelPicker
+      sessionId={session?.id ?? DRAFT_SESSION_ID}
+      groups={recoveryGroups}
+      disabled={Boolean(inputDisabled || preparing || connection !== "ready")}
+      currentValue={onReconnect ? "" : (model ?? "")}
+      onSelect={(id, name) => selectModel({ source: "recovery", id, name })}
+    />
+  ) : null
+  let issue: SessionIssue | null = null
+  if (onReconnect) {
+    if (connection === "failed" || connection === "disconnected") {
+      issue = {
+        title: t(connection === "failed" ? "connection.failed" : "connection.disconnected"),
+        description: t("chat.recovery.reconnect"),
+        detail: connectionError,
+        label: t("connection.reconnect"),
+        run: async () => {
+          await onReconnect()
+          if (mounted.current && client.state.connection === "ready") setAttempt((value) => value + 1)
+        }
+      }
+    } else if (!preparing && error !== null) {
+      if (auth || modelError) {
+        issue = {
+          title: t(auth ? "chat.recovery.auth" : model !== null ? "chat.recovery.switch" : "chat.recovery.model"),
+          description: t(auth ? "chat.model.signInOrConfigure" : "chat.recovery.modelHint"),
+          detail: auth ? null : errorMessage(error),
+          alternative: connection === "ready" && recoveryGroups?.length ? recoveryMenu : null,
+          label: t("chat.recovery.settings"),
+          run: configureModels
+        }
+      } else {
+        issue = {
+          title: t("chat.recovery.create"),
+          description: t("chat.recovery.createHint"),
+          detail: errorMessage(error),
+          label: t("actions.retry"),
+          run: () => setAttempt((value) => value + 1)
+        }
+      }
+    }
   }
   return (
-    <ChatHostProvider>
+    <ChatHostProvider recoveringModel={Boolean(onReconnect && recoveryGroups)}>
       <div data-chat-drop-zone className="flex h-full min-h-0 flex-col">
         <ChatHeader target={headerTarget} title={t("sidebar.newChat")} project={projectMenu}>
           <ChatActionsMenu
@@ -377,53 +472,44 @@ export function DraftChat({
           </div>
         )}
         {id !== null && <SessionActions sessionId={id} />}
-        <ChatComposer
-          inputDisabled={inputDisabled}
-          inputHeader={picker}
-          session={displayedSession ?? pendingComposer}
-          allowPendingInput
-          preparing={preparing}
-          modelSelector={
-            recoveryGroups !== null ? (
-              <ModelMenu
-                {...chatModelMenu}
-                sessionId={session?.id ?? DRAFT_SESSION_ID}
-                options={[
-                  {
-                    configId: "model",
-                    category: "model",
-                    type: "select",
-                    name: t("chat.model.model"),
-                    currentValue: model ?? "",
-                    options: recoveryGroups
+        {onReconnect && preparing && selection?.source === "recovery" ? (
+          <ModelSwitchNotice model={selection.name} />
+        ) : issue ? (
+          <SessionNotice key={issue.title} issue={issue} disabled={inputDisabled} />
+        ) : (
+          <ChatComposer
+            inputDisabled={inputDisabled}
+            inputHeader={picker}
+            session={displayedSession ?? pendingComposer}
+            allowPendingInput
+            preparing={preparing}
+            modelSelector={
+              recoveryGroups !== null ? (
+                recoveryMenu
+              ) : displayedSession ? (
+                <ModelMenu
+                  {...chatModelMenu}
+                  sessionId={displayedSession.id}
+                  options={displayedSession.configOptions}
+                  disabled={
+                    inputDisabled ||
+                    preparing ||
+                    session === null ||
+                    error !== null ||
+                    connection !== "ready" ||
+                    !session.attached ||
+                    session.restoring ||
+                    session.readOnly
                   }
-                ]}
-                disabled={inputDisabled || preparing || connection !== "ready"}
-                onModelChange={selectModel}
-              />
-            ) : displayedSession ? (
-              <ModelMenu
-                {...chatModelMenu}
-                sessionId={displayedSession.id}
-                options={displayedSession.configOptions}
-                disabled={
-                  inputDisabled ||
-                  preparing ||
-                  session === null ||
-                  error !== null ||
-                  connection !== "ready" ||
-                  !session.attached ||
-                  session.restoring ||
-                  session.readOnly
-                }
-                onModelChange={selectModel}
-              />
-            ) : undefined
-          }
-          disabled={inputDisabled || session === null || preparing || error !== null || connection !== "ready"}
-          onSubmit={send}
-          onHandOff={onVoiceHandoff}
-        />
+                  onModelChange={(id) => selectModel({ source: "composer", id, sessionId: displayedSession.id })}
+                />
+              ) : undefined
+            }
+            disabled={inputDisabled || session === null || preparing || error !== null || connection !== "ready"}
+            onSubmit={send}
+            onHandOff={onVoiceHandoff}
+          />
+        )}
         <FilePreviewModal />
       </div>
     </ChatHostProvider>

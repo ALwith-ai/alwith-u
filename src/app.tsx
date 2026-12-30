@@ -23,8 +23,6 @@ import { commands, events } from "@/bindings"
 import { Pane } from "@/components/alwith-ui/pane"
 import { toolboxContentClassName } from "@/components/alwith-ui/toolbox-layout"
 import { ErrorBoundary } from "@/components/error-boundary"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { SidebarInset } from "@/components/ui/sidebar"
 import { WallpaperBackground } from "@/features/appearance/wallpaper/background"
 import { useSidebarChatWindow } from "@/features/chat-window/use-sidebar-chat-window"
@@ -107,7 +105,6 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   const { t } = useTranslation()
   const sidebarChatWindow = useSidebarChatWindow()
   const connection = useApp((state) => state.connection)
-  const connectionError = useApp((state) => state.connectionError)
   const globalActions = useApp(useShallow((state) => state.actions.filter((action) => action.sessionId === null)))
   const globalForms = globalActions.filter(
     (action): action is FormAction => action.kind === "elicitation" && isFormElicitation(action.params)
@@ -642,22 +639,6 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
   }, [newChat])
 
   const main = (() => {
-    // The engine starts in the background; the home screen is there from the first frame, as
-    // in Desktop and the official app. Only a failed or dropped connection says so, inline.
-    const offline = connection === "failed" || connection === "disconnected"
-    const connectionNotice = offline ? (
-      <div className="mx-auto w-full max-w-3xl px-6 pt-12">
-        <Alert variant="destructive">
-          <AlertTitle>{connection === "failed" ? t("connection.failed") : t("connection.disconnected")}</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            {connectionError !== null && <span className="font-mono">{connectionError}</span>}
-            <Button size="sm" variant="outline" onClick={() => void connect()}>
-              {t("connection.reconnect")}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </div>
-    ) : null
     if (view === "story") return <StoryPage />
     // Keyed: the thread and the composer keep per-session state (draft, scroll memory) and start fresh per session.
     const moveToWindow = (): void => {
@@ -688,82 +669,65 @@ export function App({ initialPreferences }: { initialPreferences: Preferences })
     }
     if (session !== null && !draftSessions[session.id] && submittingDraftId !== session.id)
       return (
-        <>
-          {/* A dropped connection is said where the user is, with the way back; so is a conversation that did not restore. */}
-          {(offline || (restoreError?.sessionId === session.id && !session.attached && !session.restoring)) && (
-            <div className="flex items-center justify-between gap-2 px-4 py-2 text-sm" role="status">
-              <span className="min-w-0 truncate">
-                {offline
-                  ? [connection === "failed" ? t("connection.failed") : t("connection.disconnected"), connectionError]
-                      .filter(Boolean)
-                      .join(": ")
-                  : restoreError?.message}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => void connect()}>
-                {t("connection.reconnect")}
-              </Button>
-            </div>
-          )}
-          <ChatView
-            key={`${session.id}-${surfaceGeneration}`}
-            session={session}
-            voiceResume={voiceHandoff.resume}
-            inputDisabled={busy}
-            projectMenu={
-              <ChatProjectMenu
-                cwd={session.cwd}
-                currentSessionId={session.id}
-                onSelect={select}
-                onNewChat={newProjectChat}
-              />
-            }
-            onSelectSession={select}
-            visible={view === "chat"}
-            onOpenWindow={moveToWindow}
-            onNewChat={newProjectChat}
-            onDeleted={deleted}
-          />
-        </>
-      )
-    return (
-      <>
-        {connectionNotice}
-        <DraftChat
-          collectionId={draftCollection?.generation === surfaceGeneration ? draftCollection.id : undefined}
-          owner="main"
-          projectId={draftProjectId}
+        <ChatView
+          onReconnect={connect}
+          restoreError={restoreError?.sessionId === session.id ? restoreError.message : null}
+          key={`${session.id}-${surfaceGeneration}`}
+          session={session}
+          voiceResume={voiceHandoff.resume}
           inputDisabled={busy}
-          key={`draft-${surfaceGeneration}`}
-          onNewChat={newProjectChat}
-          cwd={lastDirectory}
           projectMenu={
             <ChatProjectMenu
-              cwd={lastDirectory}
-              projectId={draftProjectId ?? null}
-              currentSessionId={selectedId}
+              cwd={session.cwd}
+              currentSessionId={session.id}
               onSelect={select}
               onNewChat={newProjectChat}
             />
           }
-          onCwdChange={(directory, projectId) => {
-            setDraftFolder((folder) =>
-              folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
-            )
-            setRevealFolder((folder) =>
-              folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
-            )
-            chooseDraftFolder(directory, projectId)
-          }}
-          onCreated={draftCreated}
-          folder={draftFolder ?? undefined}
-          onSendingChange={(id, sending) =>
-            setSubmittingDraftId((current) => (sending ? id : current === id ? null : current))
-          }
-          onVoiceHandoff={voiceHandoff.accept}
-          providerSnapshot={providerSnapshot}
+          onSelectSession={select}
+          visible={view === "chat"}
           onOpenWindow={moveToWindow}
+          onNewChat={newProjectChat}
+          onDeleted={deleted}
         />
-      </>
+      )
+    return (
+      <DraftChat
+        onReconnect={connect}
+        collectionId={draftCollection?.generation === surfaceGeneration ? draftCollection.id : undefined}
+        owner="main"
+        projectId={draftProjectId}
+        inputDisabled={busy}
+        key={`draft-${surfaceGeneration}`}
+        onNewChat={newProjectChat}
+        cwd={lastDirectory}
+        projectMenu={
+          <ChatProjectMenu
+            cwd={lastDirectory}
+            projectId={draftProjectId ?? null}
+            currentSessionId={selectedId}
+            onSelect={select}
+            onNewChat={newProjectChat}
+          />
+        }
+        onCwdChange={(directory, projectId) => {
+          setDraftFolder((folder) =>
+            folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
+          )
+          setRevealFolder((folder) =>
+            folder !== null && directory !== null && sameChatDirectory(directory, folder.cwd) ? folder : null
+          )
+          chooseDraftFolder(directory, projectId)
+        }}
+        onCreated={draftCreated}
+        folder={draftFolder ?? undefined}
+        onSendingChange={(id, sending) =>
+          setSubmittingDraftId((current) => (sending ? id : current === id ? null : current))
+        }
+        onVoiceHandoff={voiceHandoff.accept}
+        providerSnapshot={providerSnapshot}
+        onOpenWindow={moveToWindow}
+      />
     )
   })()
 

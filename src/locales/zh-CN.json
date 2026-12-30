@@ -132,6 +132,26 @@
     "chooseFolder": "选择文件夹"
   },
   "chat": {
+    "changeProject": "更改此聊天的项目",
+    "recovery": {
+      "create": "无法创建会话",
+      "createHint": "请检查会话配置后重试。",
+      "auth": "尚未连接模型",
+      "reconnect": "重新连接后可以继续对话。",
+      "restore": "无法恢复会话",
+      "reopenHint": "请尝试重新打开此会话。",
+      "reopen": "重新打开",
+      "model": "当前模型不可用",
+      "switch": "模型切换失败",
+      "switching": "正在切换模型…",
+      "switchingHint": "正在用 {{model}} 恢复当前会话。",
+      "modelHint": "请选择其他模型，或检查服务商设置。",
+      "details": "详情",
+      "locked": "此会话为只读，暂时无法发送消息",
+      "provider": "原服务商不可用",
+      "providerHint": "重新连接原服务商后可以继续对话。",
+      "settings": "去设置"
+    },
     "inputMode": {
       "label": "输入模式",
       "chat": "聊天",
