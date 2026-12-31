@@ -111,10 +111,13 @@
   background-image: none;
 }
 
-/* The shared package hides this scrollbar from its next release; drop this rule when U takes it. */
+/* Keep full lines visible and let the editor scroll within a quarter of the viewport. */
 .codex-composer-surface [data-chat-input] {
-  scrollbar-width: none;
+  --chat-input-max-height: max(1lh, round(down, 25dvh, 1lh));
+  min-height: min(3lh, var(--chat-input-max-height));
+  overflow-y: auto;
+  scrollbar-width: auto;
 }
 .codex-composer-surface [data-chat-input]::-webkit-scrollbar {
-  display: none;
+  display: block;
 }
