@@ -69,3 +69,10 @@ test("bare chat explicitly disables ALwith integration", async () => {
     null
   )
 })
+
+test("the title bar closes the dialog without submitting the form", async () => {
+  await fill()
+  fireEvent.click(screen.getByRole("button", { name: "actions.close" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(invoke).not.toHaveBeenCalled()
+})

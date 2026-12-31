@@ -180,6 +180,32 @@ pre,
   display: none;
 }
 
+/* Keep large dialogs clear of the native window controls. */
+[data-slot="dialog-content"]:is(.create-alwith-studio, .file-preview-dialog, :has(> [data-stream-style="codexUI"])) {
+  max-height: calc(100dvh - 64px);
+}
+
+[data-slot="dialog-content"]:is(.file-preview-dialog, :has(> [data-stream-style="codexUI"])) {
+  --preview-padding: 1.5rem;
+  --preview-title-height: 1.25rem;
+  height: 900px;
+  max-width: min(1400px, calc(100% - 2.5rem));
+  padding: var(--preview-padding);
+
+  & > [data-slot="dialog-header"] > [data-slot="dialog-title"] {
+    line-height: var(--preview-title-height);
+  }
+
+  & > [data-slot="dialog-close"] {
+    top: calc(var(--preview-padding) + var(--preview-title-height) / 2);
+    translate: 0 -50%;
+  }
+
+  @media (max-width: 1024px), (max-height: 768px) {
+    max-width: min(1400px, calc(100% - 32px));
+  }
+}
+
 /* Blur the page before compositing it over the transparent native window. */
 #root:has(
   ~ * :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-open]

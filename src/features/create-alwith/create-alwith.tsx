@@ -1,5 +1,5 @@
 import { NavigationItemButton } from "@alwith/module-chat/session-list"
-import { AppWindowIcon, CheckIcon, FolderIcon } from "lucide-react"
+import { AppWindowIcon, CheckIcon, FolderIcon, XIcon } from "lucide-react"
 import { type SubmitEvent, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -7,6 +7,7 @@ import { commands } from "@/bindings"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -95,7 +96,7 @@ export function CreateAlwith({
           <span>{t("createAlwith.create")}</span>
         </DialogTrigger>
       )}
-      <DialogContent className="create-alwith-studio">
+      <DialogContent className="create-alwith-studio" showCloseButton={false}>
         <form
           onSubmit={(event) => {
             void create(event)
@@ -104,7 +105,14 @@ export function CreateAlwith({
         >
           <DialogHeader className="create-alwith-studio-header">
             <span className="create-alwith-studio-eyebrow">ALwith</span>
-            <DialogTitle className="create-alwith-studio-title">{t("createAlwith.headline")}</DialogTitle>
+            <div className="flex items-center justify-between gap-3">
+              <DialogTitle className="create-alwith-studio-title">{t("createAlwith.headline")}</DialogTitle>
+              <DialogClose
+                render={<Button type="button" variant="ghost" size="icon-sm" aria-label={t("actions.close")} />}
+              >
+                <XIcon />
+              </DialogClose>
+            </div>
             <DialogDescription className="sr-only">{t("createAlwith.description")}</DialogDescription>
           </DialogHeader>
           <RadioGroup

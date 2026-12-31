@@ -91,7 +91,7 @@ export function FilePreviewModal() {
   }
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && useFilePreview.setState({ request: null })}>
-      <DialogContent className="flex h-[calc(100vh-2.5rem)] max-h-[900px] flex-col gap-3 sm:max-w-[min(1400px,calc(100vw-2.5rem))]">
+      <DialogContent className="file-preview-dialog flex flex-col gap-3">
         <DialogHeader>
           <DialogTitle className="truncate pe-8 font-mono text-sm font-normal" title={request?.path}>
             {request?.path.split(/[\\/]/).at(-1)}
