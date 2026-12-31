@@ -9,7 +9,7 @@
         "@alwith/api": "^0.6.5",
         "@alwith/module-auth": "^0.6.13",
         "@alwith/module-browser": "^0.6.1",
-        "@alwith/module-chat": "^0.6.95",
+        "@alwith/module-chat": "^0.6.96",
         "@alwith/module-computer": "^0.6.14",
         "@alwith/module-desktop-shell": "^0.6.23",
         "@alwith/module-device": "^0.6.18",
@@ -155,7 +155,7 @@
 
     "@alwith/module-browser": ["@alwith/module-browser@0.6.1", "", { "dependencies": { "zustand": "^5.1.0" }, "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-U1VGF4OhRv7kVq8an84UcMo5FSIxX586+MfmAmKdgkY4P/RTHVS+x0mWo0aTlvp0YLWIc1DZJOTCqWjcnWXgaQ=="],
 
-    "@alwith/module-chat": ["@alwith/module-chat@0.6.95", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.15.0", "@base-ui/react": "^1.10.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.1", "@fontsource-variable/inter": "^6.0.1", "@fontsource-variable/lora": "^6.0.1", "@fontsource/opendyslexic": "^6.0.0", "@modelcontextprotocol/server": "^2.6.0", "@nyssance/codex-acp-v2": "^0.7.116", "@nyssance/shadcn": "^4.24.2", "@pierre/diffs": "^1.7.3", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.8.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.8.17", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.13.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "lucide-react": "^1.94.0", "marked": "^18.4.2", "marked-linkify-it": "^4.0.2", "mermaid": "^13.0.0", "motion": "^15.0.3", "smplr": "^1.3.0", "zod": "^4.6.7", "zustand": "^5.1.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-Ltq/ntQSi0sTxEDYkgMLGfoKHNxl7y+UFtIC59ZupmXTENlDPwLI/Erbw6pMVkuCwW7GcsvJ8quwMCAmr7fxFA=="],
+    "@alwith/module-chat": ["@alwith/module-chat@0.6.96", "", { "dependencies": { "@agentclientprotocol/sdk": "^2.15.0", "@base-ui/react": "^1.10.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/dom": "^1.8.1", "@fontsource-variable/inter": "^6.0.1", "@fontsource-variable/lora": "^6.0.1", "@fontsource/opendyslexic": "^6.0.0", "@modelcontextprotocol/server": "^2.6.0", "@nyssance/codex-acp-v2": "^0.7.116", "@nyssance/shadcn": "^4.24.2", "@pierre/diffs": "^1.7.3", "@shadcn/react": "^0.3.1", "@solar-icons/react": "^2.8.0", "ansi_up": "^6.0.6", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "date-fns": "^4.4.0", "diff2html": "^3.8.17", "entities": "^9.0.0", "frimousse": "^0.4.0", "highlight.js": "^11.13.0", "katex": "^0.19.1", "ldrs": "^1.1.9", "linkify-it": "^6.1.2", "lucide-react": "^1.94.0", "marked": "^18.4.2", "mermaid": "^13.0.0", "motion": "^15.0.3", "smplr": "^1.3.0", "zod": "^4.6.7", "zustand": "^5.1.0" }, "peerDependencies": { "@alwith/api": "^0.6.0", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@tauri-apps/api"] }, "sha512-yxLb/cFFqrwloouUpKAkQMSVv9rwa3XONkxe7DcCtlr7omon+nKi6FzXHlkeHEY88FxwgBCXUTyp3df/Ud1sBg=="],
 
     "@alwith/module-computer": ["@alwith/module-computer@0.6.14", "", { "peerDependencies": { "@tauri-apps/api": "^3.0.0-alpha.3" } }, "sha512-5LyDWxeQD1ITMFic6x9fP6VfyCb8s6yv/YLtX5Vt9vhemebcZvN5CAVmLZ+EpKjcd9h/vB7idPGJWnBD7W2wjg=="],
 
@@ -1538,8 +1538,6 @@
     "markdown-table": ["markdown-table@3.1.0", "", {}, "sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw=="],
 
     "marked": ["marked@18.4.5", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA=="],
-
-    "marked-linkify-it": ["marked-linkify-it@4.0.2", "", { "dependencies": { "linkify-it": "^6.1.0" }, "peerDependencies": { "marked": ">=4 <19" } }, "sha512-3nvMW0MHU+ZNBhzSnqRTl+tCkUwIBbg1xbHx5mtJqCH8ieJGLJ0JzV36ESnnufSgZ0mSwO22fBIeNEu5vvYd9w=="],
 
     "mdast-util-definitions": ["mdast-util-definitions@6.0.0", "", { "dependencies": { "@types/mdast": "^4.0.0", "@types/unist": "^3.0.0", "unist-util-visit": "^5.0.0" } }, "sha512-scTllyX6pnYNZH/AIp/0ePz6s4cZtARxImwoPJ7kS42n+MnVsI4XbnG6d4ibehRIldYMWM2LD7ImQblVhUejVQ=="],
 
