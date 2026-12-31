@@ -846,6 +846,7 @@
     "previousMatch": "Previous match",
     "nextMatch": "Next match",
     "openWorkspace": "Open workspace",
+    "openInBrowser": "Open in browser",
     "enterViewMode": "Maximize",
     "exitViewMode": "Restore",
     "files": "Files",

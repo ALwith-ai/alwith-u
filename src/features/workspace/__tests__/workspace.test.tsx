@@ -1315,8 +1315,7 @@ test("chat in folder is available on directory rows and reveals the selected dir
   expect(screen.getByRole("treeitem", { name: "reports" })).toHaveAttribute("aria-level", "1")
 })
 
-test("chat in a Drive directory uses the enclosing Drive root for Codex", async () => {
-  await adapter.createDirectory("/a/reports")
+function mockWorkspaceDrive(running: boolean, localRoot = "/a", configured = true) {
   vi.spyOn(drive, "getSnapshot").mockReturnValue({
     connected: true,
     error: null,
@@ -1324,11 +1323,11 @@ test("chat in a Drive directory uses the enclosing Drive root for Codex", async 
       version: CONTRACT_VERSION,
       generation: 1,
       sequence: 0,
-      configured: true,
-      running: false,
+      configured,
+      running,
       baseUrl: "https://drive.example.test",
-      localRoot: "/a",
-      webBaseUrl: null,
+      localRoot,
+      webBaseUrl: "https://web.example.test/",
       status: null,
       pendingDeletes: [],
       files: [],
@@ -1361,6 +1360,59 @@ test("chat in a Drive directory uses the enclosing Drive root for Codex", async 
       ]
     }
   })
+}
+
+test("the preview checks upload status on each browser click and follows the active tab", async () => {
+  mockWorkspaceDrive(true)
+  const { commands } = await import("@alwith/module-installed-apps/commands")
+  vi.spyOn(commands, "defaultBrowser").mockResolvedValue({
+    name: "Browser",
+    bundle_id: "test.browser"
+  })
+  const local = vi.spyOn(commands, "openPathInApp").mockResolvedValue(null)
+  const web = vi.spyOn(opener, "openUrl").mockResolvedValue()
+  render(<Surface cwd="/a" />)
+  fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+  fireEvent.click(await screen.findByRole("treeitem", { name: "one.txt" }))
+  const button = await screen.findByRole("button", { name: "Open in browser" })
+  const request = vi
+    .spyOn(drive, "request")
+    .mockResolvedValueOnce({ type: "id", data: null })
+    .mockResolvedValueOnce({ type: "id", data: "42" })
+  expect(button.nextElementSibling).toHaveAccessibleName("Maximize")
+  fireEvent.click(button)
+  await waitFor(() => expect(local).toHaveBeenCalledWith("test.browser", "/a/one.txt"))
+  expect(web).not.toHaveBeenCalled()
+  fireEvent.click(button)
+  await waitFor(() => expect(web).toHaveBeenCalledWith("https://web.example.test/file/42"))
+  expect(local).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledWith({
+    type: "fileRemoteId",
+    path: "/a/one.txt"
+  })
+  fireEvent.click(screen.getByRole("button", { name: "New tab" }))
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Open in browser" })).toBeNull())
+})
+
+test.each([
+  [false, "/a", true],
+  [true, "/a", false],
+  [true, "/another", true]
+] as const)(
+  "preview hides the browser action for running=%s root=%s configured=%s",
+  async (running, root, configured) => {
+    mockWorkspaceDrive(running, root, configured)
+    render(<Surface cwd="/a" />)
+    fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))
+    fireEvent.click(await screen.findByRole("treeitem", { name: "one.txt" }))
+    await screen.findByRole("textbox", { name: "Code" })
+    expect(screen.queryByRole("button", { name: "Open in browser" })).toBeNull()
+  }
+)
+
+test("chat in a Drive directory uses the enclosing Drive root for Codex", async () => {
+  await adapter.createDirectory("/a/reports")
+  mockWorkspaceDrive(false)
   const onChatInFolder = vi.fn<(target: FolderChatTarget) => void>()
   render(<Surface cwd="/a" onChatInFolder={onChatInFolder} />)
   fireEvent.click(screen.getByRole("button", { name: "Open workspace" }))

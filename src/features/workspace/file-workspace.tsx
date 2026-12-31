@@ -3,6 +3,7 @@ import {
   ChatCondenseEntry,
   type CondenseScope,
   DriveCondense,
+  driveFileWebUrl,
   DriveMoveDialog,
   resolveDriveRoot
 } from "@alwith/module-drive/content"
@@ -30,9 +31,11 @@ import {
 } from "@alwith/module-fs"
 import { commands as fsCommands, isNativeError } from "@alwith/module-fs/commands"
 import { createTauriAdapter } from "@alwith/module-fs/tauri"
+import { TabActionButton } from "@alwith/module-tabs/react"
 import { writeText } from "@tauri-apps/plugin-clipboard-manager"
 import { confirm } from "@tauri-apps/plugin-dialog"
 import { Effect } from "effect"
+import { ExternalLink } from "lucide-react"
 
 import { ContextMenuItem } from "@/components/ui/context-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -152,6 +155,14 @@ const noEditorSubscription = (): (() => void) => () => {}
 function report(error: unknown): void {
   reportActionError("workspace", error)
 }
+async function openDriveFileInBrowser(path: string, webBaseUrl: string | null): Promise<void> {
+  const response = await drive.request({ type: "fileRemoteId", path })
+  if (response.type !== "id") throw new Error(`Unexpected Drive response: ${response.type}`)
+  if (response.data === null || response.data === "") return openHtmlInBrowser(path)
+  if (!webBaseUrl) throw new Error("Drive web address is unavailable")
+  await openExternal(driveFileWebUrl(webBaseUrl, response.data))
+}
+
 interface FileWorkspaceProps {
   cwd: string | null
   children: ReactNode
@@ -326,7 +337,12 @@ const FileWorkspaceContent = memo(function FileWorkspaceContent({
   const driveState = useDriveSelector(
     drive,
     (state) => state.snapshot,
-    (left, right) => left?.roots === right?.roots && left?.running === right?.running
+    (left, right) =>
+      left?.roots === right?.roots &&
+      left?.running === right?.running &&
+      left?.configured === right?.configured &&
+      left?.localRoot === right?.localRoot &&
+      left?.webBaseUrl === right?.webBaseUrl
   )
   const driveSourceReadOnly = useDriveSelector(drive, ({ snapshot }) =>
     Boolean(activeDocument && driveFileIndex(snapshot).files.get(activeDocument.path)?.state === "collab")
@@ -1476,7 +1492,30 @@ const FileWorkspaceContent = memo(function FileWorkspaceContent({
                       <WorkspaceEditor
                         tabs={workspace.tabs}
                         leading={leading}
-                        trailing={trailing}
+                        trailing={
+                          <>
+                            {activeDocument &&
+                              driveState?.configured &&
+                              driveState.running &&
+                              containsPath(driveState.localRoot, activeDocument.path) && (
+                                <TabActionButton
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  className="alwith-tab-action"
+                                  aria-label={t("workspace.openInBrowser")}
+                                  title={t("workspace.openInBrowser")}
+                                  onClick={() =>
+                                    void openDriveFileInBrowser(activeDocument.path, driveState.webBaseUrl).catch(
+                                      report
+                                    )
+                                  }
+                                >
+                                  <ExternalLink className="size-4" />
+                                </TabActionButton>
+                              )}
+                            {trailing}
+                          </>
+                        }
                         iconTheme={iconTheme ?? workspace.iconTheme}
                         isDark={resolvedTheme === "dark"}
                         readOnly={

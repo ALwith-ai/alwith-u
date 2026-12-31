@@ -269,6 +269,7 @@
     "copyRelativePath": "Salin jalur relatif",
     "reveal": "Tampilkan di file manager",
     "open": "Buka",
+    "openInBrowser": "Buka di browser",
     "enterViewMode": "Maksimalkan",
     "exitViewMode": "Pulihkan",
     "files": "Berkas",
