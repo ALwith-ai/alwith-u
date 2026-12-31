@@ -27,6 +27,8 @@ export const previewPreferences: Preferences = {
   sidebarPinned: true,
   lastProjectDirectory: PROJECT_DIRECTORY,
   language: "zh-CN",
+  chatFontFamily: "system",
+  chatFontSize: 14,
   modelSelections: { main: null, chat: null },
   navigationSoundMode: "none",
   navigationInstrument: "acoustic_grand_piano",

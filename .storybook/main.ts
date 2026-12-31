@@ -90,6 +90,7 @@ export default defineMain({
         exclude: ["@alwith/module-chat"],
         // The excluded module's CommonJS dependencies still need prebundling, as in vite.config.ts.
         include: [
+          "@alwith/module-chat > @pierre/diffs > lru_map",
           "@alwith/module-editor/tabs",
           "@alwith/module-editor/tabs/core",
           "@alwith/module-tabs/react",

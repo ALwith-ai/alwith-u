@@ -28,6 +28,7 @@ import {
 } from "./catalog"
 
 // Only the UI projection is used. No preview can acquire a native Runtime connection.
+export const machineLaunch: typeof import("@/lib/client").machineLaunch = { engine: "storybook" }
 export const client = new CodexClient(() => Promise.reject(new Error("Native Runtime is disabled in Storybook")), {
   agentId: "storybook",
   launch: { engine: "storybook" }
