@@ -57,3 +57,15 @@ test("verification cooldown starts at 60 seconds for initial sends and resends",
   })
   expect(screen.getByRole("button", { name: "Resend in 60s" })).toBeDisabled()
 })
+
+test("verification scope errors show a localized connection message without the API URL", async () => {
+  await initI18n("zh-CN")
+  vi.mocked(authClient.sendVerificationCode).mockRejectedValueOnce(
+    "url not allowed on the configured scope: https://api-tc-dev.alwith.ai/api/v1/auth/send-code"
+  )
+  render(<AuthGate>Signed in</AuthGate>)
+  fireEvent.change(screen.getByLabelText("邮箱"), { target: { value: "user@example.test" } })
+  fireEvent.click(screen.getByRole("button", { name: "发送验证码" }))
+  expect((await screen.findByRole("alert")).textContent).toBe("无法连接服务器，请检查网络连接")
+  expect(screen.getByRole("button", { name: "发送验证码" })).toBeEnabled()
+})

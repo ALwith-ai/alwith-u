@@ -52,13 +52,15 @@ function PlatformLogin() {
       await (action === "sendCode" ? sendCode() : submit())
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      setError(
-        message === "WAITLISTED"
-          ? t("platformAuth.waitlisted")
-          : message === "DISABLED"
-            ? t("platformAuth.disabled")
-            : message || t("platformAuth.failed")
-      )
+      if (message.startsWith("url not allowed on the configured scope:")) {
+        setError(t("platformAuth.connectionFailed"))
+      } else if (message === "WAITLISTED") {
+        setError(t("platformAuth.waitlisted"))
+      } else if (message === "DISABLED") {
+        setError(t("platformAuth.disabled"))
+      } else {
+        setError(message || t("platformAuth.failed"))
+      }
     } finally {
       setPendingAction(null)
     }

@@ -33,6 +33,7 @@
     "signIn": "登录",
     "signOut": "退出 ALwith U 账号",
     "failed": "认证失败，请重试。",
+    "connectionFailed": "无法连接服务器，请检查网络连接",
     "invalidEmail": "请输入有效邮箱。",
     "registered": "该邮箱已注册，请直接登录。",
     "passwordRule": "8–26 位，包含字母和数字，不含空格。",

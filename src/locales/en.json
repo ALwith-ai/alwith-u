@@ -14,6 +14,7 @@
     "signIn": "Sign in",
     "signOut": "Sign out of ALwith U",
     "failed": "Authentication failed. Please try again.",
+    "connectionFailed": "Unable to connect to the server. Check your network connection.",
     "invalidEmail": "Enter a valid email address.",
     "registered": "This email is already registered. Please sign in.",
     "passwordRule": "8–26 characters, including a letter and a number; no spaces.",
