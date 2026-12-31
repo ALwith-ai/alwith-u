@@ -566,6 +566,12 @@ pub fn run() {
                         | "runtime_restart"
                         | "hosting_apply"
                         | "hosting_status"
+                        | "hosting_add_device"
+                        | "hosting_remove_device"
+                        | "machines_list"
+                        | "machines_add"
+                        | "machines_remove"
+                        | "machine_launch"
                 ) {
                     binary(invoke)
                 } else {
